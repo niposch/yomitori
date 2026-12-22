@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.0.2
+
+- **The part of ONNX Runtime that reports to Microsoft is left out of the app**; 6.0.1 only switched it off once pictures were read, after it had started with the app.
+
 ## 6.0.1
 
 - **Reading pictures no longer reports to Microsoft**: the library that runs the text recognition (ONNX Runtime) sends usage events and a device ID by default. That's off now.
