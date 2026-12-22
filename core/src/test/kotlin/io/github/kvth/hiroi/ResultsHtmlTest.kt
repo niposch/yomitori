@@ -209,7 +209,7 @@ class ResultsHtmlTest {
         )
         assertFalse("no comments, no button", "comment" in page(null).substringAfter("<body>"))
         val none = page { _, _ -> null }
-        assertTrue(none, "<button class=\"comment-edit\" aria-label=\"Comment\" onclick=\"hiroi({type: 'comment', index: 0})\">✎</button>" in none)
+        assertTrue(none, "<button class=\"comment-edit\" aria-label=\"Comment\" onclick=\"hiroi({type: 'comment', index: 0})\">${ResultIcons.EDIT}</button>" in none)
         assertTrue(none, "<div class=\"comment\" id=\"comment0\" role=\"button\" onclick=\"hiroi({type: 'comment', index: 0})\" hidden></div>" in none)
         val html = page { word, reading -> "<b>mine</b>\n2nd line".takeIf { word == "届く" && reading == "とどく" } }
         assertTrue(html, "<div class=\"comment\" id=\"comment0\" role=\"button\" onclick=\"hiroi({type: 'comment', index: 0})\">&lt;b&gt;mine&lt;/b&gt;\n2nd line</div>" in html)
@@ -558,8 +558,8 @@ class ResultsHtmlTest {
         val bar = page.substringAfter("<div class=\"tabs\" id=\"tabs\"").substringBefore("</div>")
         assertTrue(bar, "data-tab=\"\" onclick=\"selectTab(this)\">All <span class=\"count\">2</span>" in bar)
         // A language's tab as its flag
-        val en = "data-tab=\"EN\" onclick=\"selectTab(this)\"><span class=\"flag\" role=\"img\" aria-label=\"English\">🇺🇸</span> <span class=\"count\">1</span>"
-        val ja = "data-tab=\"国語\" onclick=\"selectTab(this)\"><span class=\"flag\" role=\"img\" aria-label=\"Japanese\">🇯🇵</span> <span class=\"count\">1</span>"
+        val en = "data-tab=\"EN\" onclick=\"selectTab(this)\">EN <span class=\"count\">1</span>"
+        val ja = "data-tab=\"国語\" onclick=\"selectTab(this)\">国語 <span class=\"count\">1</span>"
         assertTrue(bar, en in bar && ja in bar && ">漢字 <span class=\"count\">1</span>" in bar)
         assertTrue(bar, bar.indexOf(en) < bar.indexOf(ja) && bar.indexOf(ja) < bar.indexOf(">漢字 "))
         // Each result says its tabs, each definition its dictionary's
@@ -574,8 +574,8 @@ class ResultsHtmlTest {
         val page = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA"))
             .document(LookupResult(0, 6, listOf(term), emptyList()), null, emptyMap(), cards = false, tabs = tabs)
         val bar = page.substringAfter("<div class=\"tabs\" id=\"tabs\"").substringBefore("</div>")
-        assertTrue(bar, ">All <span class=\"count\">1</span>" in bar && "data-tab=\"EN\"" in bar && ">🇺🇸</span> <span class=\"count\">1</span>" in bar)
-        assertFalse(bar, "国語" in bar || "🇯🇵" in bar || "disabled" in bar)
+        assertTrue(bar, ">All <span class=\"count\">1</span>" in bar && "data-tab=\"EN\"" in bar && ">EN <span class=\"count\">1</span>" in bar)
+        assertFalse(bar, "国語" in bar || "disabled" in bar)
         // Only All has results: no bar
         val none = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA")).document(
             LookupResult(0, 6, listOf(term), emptyList()), null, emptyMap(), cards = false,
@@ -731,7 +731,7 @@ class ResultsHtmlTest {
         // Without Immersion Kit's, all hidden behind a button, each with its furigana (the word in bold), translation, recording and credit (without its link)
         assertTrue(tatoebaOnly, tatoebaOnly.startsWith(
             "<div class=\"example\" hidden><div class=\"example-sentence\" lang=\"ja\"><ruby><rb>手紙</rb><rt>てがみ</rt></ruby>が<b><ruby><rb>届</rb><rt>とど</rt></ruby>く</b>。" +
-                " <button class=\"example-audio\" data-url=\"https://api.tatoeba.org/v1/audios/7/file\" onclick=\"hiroi({type: 'playExample', url: this.dataset.url})\">🔊</button></div>" +
+                " <button class=\"example-audio\" data-url=\"https://api.tatoeba.org/v1/audios/7/file\" onclick=\"hiroi({type: 'playExample', url: this.dataset.url})\" aria-label=\"Audio\">${ResultIcons.AUDIO}</button></div>" +
                 "<div class=\"example-translation\">The letter arrives.</div><div class=\"example-credit\">Tatoeba #1 (CC BY 2.0 FR)</div></div>",
         ))
         // The word in bold where there's no furigana; a source that can't be reached says nothing

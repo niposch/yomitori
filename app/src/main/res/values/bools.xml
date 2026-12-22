@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether the light theme shows, so the status bar's icons are dark -->
+    <bool name="light">true</bool>
+</resources>

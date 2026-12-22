@@ -55,8 +55,14 @@ class SavedScreensActivity : Activity() {
     private val thumbnails = HashMap<String, Bitmap?>()
     private lateinit var status: TextView
 
+    override fun onNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.setDisplayHomeAsUpEnabled(true)
         val pad = (24 * dp).toInt()
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

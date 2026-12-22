@@ -1,15 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Hiroi" parent="android:Theme.DeviceDefault.DayNight" />
+    <style name="Theme.Hiroi" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:buttonStyle">@style/Hiroi.Button</item>
+        <item name="android:borderlessButtonStyle">@style/Hiroi.Button.Text</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+    </style>
 
-    <style name="Theme.Hiroi.FirstRun" parent="android:Theme.DeviceDefault.DayNight">
+    <!-- A button: a soft pill in the accent colour, its label as it's written -->
+    <style name="Hiroi.Button" parent="android:Widget.DeviceDefault.Button">
+        <item name="android:background">@drawable/button_soft</item>
+        <item name="android:textColor">@color/button_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+    </style>
+
+    <!-- The one a page is about -->
+    <style name="Hiroi.Button.Main">
+        <item name="android:background">@drawable/button_main</item>
+        <item name="android:textColor">?android:attr/textColorPrimaryInverse</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- One that's only its label -->
+    <style name="Hiroi.Button.Text">
+        <item name="android:background">@drawable/button_text_only</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+
+    <style name="Theme.Hiroi.NoBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
     </style>
 
-    <style name="Theme.Hiroi.Overlay" parent="android:Theme.DeviceDefault.DayNight">
+    <style name="Theme.Hiroi.Overlay">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>

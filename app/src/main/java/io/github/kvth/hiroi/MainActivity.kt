@@ -1,7 +1,6 @@
 package io.github.kvth.hiroi
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
@@ -12,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -25,7 +23,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -78,7 +75,6 @@ import io.github.kvth.hiroi.anki.MarkerCatalog
 import io.github.kvth.hiroi.anki.MarkerPicker
 import io.github.kvth.hiroi.anki.MarkerSamples
 import io.github.kvth.hiroi.anki.CardFormat
-import io.github.kvth.hiroi.anki.DeckDuplicates
 import io.github.kvth.hiroi.anki.ExampleSentences
 import io.github.kvth.hiroi.anki.OfflineExamples
 import io.github.kvth.hiroi.anki.NoteTypeStyles
@@ -109,8 +105,6 @@ import io.github.kvth.hiroi.downloads.Downloads
 import io.github.kvth.hiroi.downloads.DownloadsActivity
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.marks.MarksActivity
-import io.github.kvth.hiroi.saved.SavedScreensActivity
-import io.github.kvth.hiroi.stats.StatsActivity
 import io.github.kvth.hiroi.stats.get
 import io.github.kvth.hiroi.settings.ActiveProfile
 import io.github.kvth.hiroi.settings.AppPicker
@@ -136,9 +130,8 @@ import java.io.OutputStream
 import java.util.concurrent.Executors
 
 /**
- * Setup screen: shows what is enabled, links to the system settings pages and manages dictionaries.
- * A home screen leads to what Hiroi is used for (search, the lookups, the saved screens) and to
- * Settings, which lists the settings' pages ([Page]); one shows at a time, back returns to the list.
+ * Settings: a list of the settings' pages ([Page]), one showing at a time, back returning to the
+ * list, and from the list to where it was opened, the home screen ([SearchActivity]) as a rule.
  */
 class MainActivity : Activity() {
 
@@ -283,19 +276,8 @@ class MainActivity : Activity() {
         findViewById<ImageView>(R.id.example_image).setImageBitmap(exampleImage())
         setUpAnki()
         val restored = savedInstanceState?.getString(KEY_PAGE)?.let(Page::valueOf)
-        if (restored != null) showPage(restored, back = savedInstanceState.getString(KEY_BACK)?.let(Page::valueOf)) else showPage(pageFrom(intent))
-        if (savedInstanceState == null) {
-            importFrom(intent)
-            openFirstRun()
-        }
-    }
-
-    /** The first time Hiroi is opened with nothing set up yet, its three steps, once: the home screen leads back to them */
-    private fun openFirstRun() {
-        val prefs = getSharedPreferences(FIRST_RUN_PREFS, MODE_PRIVATE)
-        if (intent.action != Intent.ACTION_MAIN || intent.hasExtra(EXTRA_PAGE) || prefs.getBoolean(KEY_FIRST_RUN, false)) return
-        prefs.edit().putBoolean(KEY_FIRST_RUN, true).apply()
-        if (!dictionaries.hasDictionaries() && !accessibilityServiceEnabled()) startActivity(FirstRunActivity.intent(this))
+        if (restored != null) showPage(restored, back = savedInstanceState.getString(KEY_BACK)?.let(Page::valueOf)) else showPage(pageFrom(intent) ?: Page.SETTINGS)
+        if (savedInstanceState == null) importFrom(intent)
     }
 
     /** The scanner's page: how it works, what holding text does, the line under what was found, and which icons are beside the round button */
@@ -457,14 +439,9 @@ class MainActivity : Activity() {
                 }
             }
             readers += reader
-            row.addView(TextView(this).apply {
-                text = "✕"
-                contentDescription = getString(R.string.sentence_characters_remove)
-                gravity = Gravity.CENTER
-                setOnClickListener {
-                    rows.removeView(row)
-                    readers.remove(reader)
-                }
+            row.addView(iconButton(R.drawable.ic_close, R.string.remove) {
+                rows.removeView(row)
+                readers.remove(reader)
             }, LinearLayout.LayoutParams(cell, cell))
             rows.addView(row)
         }
@@ -607,15 +584,15 @@ class MainActivity : Activity() {
         ABOUT(R.id.page_about, R.string.about_title),
     }
 
-    /** The page showing; null while the home screen is */
-    private var page: Page? = null
+    /** The page showing */
+    private var page: Page = Page.SETTINGS
 
-    /** Where back goes from [page]: Settings, or the home screen for a page opened there */
+    /** Where back goes from [page]: the list it's in; null to leave Settings */
     private var back: Page? = null
 
     /** The list [shown] is in: Settings has the few most people change, More settings the rest */
-    private fun listWith(shown: Page?): Page? = when (shown) {
-        null, Page.SETTINGS -> null
+    private fun listWith(shown: Page): Page? = when (shown) {
+        Page.SETTINGS -> null
         Page.MORE, Page.SCANNER, Page.DICTIONARIES, Page.ANKI -> Page.SETTINGS
         else -> Page.MORE
     }
@@ -631,197 +608,40 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Shows [shown], from its top, or the home screen if null. Back goes to [back]: from a
-     * settings page to the list it's in, unless it was opened on the home screen.
+     * Shows [shown], from its top. Back goes to [back]: from a settings page to the list it's in.
      */
-    private fun showPage(shown: Page?, back: Page? = listWith(shown)) {
-        if (shown != page) this.back = back
+    private fun showPage(shown: Page, back: Page? = listWith(shown)) {
+        this.back = back
         page = shown
-        findViewById<View>(R.id.home).visibility = if (shown == null) View.VISIBLE else View.GONE
         for (p in Page.entries) findViewById<View>(p.view).visibility = if (p == shown) View.VISIBLE else View.GONE
-        setTitle(shown?.title ?: R.string.app_name)
-        actionBar?.setDisplayHomeAsUpEnabled(shown != null)
+        setTitle(shown.title)
+        actionBar?.setDisplayHomeAsUpEnabled(true)
         // With more than one profile, which one's settings these are
         val profiles = Profiles(this)
         actionBar?.subtitle = profiles.list().takeIf { it.size > 1 }?.let { getString(R.string.profile_subtitle, profiles.get(profile.profile)?.name) }
-        when (shown) {
-            null -> showHome()
-            else -> {
-                if (shown == Page.SETTINGS) showSettings()
-                if (shown == Page.MORE) showMore()
-                // A database copied there by hand meanwhile
-                if (shown == Page.AUDIO) showLocalAudio()
-                if (shown == Page.ABOUT) showAbout()
-                if (shown == Page.USAGE) showHelp()
-                if (shown == Page.CHANGELOG) showChangelog()
-                if (shown == Page.DICTIONARIES) checkForUpdatesWeekly()
-                if (shown == Page.PROFILES) showProfiles()
-                // Asked of DeepL only when the page is opened
-                if (shown == Page.TRANSLATION) showDeepLUsage()
-                findViewById<ScrollView>(shown.view).scrollTo(0, 0)
-            }
-        }
+        if (shown == Page.SETTINGS) showSettings()
+        if (shown == Page.MORE) showMore()
+        // A database copied there by hand meanwhile
+        if (shown == Page.AUDIO) showLocalAudio()
+        if (shown == Page.ABOUT) showAbout()
+        if (shown == Page.USAGE) showHelp()
+        if (shown == Page.CHANGELOG) showChangelog()
+        if (shown == Page.DICTIONARIES) checkForUpdatesWeekly()
+        if (shown == Page.PROFILES) showProfiles()
+        // Asked of DeepL only when the page is opened
+        if (shown == Page.TRANSLATION) showDeepLUsage()
+        findViewById<ScrollView>(shown.view).scrollTo(0, 0)
     }
-
-    /**
-     * The home screen: what Hiroi is used for, in cards (search, the camera, kanji, the lookups
-     * and saved screens), and Settings. What's still missing for Hiroi to work comes first.
-     */
-    private fun showHome() {
-        val main = findViewById<LinearLayout>(R.id.home_main)
-        main.removeAllViews()
-        homeProgress = null
-        if (Downloads.working) {
-            main.addView(homeCard(R.drawable.ic_download, getString(R.string.downloads_working), getString(R.string.home_downloads_progress, overallDownloaded())) {
-                startActivity(Intent(this, DownloadsActivity::class.java))
-            }.also { homeProgress = it.findViewById(R.id.home_card_summary) })
-        } else if (downloadedHere && dictionaries.hasDictionaries()) {
-            main.addView(homeCard(R.drawable.ic_download, getString(R.string.home_downloads_done), getString(R.string.home_downloads_done_summary)) {
-                downloadedHere = false
-                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_TRY))
-            })
-        }
-        if (!dictionaries.hasDictionaries() && !Downloads.dictionariesWorking) {
-            main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_dictionaries), getString(R.string.home_dictionaries_summary)) {
-                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES))
-            })
-        }
-        if (!accessibilityServiceEnabled()) {
-            main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_service), getString(R.string.home_service_summary)) {
-                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_SERVICE))
-            })
-        } else if (!runsInBackground()) {
-            // With the service on, a phone that may stop Hiroi would switch it off again
-            main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_background), getString(R.string.home_background_summary)) {
-                showPage(Page.SETUP, back = null)
-            })
-        }
-        main.addView(homeCard(R.drawable.ic_search, getString(R.string.search_title)) { startActivity(SearchActivity.intent(this)) })
-        main.addView(homeCard(R.drawable.ic_camera, getString(R.string.camera_title)) { startActivity(CameraActivity.intent(this)) })
-        main.addView(homeCard(R.drawable.ic_kanji_writing, getString(R.string.kanji_title)) { startActivity(KanjiActivity.intent(this)) })
-        main.addView(homeCard(R.drawable.ic_lookups, getString(R.string.stats_title)) { startActivity(Intent(this, StatsActivity::class.java)) })
-        main.addView(homeCard(R.drawable.ic_saved_screens, getString(R.string.saved_screens_title)) { startActivity(Intent(this, SavedScreensActivity::class.java)) })
-        val updateCount = foundUpdates.pending(dictionaries.dictionaries()).size
-        val updates = if (updateCount == 0) "" else resources.getQuantityString(R.plurals.settings_summary_updates, updateCount, updateCount)
-        main.addView(homeCard(R.drawable.ic_settings, getString(R.string.settings_title), updates) { showPage(Page.SETTINGS) })
-        showDuplicates()
-        checkDuplicates()
-    }
-
-    /** The home screen's line on how far the downloads are, while they go */
-    private var homeProgress: TextView? = null
-
-    private fun overallDownloaded() = (Downloads.overall(this) * 100).toInt()
 
     /** How many dictionaries there were as the lists here were last made for the downloads */
     private var downloadedShown = -1
 
-    /** The downloads got further: their line on the home screen; all of it, and the dictionaries' list, once one is there or they're done */
+    /** The downloads got further: the dictionaries' list again once there's another */
     private val downloadsChanged: () -> Unit = {
-        if (Downloads.working) downloadedHere = true
         val count = dictionaries.dictionaries().size
-        if (Downloads.working && homeProgress != null && count == downloadedShown) {
-            homeProgress?.text = getString(R.string.home_downloads_progress, overallDownloaded())
-        } else {
-            if (count != downloadedShown) showDictionaries()
-            downloadedShown = count
-            if (page == null) showHome()
-        }
+        if (count != downloadedShown) showDictionaries()
+        downloadedShown = count
     }
-
-    /** The cards' deck's duplicates as last found ([checkDuplicates]), with the card format they were found for */
-    private var duplicates: Pair<CardFormat, List<DeckDuplicates.Duplicate>>? = null
-
-    private var checkingDuplicates = false
-
-    /**
-     * Asks Anki for the cards' deck's duplicates ([DeckDuplicates]), off the main thread, each
-     * time the home screen shows, and shows the warning if there are any. When Anki can't be
-     * reached, the warning stays as it was, and nothing is said.
-     */
-    private fun checkDuplicates() {
-        val format = anki.cardFormat
-        if (!format.complete || checkingDuplicates) return
-        checkingDuplicates = true
-        ankiChecks.execute {
-            val found = runCatching { DeckDuplicates.find(anki.client(DUPLICATES_TIMEOUT_MS), format) }
-            runOnUiThread {
-                checkingDuplicates = false
-                if (isDestroyed) return@runOnUiThread
-                found.fold({ duplicates = format to it }, { Log.i(TAG, "No duplicate check: ${it.message}") })
-                showDuplicates()
-            }
-        }
-    }
-
-    /**
-     * The home screen's warning: the words with more than one note in the cards' deck, as last
-     * found for the card format as it is, a tap listing them; none while all of them were hidden.
-     */
-    private fun showDuplicates() {
-        val box = findViewById<LinearLayout>(R.id.home_duplicates)
-        box.removeAllViews()
-        val (format, all) = duplicates?.takeIf { it.first == anki.cardFormat } ?: run {
-            box.visibility = View.GONE
-            return
-        }
-        box.visibility = if (DeckDuplicates.unseen(all, hiddenDuplicates()).isEmpty()) View.GONE else View.VISIBLE
-        if (box.visibility == View.GONE) return
-        val words = all.take(DUPLICATES_NAMED).joinToString("、", transform = ::duplicateLabel) + if (all.size > DUPLICATES_NAMED) "…" else ""
-        box.addView(pageRow(
-            getString(R.string.home_duplicates, format.deck),
-            resources.getQuantityString(R.plurals.home_duplicates_summary, all.size, all.size, words),
-            R.drawable.ic_warning,
-        ) { listDuplicates(format.deck, all) })
-    }
-
-    /** A duplicate's word, with its context if it has one */
-    private fun duplicateLabel(duplicate: DeckDuplicates.Duplicate) =
-        if (duplicate.context.isEmpty()) duplicate.word else getString(R.string.duplicates_with_context, duplicate.word, duplicate.context)
-
-    /**
-     * The duplicates, each with how many notes it has: a tap shows its notes in Anki, Show all
-     * shows all of them; Hide hides the warning until another duplicate (or note of one) comes.
-     */
-    private fun listDuplicates(deck: String, all: List<DeckDuplicates.Duplicate>) {
-        val items = all.map { duplicateLabel(it) + " · " + resources.getQuantityString(R.plurals.duplicates_notes, it.ids.size, it.ids.size) }
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.duplicates_title, deck))
-            .setItems(items.toTypedArray()) { _, which -> browseNotes(all[which].ids) }
-            .setNeutralButton(R.string.duplicates_browse_all) { _, _ -> browseNotes(all.flatMap { it.ids }) }
-            .setNegativeButton(R.string.duplicates_hide) { _, _ ->
-                duplicatesPrefs().edit().putStringSet(hiddenKey(), all.flatMap { it.ids }.mapTo(HashSet(), Long::toString)).apply()
-                showDuplicates()
-                Toast.makeText(this, R.string.duplicates_hidden, Toast.LENGTH_LONG).show()
-            }
-            .setPositiveButton(R.string.duplicates_close, null)
-            .show()
-    }
-
-    /**
-     * Notes [ids] in Anki's card browser: AnkiDroid's when it's on this phone and reached directly
-     * or at this phone's address, AnkiConnect's guiBrowse otherwise (as a result's ＋ Anki does).
-     */
-    private fun browseNotes(ids: List<Long>) {
-        val query = "nid:" + ids.joinToString(",")
-        val local = anki.ankiDroid || runCatching { Uri.parse(anki.url).host }.getOrNull() in setOf("127.0.0.1", "localhost")
-        ankiChecks.execute {
-            if (local && AnkiDroidApi.browse(this, query, ids.first())) return@execute
-            runCatching { anki.client().guiBrowse(query) }.exceptionOrNull()?.let { error ->
-                runOnUiThread { Toast.makeText(this, getString(R.string.anki_unreachable, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show() }
-            }
-        }
-    }
-
-    /** Where hidden duplicates are kept, apart from the settings and their backup */
-    private fun duplicatesPrefs() = getSharedPreferences(DUPLICATES_PREFS, MODE_PRIVATE)
-
-    /** The settings profile's hidden duplicates' key: each profile has its own cards' deck */
-    private fun hiddenKey() = KEY_HIDDEN_DUPLICATES + profile.profile
-
-    /** The notes of the duplicates last hidden */
-    private fun hiddenDuplicates(): Set<Long> =
-        duplicatesPrefs().getStringSet(hiddenKey(), null).orEmpty().mapNotNullTo(HashSet(), String::toLongOrNull)
 
     /** The installed dictionaries and how many have updates, for their page's row */
     private fun dictionariesSummary(): String {
@@ -867,7 +687,6 @@ class MainActivity : Activity() {
         row(Page.RESULTS)
         row(Page.AUDIO)
         row(Page.TRANSLATION)
-        list.addView(pageRow(getString(R.string.translate_title), "") { startActivity(TranslateActivity.intent(this)) })
         list.addView(pageRow(getString(R.string.marks_section), "") { startActivity(Intent(this, MarksActivity::class.java)) })
         row(Page.SHARING)
         val profiles = Profiles(this)
@@ -1013,60 +832,24 @@ class MainActivity : Activity() {
                 })
                 if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply { text = summary })
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(TextView(this@MainActivity).apply {
-                text = "›"
-                textSize = 24f
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            })
-        }
-    }
-
-    /**
-     * A card on the home screen, for what Hiroi is used for: its [icon], [title] in large type and
-     * [summary] (if not empty), on a tinted background with rounded corners, opening it on a tap.
-     */
-    private fun homeCard(icon: Int, title: String, summary: String = "", open: () -> Unit): View {
-        val density = resources.displayMetrics.density
-        val (tint, ripple) = obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary, android.R.attr.colorControlHighlight)).run {
-            (getColor(0, Color.GRAY) to getColorStateList(1)).also { recycle() }
-        }
-        val shape = GradientDrawable().apply {
-            cornerRadius = 16 * density
-            setColor(tint and 0xFFFFFF or (CARD_ALPHA shl 24))
-        }
-        return LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            val pad = (16 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-            background = RippleDrawable(ripple ?: ColorStateList.valueOf(Color.GRAY), shape, shape)
-            setOnClickListener { open() }
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(icon)
+                setImageResource(R.drawable.ic_chevron_right)
+                alpha = 0.5f
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams((32 * density).toInt(), (32 * density).toInt()).apply { marginEnd = pad })
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(TextView(this@MainActivity).apply {
-                    text = title
-                    setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
-                })
-                if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply {
-                    id = R.id.home_card_summary
-                    text = summary
-                })
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = (12 * density).toInt() }
+            }, LinearLayout.LayoutParams(dp(18f), dp(18f)))
         }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (page != null && !closesOnBack()) showPage(back) else @Suppress("DEPRECATION") super.onBackPressed()
+        val list = back
+        if (list != null && !closesOnBack()) showPage(list) else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId != android.R.id.home) return super.onOptionsItemSelected(item)
-        if (closesOnBack()) finish() else showPage(back)
+        val list = back
+        if (list == null || closesOnBack()) finish() else showPage(list)
         return true
     }
 
@@ -1087,7 +870,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_PAGE, page?.name)
+        outState.putString(KEY_PAGE, page.name)
         outState.putString(KEY_BACK, back?.name)
     }
 
@@ -1285,6 +1068,12 @@ class MainActivity : Activity() {
         findViewById<EditText>(R.id.cards_tag_choices).apply {
             setText(anki.cardFormat.tagChoices.joinToString(" "))
             onChange { text -> anki.cardFormat = anki.cardFormat.copy(tagChoices = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct()) }
+        }
+        findViewById<View>(R.id.cards_more).setOnClickListener {
+            val options = findViewById<View>(R.id.cards_more_options)
+            val open = options.visibility != View.VISIBLE
+            options.visibility = if (open) View.VISIBLE else View.GONE
+            findViewById<ImageView>(R.id.cards_more_arrow).rotation = if (open) 180f else 0f
         }
         findViewById<Button>(R.id.cards_long_press).setOnClickListener { editLongPressEdits() }
         findViewById<CheckBox>(R.id.cards_check_duplicates).setOnCheckedChangeListener { _, checked ->
@@ -1503,9 +1292,9 @@ class MainActivity : Activity() {
             sources.forEachIndexed { i, source ->
                 val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
                 row.addView(TextView(this).apply { text = "${i + 1}. ${ExampleSentences.label(source)}" }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(small("▲", i > 0) { change(sources.toMutableList().apply { add(i - 1, removeAt(i)) }) })
-                row.addView(small("▼", i < sources.lastIndex) { change(sources.toMutableList().apply { add(i + 1, removeAt(i)) }) })
-                row.addView(small("✕") { change(sources - source) })
+                row.addView(iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { change(sources.toMutableList().apply { add(i - 1, removeAt(i)) }) })
+                row.addView(iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < sources.lastIndex) { change(sources.toMutableList().apply { add(i + 1, removeAt(i)) }) })
+                row.addView(iconButton(R.drawable.ic_close, R.string.remove) { change(sources - source) })
                 list.addView(row)
             }
             for (source in ExampleSentences.SOURCES - sources.toSet()) {
@@ -1715,7 +1504,7 @@ class MainActivity : Activity() {
             small("{…}", R.string.cards_marker_menu) {
                 MarkerPicker.show(this, name, markers, samples) { insert(it) }
             }
-            small("✕", R.string.cards_field_clear) { input.setText("") }
+            row.addView(iconButton(R.drawable.ic_close, R.string.cards_field_clear) { input.setText("") })
             input.onChange {
                 if (!filling) return@onChange
                 form.removeCallbacks(refill)
@@ -2097,13 +1886,13 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Shows the settings anew, on [page] (the home screen if null): every section reads them
+     * Shows the settings anew, on [page]: every section reads them
      * again. Not recreate(): it restores the old switches and sliders, whose listeners would save
      * them over the new ones.
      */
-    private fun restart(page: Page?) {
+    private fun restart(page: Page) {
         finish()
-        startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_PAGE, page?.name))
+        startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_PAGE, page.name))
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
     }
@@ -2300,7 +2089,7 @@ class MainActivity : Activity() {
                     getString(R.string.settings_failed, it.message ?: it.javaClass.simpleName)
                 }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-                restart(null)
+                restart(Page.SETTINGS)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -2426,7 +2215,6 @@ class MainActivity : Activity() {
         showNoteTypeStyles()
         showDictionaries()
         when (page) {
-            null -> showHome()
             Page.SETTINGS -> showSettings()
             else -> {}
         }
@@ -2535,28 +2323,10 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
             )
             // The order is the priority, as in Yomitan: results show higher dictionaries first.
-            for ((label, by) in listOf("▲" to -1, "▼" to 1)) {
-                row.addView(
-                    Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-                        text = label
-                        minWidth = 0
-                        minimumWidth = 0
-                        contentDescription = getString(if (by < 0) R.string.dictionary_up else R.string.dictionary_down)
-                        isEnabled = if (by < 0) info != installed.first() else info != installed.last()
-                        setOnClickListener { moveDictionary(info, by) }
-                    },
-                )
-            }
+            row.addView(iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, info != installed.first()) { moveDictionary(info, -1) }, LinearLayout.LayoutParams(dp(40f), dp(48f)))
+            row.addView(iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, info != installed.last()) { moveDictionary(info, 1) }, LinearLayout.LayoutParams(dp(40f), dp(48f)))
             // Yomitan's menu per dictionary
-            row.addView(
-                Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-                    text = "⋮"
-                    minWidth = 0
-                    minimumWidth = 0
-                    contentDescription = getString(R.string.dictionary_more, DictionarySettings(this@MainActivity).name(info.title))
-                    setOnClickListener { showDictionaryMenu(this, info, installed.size) }
-                },
-            )
+            row.addView(iconButton(R.drawable.ic_more, getString(R.string.dictionary_more, DictionarySettings(this).name(info.title))) { showDictionaryMenu(it, info, installed.size) }, LinearLayout.LayoutParams(dp(40f), dp(48f)))
             list.addView(row)
         }
     }
@@ -2743,20 +2513,18 @@ class MainActivity : Activity() {
             text.append('\n')
             styled(kinds.joinToString(" · "), StyleSpan(Typeface.BOLD), ForegroundColorSpan(themeColor(android.R.attr.colorAccent)))
         }
-        val details = listOfNotNull(
-            info.revision.takeIf { it.isNotEmpty() }?.let { getString(R.string.dictionary_revision, it) },
-            info.terms.takeIf { it > 0 }?.let { getString(R.string.count_terms, it) },
-            info.frequencies.takeIf { it > 0 }?.let { getString(R.string.count_frequency_values, it) },
-            (info.meta - info.frequencies).takeIf { it > 0 }?.let { getString(R.string.count_pitch_accents, it) },
-            info.kanji.takeIf { it > 0 }?.let { getString(R.string.count_kanji, it) },
-            info.images.takeIf { it > 0 }?.let { getString(R.string.count_images, it) },
-        )
-        if (details.isNotEmpty()) {
-            text.append('\n')
-            styled(details.joinToString(" · "), ForegroundColorSpan(secondary), RelativeSizeSpan(0.9f))
-        }
         return text
     }
+
+    /** Its revision and how much it has of what, for its details */
+    private fun contents(info: DictionaryInfo): String = listOfNotNull(
+        info.revision.takeIf { it.isNotEmpty() }?.let { getString(R.string.dictionary_revision, it) },
+        info.terms.takeIf { it > 0 }?.let { getString(R.string.count_terms, it) },
+        info.frequencies.takeIf { it > 0 }?.let { getString(R.string.count_frequency_values, it) },
+        (info.meta - info.frequencies).takeIf { it > 0 }?.let { getString(R.string.count_pitch_accents, it) },
+        info.kanji.takeIf { it > 0 }?.let { getString(R.string.count_kanji, it) },
+        info.images.takeIf { it > 0 }?.let { getString(R.string.count_images, it) },
+    ).joinToString(" · ")
 
     /**
      * What kinds of dictionary [info] is, by what it has: definitions (names, grammar or an
@@ -2887,16 +2655,11 @@ class MainActivity : Activity() {
                     order.forEachIndexed { i, source ->
                         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
                         row.addView(TextView(this).apply { text = "${i + 1}. ${LocalAudio.sourceName(source)}" }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                        for ((label, by) in listOf("▲" to -1, "▼" to 1)) {
-                            row.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-                                text = label
-                                minWidth = 0
-                                minimumWidth = 0
-                                isEnabled = i + by in order.indices
-                                setOnClickListener {
-                                    audio.localOrder = order.toMutableList().apply { add(i + by, removeAt(i)) }
-                                    render()
-                                }
+                        for (by in listOf(-1, 1)) {
+                            val (icon, label) = if (by < 0) R.drawable.ic_arrow_up to R.string.dictionary_up else R.drawable.ic_arrow_down to R.string.dictionary_down
+                            row.addView(iconButton(icon, label, i + by in order.indices) {
+                                audio.localOrder = order.toMutableList().apply { add(i + by, removeAt(i)) }
+                                render()
                             })
                         }
                         list.addView(row)
@@ -3270,7 +3033,6 @@ class MainActivity : Activity() {
                     }
                 }
                 showDictionaries()
-                if (page == null) showHome()
                 if (!quiet && checked.found.isNotEmpty()) confirmUpdate(checked.found.keys.toList())
             }
         }
@@ -3397,6 +3159,7 @@ class MainActivity : Activity() {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, 0)
+            addView(hint(contents(info)))
             addView(TextView(this@MainActivity).apply {
                 setPadding(0, 0, 0, pad / 2)
                 text = source?.let { getString(R.string.dictionary_settings_updates, android.net.Uri.parse(it.indexUrl).host) }
@@ -3526,13 +3289,7 @@ class MainActivity : Activity() {
 
     private fun accessibilityServiceEnabled(): Boolean = HiroiAccessibilityService.isEnabled(this)
 
-    /**
-     * Whether Android lets Hiroi run in the background: no battery optimisation for it, and not
-     * restricted. Phones' own savers (realme's "Allow background activity") can't be asked.
-     */
-    private fun runsInBackground(): Boolean =
-        getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) &&
-            !getSystemService(ActivityManager::class.java).isBackgroundRestricted
+    private fun runsInBackground(): Boolean = HomePanel.runsInBackground(this)
 
     private fun setStatus(id: Int, enabled: Boolean) {
         findViewById<TextView>(id).setText(if (enabled) R.string.status_on else R.string.status_off)
@@ -3540,6 +3297,13 @@ class MainActivity : Activity() {
 
     /** Settings pages other screens open */
     object Pages {
+        /** The list of them all */
+        fun settings(context: Context): Intent = Intent(context, MainActivity::class.java)
+
+        /** Whether Hiroi is on and may run in the background (from the home screen) */
+        fun setup(context: Context): Intent =
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.SETUP.name).putExtra(EXTRA_CLOSE, true)
+
         /** Translation's settings (from the Translate page) */
         fun translation(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.TRANSLATION.name)
 
@@ -3597,9 +3361,9 @@ class MainActivity : Activity() {
                 }
                 visibility = if (open) View.VISIBLE else View.GONE
             }
-            val arrow = TextView(this).apply {
-                text = if (open) "▾" else "▸"
-                textSize = 18f
+            val arrow = ImageView(this).apply {
+                setImageResource(R.drawable.ic_chevron_down)
+                rotation = if (open) 180f else 0f
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             val header = LinearLayout(this).apply {
@@ -3612,11 +3376,11 @@ class MainActivity : Activity() {
                     setText(section.title)
                     setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(arrow)
+                addView(arrow, LinearLayout.LayoutParams(dp(20f), dp(20f)))
                 setOnClickListener {
                     val opening = body.visibility != View.VISIBLE
                     body.visibility = if (opening) View.VISIBLE else View.GONE
-                    arrow.text = if (opening) "▾" else "▸"
+                    arrow.animate().rotation(if (opening) 180f else 0f)
                 }
             }
             container.addView(header)
@@ -3649,13 +3413,6 @@ class MainActivity : Activity() {
         /** With [EXTRA_PAGE]: back from that page closes this screen, for the one that opened it */
         const val EXTRA_CLOSE = "close"
 
-        /** Whether the first run was opened by itself already ([openFirstRun]) */
-        const val FIRST_RUN_PREFS = "first_run"
-        const val KEY_FIRST_RUN = "shown"
-
-        /** Something was downloaded since Hiroi was opened: the home screen offers to try it */
-        var downloadedHere = false
-
         /** [EXTRA_PAGE] for Help opened at Try it */
         const val PAGE_TRY = "try"
 
@@ -3665,8 +3422,6 @@ class MainActivity : Activity() {
         /** How long after a field's last change its preview is filled in again */
         private const val PREVIEW_DELAY_MS = 600L
 
-        /** The opacity of the home screen's cards: the text colour, faint */
-        const val CARD_ALPHA = 0x14
         const val KEY_PAGE = "page"
         const val KEY_BACK = "back"
         const val REQUEST_IMPORT = 1
@@ -3687,18 +3442,6 @@ class MainActivity : Activity() {
 
         /** Update checks, apart from [background], so waiting on the network doesn't hold up the rest */
         val updateChecks = Executors.newSingleThreadExecutor()
-
-        /** Asking Anki for the cards' deck's duplicates, apart from [background], so a slow Anki doesn't hold up imports */
-        private val ankiChecks = Executors.newSingleThreadExecutor()
-
-        /** Long enough to read a deck of thousands of notes */
-        const val DUPLICATES_TIMEOUT_MS = 30_000
-
-        /** The duplicates the home screen's warning names; the list has all of them */
-        const val DUPLICATES_NAMED = 5
-
-        const val DUPLICATES_PREFS = "deck_duplicates"
-        const val KEY_HIDDEN_DUPLICATES = "hidden_"
 
         /** For Firefox's translation models, apart from imports (which can take minutes) */
         private val translationWorker = Executors.newSingleThreadExecutor()

@@ -1,38 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home screen, the list of the settings' pages, and the pages: one shows at a time -->
+<!-- The list of the settings' pages, and the pages: one shows at a time -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
-
-    <ScrollView
-        android:id="@+id/home"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <!-- What's still to set up, what Hiroi is used for, and Settings -->
-            <LinearLayout
-                android:id="@+id/home_main"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <!-- A warning about duplicate notes in the cards' deck, when it has some -->
-            <LinearLayout
-                android:id="@+id/home_duplicates"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical"
-                android:visibility="gone" />
-        </LinearLayout>
-    </ScrollView>
 
     <!-- Settings: the list of the settings' pages -->
     <ScrollView

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Read an area: its corners marked, text in it -->
+<!-- Close: a cross -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
+    android:tint="?android:attr/textColorPrimary"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M4,9V4H9M15,4H20V9M20,15V20H15M9,20H4V15M8,10H16M8,14H13"
+        android:pathData="M6,6L18,18M18,6L6,18"
         android:strokeWidth="2"
         android:strokeColor="#FF000000"
         android:strokeLineCap="round"

@@ -9,6 +9,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.kvth.hiroi.R
+import io.github.kvth.hiroi.iconButton
 
 /** The audio sources list as Yomitan's settings show it: names, and a dialog to order, add and remove them. */
 object AudioSources {
@@ -58,9 +59,9 @@ object AudioSources {
             sources.forEachIndexed { i, source ->
                 val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
                 row.addView(TextView(context).apply { text = "${i + 1}. ${label(context, source)}" }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                row.addView(small("▲", i > 0) { change(sources.toMutableList().apply { add(i - 1, removeAt(i)) }) })
-                row.addView(small("▼", i < sources.lastIndex) { change(sources.toMutableList().apply { add(i + 1, removeAt(i)) }) })
-                row.addView(small("✕") { change(sources - source) })
+                row.addView(context.iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { change(sources.toMutableList().apply { add(i - 1, removeAt(i)) }) })
+                row.addView(context.iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < sources.lastIndex) { change(sources.toMutableList().apply { add(i + 1, removeAt(i)) }) })
+                row.addView(context.iconButton(R.drawable.ic_close, R.string.remove) { change(sources - source) })
                 list.addView(row)
             }
             list.addView(small(context.getString(R.string.audio_add_source)) { add(context) { change(settings.sources + it) } })

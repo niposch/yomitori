@@ -54,9 +54,9 @@ import java.util.concurrent.Executors
 class TranslateActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var direction: Button
-    private lateinit var swap: Button
-    private lateinit var listen: Button
-    private lateinit var lookUp: Button
+    private lateinit var swap: View
+    private lateinit var listen: View
+    private lateinit var lookUp: View
     private lateinit var compare: CheckBox
     private lateinit var results: LinearLayout
     private lateinit var historyView: LinearLayout
@@ -88,23 +88,21 @@ class TranslateActivity : Activity() {
     /** The profile in use when the page was opened, for as long as it's open */
     private lateinit var profile: ActiveProfile.Use
 
+    override fun onNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.setDisplayHomeAsUpEnabled(true)
         profile = ActiveProfile.use(activeProfile())
         setTitle(R.string.translate_title)
         val pad = (16 * dp).toInt()
 
         direction = small("") { chooseLanguage() }.apply { isAllCaps = false }
-        swap = small("⇄") { swapAround() }.apply {
-            contentDescription = getString(R.string.translate_swap)
-            tooltipText = contentDescription
-        }
-        val settingsButton = small("⚙") {
-            startActivity(MainActivity.Pages.translation(this))
-        }.apply {
-            contentDescription = getString(R.string.translation_title)
-            tooltipText = contentDescription
-        }
+        swap = iconButton(R.drawable.ic_swap, R.string.translate_swap) { swapAround() }
+        val settingsButton = iconButton(R.drawable.ic_settings, R.string.translation_title) { startActivity(MainActivity.Pages.translation(this)) }
         val languageRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(direction, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -132,29 +130,17 @@ class TranslateActivity : Activity() {
             })
         }
 
-        listen = small("🔊") { speak(input.text.toString().trim()) }.apply {
-            contentDescription = getString(R.string.translate_listen)
-            tooltipText = contentDescription
-        }
-        lookUp = small("📖") { startActivity(SearchActivity.intent(this, input.text.toString().trim())) }.apply {
-            contentDescription = getString(R.string.translate_look_up)
-            tooltipText = contentDescription
-        }
+        listen = iconButton(R.drawable.ic_volume, R.string.translate_listen) { speak(input.text.toString().trim()) }
+        lookUp = iconButton(R.drawable.ic_book, R.string.translate_look_up) { startActivity(SearchActivity.intent(this, input.text.toString().trim())) }
         val actions = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(small(getString(R.string.translate_paste)) { paste() })
-            addView(small(getString(R.string.translate_picture)) { pickPicture() })
-            addView(small("📷") { startActivity(CameraActivity.intent(this@TranslateActivity, translate = true)) }.apply {
-                contentDescription = getString(R.string.camera_title)
-                tooltipText = contentDescription
-            })
+            addView(iconButton(R.drawable.ic_paste, R.string.translate_paste) { paste() })
+            addView(iconButton(R.drawable.ic_image, R.string.picture_title) { pickPicture() })
+            addView(iconButton(R.drawable.ic_camera, R.string.camera_title) { startActivity(CameraActivity.intent(this@TranslateActivity, translate = true)) })
             addView(View(this@TranslateActivity), LinearLayout.LayoutParams(0, 0, 1f))
             addView(listen)
             addView(lookUp)
-            addView(small("✕") { setInput("") }.apply {
-                contentDescription = getString(R.string.search_clear)
-                tooltipText = contentDescription
-            })
+            addView(iconButton(R.drawable.ic_close, R.string.search_clear) { setInput("") })
         }
 
         compare = CheckBox(this).apply {
@@ -405,11 +391,11 @@ class TranslateActivity : Activity() {
             body.setTextColor(themeColor(android.R.attr.textColorPrimary))
             buttons.removeAllViews()
             if (replaceable) buttons.addView(small(getString(R.string.translate_replace)) { replaceWith(translation) })
-            buttons.addView(small(getString(R.string.translate_copy)) { copy(translation) })
-            buttons.addView(small(getString(R.string.translate_share)) { share(translation) })
+            buttons.addView(iconButton(R.drawable.ic_copy, R.string.translate_copy) { copy(translation) })
+            buttons.addView(iconButton(R.drawable.ic_share, R.string.translate_share) { share(translation) })
             if (target == TargetLanguage.JAPANESE) {
-                buttons.addView(small("🔊") { speak(translation) }.apply { contentDescription = getString(R.string.translate_listen) })
-                buttons.addView(small("📖") { startActivity(SearchActivity.intent(this@TranslateActivity, translation)) }.apply { contentDescription = getString(R.string.translate_look_up) })
+                buttons.addView(iconButton(R.drawable.ic_volume, R.string.translate_listen) { speak(translation) })
+                buttons.addView(iconButton(R.drawable.ic_book, R.string.translate_look_up) { startActivity(SearchActivity.intent(this@TranslateActivity, translation)) })
             }
         }
 

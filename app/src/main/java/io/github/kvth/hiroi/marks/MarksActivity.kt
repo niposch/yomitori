@@ -25,6 +25,7 @@ import android.widget.TextView
 import io.github.kvth.hiroi.R
 import io.github.kvth.hiroi.anki.AnkiBackend
 import io.github.kvth.hiroi.anki.AnkiSettings
+import io.github.kvth.hiroi.iconButton
 import io.github.kvth.hiroi.settings.ActiveProfile
 import io.github.kvth.hiroi.settings.AppPicker
 import io.github.kvth.hiroi.settings.Profiles
@@ -57,8 +58,14 @@ class MarksActivity : Activity() {
 
     private lateinit var profile: ActiveProfile.Use
 
+    override fun onNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.setDisplayHomeAsUpEnabled(true)
         // The profile edited in the settings pages, or the overlay's
         profile = ActiveProfile.use(intent.getIntExtra(EXTRA_PROFILE, Profiles(this).edited))
         content = LinearLayout(this).apply {
@@ -352,9 +359,9 @@ class MarksActivity : Activity() {
                 inputType = InputType.TYPE_CLASS_TEXT
                 onChange { name -> updateRule(rule.id) { it.copy(name = name) } }
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            top.addView(small("▲", enabled = i > 0) { moveRule(i, -1) })
-            top.addView(small("▼", enabled = i < rules.size - 1) { moveRule(i, 1) })
-            top.addView(small("✕") {
+            top.addView(iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { moveRule(i, -1) })
+            top.addView(iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < rules.size - 1) { moveRule(i, 1) })
+            top.addView(iconButton(R.drawable.ic_close, R.string.remove) {
                 settings.rules = settings.rules.filter { it.id != rule.id }
                 renderRules()
                 showStatus()
@@ -525,7 +532,7 @@ class MarksActivity : Activity() {
         for (app in apps) {
             val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             line.addView(TextView(this).apply { text = getString(R.string.marks_app, appLabel(app), app) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            line.addView(small("✕") {
+            line.addView(iconButton(R.drawable.ic_close, R.string.remove) {
                 settings.setOffFor(app, false)
                 renderApps()
             })

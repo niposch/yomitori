@@ -7,6 +7,7 @@ import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Insets
@@ -37,26 +38,25 @@ import android.view.ViewOutlineProvider
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.widget.CheckBox
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import io.github.kvth.hiroi.anki.Furigana
 import io.github.kvth.hiroi.anki.YomitanNoteData
 import io.github.kvth.hiroi.audio.MediaPause
 import io.github.kvth.hiroi.dictionary.DictionaryDb
 import io.github.kvth.hiroi.dictionary.DictionarySettings
-import io.github.kvth.hiroi.dictionary.ResultTabs
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.japanese.Japanese
-import io.github.kvth.hiroi.anki.Furigana
 import io.github.kvth.hiroi.marks.KnownWords
 import io.github.kvth.hiroi.marks.MarkSettings
 import io.github.kvth.hiroi.marks.MarkStyle
@@ -77,8 +77,8 @@ import io.github.kvth.hiroi.stats.LookupHistory
 import io.github.kvth.hiroi.stats.get
 import io.github.kvth.hiroi.translation.Lfm2Translation
 import io.github.kvth.hiroi.translation.ScreenTranslation
-import io.github.kvth.hiroi.translation.TranslationService
 import io.github.kvth.hiroi.translation.TranslatedBoxes
+import io.github.kvth.hiroi.translation.TranslationService
 import io.github.kvth.hiroi.translation.TranslationSettings
 import io.github.kvth.hiroi.translation.TranslationStrip
 import io.github.kvth.hiroi.translation.Translations
@@ -123,7 +123,7 @@ class LookupActivity : Activity() {
     private lateinit var tabsButton: TextView // the results' tabs: the one chosen and how many results it has, tapped the others
     private var resultTabs: List<Pair<String, Int>> = emptyList() // each tab and its results, All ("") first; empty with none to choose
     private var selectedTab = ""
-    private lateinit var previewSpeaker: TextView
+    private lateinit var previewSpeaker: ImageButton
     private lateinit var previewAnki: TextView
     private var liftAnimation: ValueAnimator? = null
     private lateinit var buttons: LinearLayout
@@ -148,7 +148,7 @@ class LookupActivity : Activity() {
     private lateinit var marksButton: ImageButton
     private lateinit var furiganaButton: ImageButton
     private lateinit var translateButton: ImageButton
-    private lateinit var readAreaButton: ImageButton
+    private lateinit var closeButton: ImageButton
     private lateinit var wordsButton: ImageButton
     private lateinit var saveButton: ImageButton
     private lateinit var captureAgainButton: ImageButton
@@ -236,6 +236,7 @@ class LookupActivity : Activity() {
     private var hasText = false
     private lateinit var root: FrameLayout
     private lateinit var translationPill: TextView // over a translated screen, the way back ([showTranslationPill])
+    private lateinit var frame: ScanFrame // round the screen while the overlay is open
     private lateinit var badge: OverlayBadge // the screen in short, until a box is tapped; tapped, its icons
     private val places by lazy { OverlayPlaces(this) }
     private var badgePlace: Pair<Float, Float>? = null // dragged to, for the app; null: where it hides the least
@@ -491,7 +492,7 @@ class LookupActivity : Activity() {
         overlay = OverlayView(
             this, CaptureStore.blocks, ::showBlock, ::onEmptyTap, ::scrollApp, ::holdBlock,
             onHoldText = ::holdText,
-            onArea = { readArea(it) },
+            onHoldEmpty = ::holdScreen,
             onDoubleTap = { pendingTap = null },
             onSlide = ::slideOver,
             onSlideEnd = ::slideEnded,
@@ -570,7 +571,7 @@ class LookupActivity : Activity() {
         translateButton = icon(R.drawable.ic_translate, R.string.translate_screen) { toggleScreenTranslation() }.apply {
             if (Lfm2Translation.inApk) setOnLongClickListener { toggleScreenTranslation(slowly = true); true }
         }
-        readAreaButton = icon(R.drawable.ic_read_area, R.string.read_area) { startReadingArea() }
+        closeButton = icon(R.drawable.ic_close, R.string.close_scanner) { finish() }
         // Held, the screen sent to an app
         saveButton = icon(R.drawable.ic_saved_screens, R.string.save_screen) { saveScreen() }.apply {
             setOnLongClickListener { shareScreen(); true }
@@ -686,7 +687,7 @@ class LookupActivity : Activity() {
             addView(resultsWebFrame, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
-        // The word looked up in short: a line with its headword, reading, mark, 🔊 and + Anki; its
+        // The word looked up in short: a line with its headword, reading, mark, audio and + Anki; its
         // conjugation, its first meaning; tapped or pulled up, all of it
         previewHead = TextView(this).apply {
             textSize = 16f
@@ -696,14 +697,8 @@ class LookupActivity : Activity() {
             // Narrower once + Anki shows: the rule's name again only if it still fits
             addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ -> if (right - left != oldRight - oldLeft) post { fitPreviewHead() } }
         }
-        previewSpeaker = TextView(this).apply {
-            text = "🔊"
-            textSize = 20f
-            contentDescription = getString(R.string.preview_audio)
-            val pad = (8 * dp).toInt()
-            setPadding(pad, pad, pad, pad)
-            background = themeDrawable(android.R.attr.selectableItemBackgroundBorderless)
-            setOnClickListener { lookup.playAudio(0) }
+        previewSpeaker = iconButton(R.drawable.ic_volume, R.string.preview_audio) { lookup.playAudio(0) }.apply {
+            imageTintList = ColorStateList.valueOf(themeColor(android.R.attr.colorAccent))
         }
         previewAnki = TextView(this).apply {
             textSize = 14f
@@ -798,6 +793,8 @@ class LookupActivity : Activity() {
         // The badge over the tray it's the end of
         root.addView(tray, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
         root.addView(badge, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
+        frame = ScanFrame(this, themeColor(android.R.attr.colorAccent))
+        root.addView(frame, root.indexOfChild(tray), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         translationPill = TextView(this).apply {
             setText(R.string.showing_translation)
             textSize = 15f
@@ -1138,7 +1135,7 @@ class LookupActivity : Activity() {
 
     /**
      * The tabs' icon, while the results show (the sheet pulled up) with more than one tab: the
-     * tab chosen, as its flag or name, and how many results it has; 📚 and all of them for All.
+     * tab chosen and how many results it has, or all of them for All.
      */
     private fun showTabsButton() {
         if (!::tabsButton.isInitialized) return
@@ -1148,24 +1145,17 @@ class LookupActivity : Activity() {
         if (!shown) return
         val tab = selectedTab.takeIf { it in counts } ?: ""
         val count = counts[tab] ?: 0
-        tabsButton.text = (if (tab.isEmpty()) "📚" else tabLabel(tab)) + " " + count
+        tabsButton.text = (if (tab.isEmpty()) getString(R.string.tabs_all) else tab) + " " + count
         tabsButton.contentDescription = getString(R.string.tabs_button, if (tab.isEmpty()) getString(R.string.tabs_all) else tab, count)
         tabsButton.tooltipText = tabsButton.contentDescription
     }
-
-    /** A tab as its flag, for a language's (🇺🇸 for EN), else its name */
-    private fun tabLabel(tab: String) = ResultTabs.flag(tab)?.emoji ?: tab
 
     /** The results' tabs to choose from, each with how many results it has, the one chosen ticked */
     private fun showTabsMenu() {
         val menu = PopupMenu(this, tabsButton)
         for ((i, pair) in resultTabs.withIndex()) {
             val (tab, count) = pair
-            val name = when {
-                tab.isEmpty() -> "📚 " + getString(R.string.tabs_all)
-                ResultTabs.flag(tab) != null -> tabLabel(tab) + " " + tab
-                else -> tab
-            }
+            val name = tab.ifEmpty { getString(R.string.tabs_all) }
             menu.menu.add(0, i, i, "$name  $count").isChecked = tab == selectedTab
         }
         menu.menu.setGroupCheckable(0, true, true)
@@ -1214,7 +1204,7 @@ class LookupActivity : Activity() {
                 Selection.setSelection(textView.text as Spannable, start, end)
                 highlightOnScreen(start, end)
                 // The results and the translation once the finger is lifted, in the sheet pulled up or
-                // not: its 🔊 and + Anki are theirs
+                // not: its audio and + Anki are theirs
                 showBrief(outcome)
                 if (compact) return
                 showResults(resultsWebFrame)
@@ -1485,7 +1475,7 @@ class LookupActivity : Activity() {
         usable = ScannerButton.entries.filter {
             when (it) {
                 ScannerButton.MARKS -> marksAvailable
-                ScannerButton.READ_AREA, ScannerButton.OCR_ONLY -> screenshot
+                ScannerButton.OCR_ONLY -> screenshot
                 ScannerButton.SAVE -> CaptureStore.replay == null
                 ScannerButton.READ_AGAIN -> canCaptureAgain()
                 ScannerButton.PROFILE -> sourceApp() != null
@@ -1493,7 +1483,7 @@ class LookupActivity : Activity() {
             }
         }
         val bar = ScannerSettings(this).bar
-        val shown = usable.filter { it in bar }.map(::trayButton) + listOfNotNull(compareButton.takeIf { CaptureStore.replay != null }, moreButton)
+        val shown = usable.filter { it in bar }.map(::trayButton) + listOfNotNull(compareButton.takeIf { CaptureStore.replay != null })
         showToggle(translateButton, screenTranslating, R.string.translate_screen, R.string.translate_screen_off)
         val marks = MarkSettings(this)
         showToggle(furiganaButton, marks.furiganaOnScreen, R.string.furigana_button, R.string.furigana_button)
@@ -1520,7 +1510,6 @@ class LookupActivity : Activity() {
         ScannerButton.TRANSLATE -> translateButton
         ScannerButton.FURIGANA -> furiganaButton
         ScannerButton.BRACKETS -> wordsButton
-        ScannerButton.READ_AREA -> readAreaButton
         ScannerButton.READ_AGAIN -> captureAgainButton
         ScannerButton.SAVE -> saveButton
         ScannerButton.MARKS -> marksButton
@@ -1594,7 +1583,7 @@ class LookupActivity : Activity() {
         val right = room.right - badge.x - size
         val side = if (left >= right) Gravity.LEFT else Gravity.RIGHT
         val space = maxOf(left, right)
-        val icon = ((space - 4 * dp) / TRAY_VISIBLE).coerceIn(TRAY_ICON_MIN_DP * dp, TRAY_ICON_DP * dp).toInt()
+        val icon = ((space - 4 * dp) / (TRAY_VISIBLE + 2)).coerceIn(TRAY_ICON_MIN_DP * dp, TRAY_ICON_DP * dp).toInt()
         if (trayLaidOut != side to icon) {
             trayLaidOut = side to icon
             layOutTray(side, size, icon)
@@ -1608,7 +1597,7 @@ class LookupActivity : Activity() {
     /**
      * The tray's icons, [icon] pixels each, in a row from the round button ([size] pixels, under
      * its end) toward [side], the first nearest: [TRAY_VISIBLE] of them showing, whole, and the
-     * rest as the row is scrolled, fading where it goes on. Scrolled as far from the round button
+     * rest as the row is scrolled, fading where it goes on; past them, always there, ⋯ and Close. Scrolled as far from the round button
      * as it was, so an icon tapped that changes which icons there are stays where it was.
      */
     private fun layOutTray(side: Int, size: Int, icon: Int) {
@@ -1623,6 +1612,7 @@ class LookupActivity : Activity() {
             row.addView(view, LinearLayout.LayoutParams(icon, icon))
         }
         val scroller = HorizontalScrollView(this).apply {
+            defaultFocusHighlightEnabled = false
             isHorizontalScrollBarEnabled = false
             isHorizontalFadingEdgeEnabled = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -1632,7 +1622,10 @@ class LookupActivity : Activity() {
         val length = icon * minOf(TRAY_VISIBLE, trayIcons.size)
         val roundButton = View(this)
         // The tray as thick as the round button, which ends it
-        val parts = listOf(roundButton to LinearLayout.LayoutParams(size, size), scroller to LinearLayout.LayoutParams(length, size))
+        val parts = listOf(
+            roundButton to LinearLayout.LayoutParams(size, size), scroller to LinearLayout.LayoutParams(length, size),
+            moreButton to LinearLayout.LayoutParams(icon, size), closeButton to LinearLayout.LayoutParams(icon, size),
+        )
         for ((view, params) in if (away) parts else parts.reversed()) tray.addView(view, params)
         trayScroll = scroller
         trayAway = away
@@ -2672,16 +2665,8 @@ class LookupActivity : Activity() {
         return picture.takeIf { it.width == screen.width() && it.height == screen.height() }
     }
 
-    /** Read an area, on the round button: the next drag marks an area for OCR to read, with the screen free for it */
-    private fun startReadingArea() {
-        if (areaPicture() == null) return Toast.makeText(this, R.string.read_area_no_picture, Toast.LENGTH_LONG).show()
-        overlay.markingArea = true
-        closeStats()
-        Toast.makeText(this, R.string.read_area_drag, Toast.LENGTH_SHORT).show()
-    }
-
     /**
-     * [area] of the screen (marked by hand, or a box to read again) read by OCR on its own
+     * [area] of the screen (a box to read again) read by OCR on its own
      * ([ScreenOcr.readArea]), from the picture made bigger, so small text the whole screen's
      * reading missed is found: the boxes found take the place of those whose middle is in it
      * ([BoxFixes]), and the first is shown with its first word looked up. Nothing found leaves
@@ -2820,6 +2805,13 @@ class LookupActivity : Activity() {
             hasText -> showHint()
             statsShown -> closeStats()
         }
+        // Tapped as if the app were there: it says it isn't
+        frame.pulse()
+    }
+
+    /** A finger held well away from the text: the whole screen translated, or in Japanese again */
+    private fun holdScreen() {
+        if (!joining && overlay.blocks.any { it.hasJapanese() }) toggleScreenTranslation()
     }
 
     /** Whether the app below can be read again: not a saved screen's or a picture's, and only with the accessibility service */
@@ -3601,7 +3593,7 @@ class LookupActivity : Activity() {
         private const val SENTENCE_MARKS = "。、！？!?…"
 
         /** How many of the round button's icons show at once, the rest as their row is scrolled */
-        private const val TRAY_VISIBLE = 4
+        private const val TRAY_VISIBLE = 3
 
         /** The round button's icons that open a menu when they're held */
         private val WITH_OPTIONS = setOf(ScannerButton.FURIGANA, ScannerButton.BRACKETS, ScannerButton.MARKS, ScannerButton.OCR_ONLY)

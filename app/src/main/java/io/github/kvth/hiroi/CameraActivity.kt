@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.drawable.GradientDrawable
@@ -38,7 +39,7 @@ import java.util.concurrent.Executors
  * The camera, as Google Lens has it: what it sees fills the screen, and a photo of it opens in the
  * overlay as a picture does ([Pictures]), cropped to what the screen showed, with its words to
  * look up (Text) or translated over it (Translate), whichever was chosen last. Pinch to zoom, tap
- * to focus, flash; 🖼 opens a picture instead. Closing the overlay comes back here for the next
+ * to focus, flash; a button opens a picture instead. Closing the overlay comes back here for the next
  * photo. With [ACTION_PICK_PICTURE] it only picks a picture to open (the launcher shortcut).
  *
  * A plain Activity, as Hiroi's others are, that is its own [LifecycleOwner] for CameraX: started
@@ -137,10 +138,16 @@ class CameraActivity : Activity(), LifecycleOwner {
             visibility = View.GONE
         }
 
-        flash = control("") { nextFlash() }
+        flash = control("") { nextFlash() }.apply {
+            val bolt = getDrawable(R.drawable.ic_flash)?.apply {
+                setTint(Color.WHITE)
+                setBounds(0, 0, dp(20f), dp(20f))
+            }
+            setCompoundDrawablesRelative(bolt, null, null, null)
+        }
         val top = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(control("✕") { finish() }.apply { contentDescription = getString(R.string.camera_close) })
+            addView(icon(R.drawable.ic_close, R.string.camera_close) { finish() })
             addView(View(this@CameraActivity), LinearLayout.LayoutParams(0, 0, 1f))
             addView(flash)
         }
@@ -163,11 +170,7 @@ class CameraActivity : Activity(), LifecycleOwner {
             tooltipText = contentDescription
             setOnClickListener { takePhoto() }
         }
-        val gallery = control("🖼") { pickPicture() }.apply {
-            textSize = 26f
-            contentDescription = getString(R.string.picture_title)
-            tooltipText = contentDescription
-        }
+        val gallery = icon(R.drawable.ic_image, R.string.picture_title) { pickPicture() }
         val shutterRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(FrameLayout(this@CameraActivity).apply { addView(gallery, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -196,6 +199,9 @@ class CameraActivity : Activity(), LifecycleOwner {
             }
         }
     }
+
+    /** One that's only an icon, white too */
+    private fun icon(icon: Int, label: Int, onClick: () -> Unit) = iconButton(icon, label, onClick = onClick).apply { imageTintList = ColorStateList.valueOf(Color.WHITE) }
 
     /** A button over the camera's picture: white, with a shadow so it reads over anything */
     private fun control(text: String, onClick: () -> Unit) = Button(this, null, android.R.attr.borderlessButtonStyle).apply {

@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -65,8 +66,14 @@ class KanjiActivity : Activity() {
 
     private val dp by lazy { resources.displayMetrics.density }
 
+    override fun onNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.setDisplayHomeAsUpEnabled(true)
         profile = ActiveProfile.use(activeProfile())
         settings = KanjiPageSettings(this)
         lookup = DictionaryLookup(this, { "" }, { null })
@@ -261,7 +268,10 @@ class KanjiActivity : Activity() {
             val on = name == tab
             view.setTextColor(if (on) accent else themeColor(android.R.attr.textColorSecondary))
             view.paint.isFakeBoldText = on
-            view.setBackgroundColor(if (on) (accent and 0xFFFFFF) or 0x1F000000 else Color.TRANSPARENT)
+            view.background = if (on) GradientDrawable().apply {
+                cornerRadius = 20 * resources.displayMetrics.density
+                setColor((accent and 0xFFFFFF) or 0x1F000000)
+            } else null
             view.invalidate()
         }
         if (tab == KanjiPageSettings.WRITE) startWriting()

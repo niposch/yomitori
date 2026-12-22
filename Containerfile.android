@@ -49,6 +49,10 @@ FROM toolchain AS native
 ARG ANDROID_NDK
 ARG ANDROID_CMAKE
 RUN sdkmanager "ndk;${ANDROID_NDK}" "cmake;${ANDROID_CMAKE}" > /dev/null
+# The C++ (llama.cpp above all) is compiled again only where it changed
+RUN apt-get update && apt-get install -y --no-install-recommends ccache && rm -rf /var/lib/apt/lists/*
+ENV CCACHE_DIR=/root/.ccache CCACHE_MAXSIZE=2G \
+    CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
 
 FROM native AS build
 
@@ -64,8 +68,10 @@ ARG LFM2=true
 #   /root/.gradle   Gradle distribution + dependency downloads
 #   /root/.android  debug.keystore, so every build is signed with the same
 #                   key and installs over the previous one
+#   /root/.ccache   compiled C++, so it isn't compiled each time
 RUN --mount=type=cache,target=/root/.gradle \
     --mount=type=cache,target=/root/.android \
+    --mount=type=cache,target=/root/.ccache \
     set -eux; \
     ./gradlew --no-daemon -Phiroi.lfm2="${LFM2}" :core:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease; \
     mkdir /out; \

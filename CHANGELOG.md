@@ -9,6 +9,17 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.8.0
+
+- **Hiroi opens on the search**, with the cursor in the box: type and the results are there. The camera is in the box, Settings at the top, and Kanji, Translate, Saved and History a tap away, with your recent searches below. After a search, tap the box and just type the next word.
+- **A calmer search page.** Romaji, copied text and which dictionaries to search moved into one options menu, and the long instructions became a few tips there.
+- **You can see that the scanner is open**: light runs down the screen once as it opens, and a soft glow stays round the edges. It brightens if you tap where there's no text.
+- **A close button beside the round button.** Read an area is gone, and so is dragging to read an area again.
+- **Hold well away from any text to translate the screen**, and again for the Japanese. Holding on or just beside text still selects it.
+- **Getting dictionaries starts with one recommended set.** *Choose yourself* opens them by kind, each with a line on what it's for.
+- **The offline downloads page is new**: how much is ready at a glance, and a card for each part.
+- **Icons are drawn icons** rather than emojis, buttons are quieter, and the explanations on the settings pages are much shorter.
+
 ## 5.7.0
 
 - **Holding text selects it**, as elsewhere on Android: the word under your finger, and more as you drag on. It used to translate the box, which looked like Hiroi had stopped looking words up. *Settings → Scanner → Holding text* brings that back.

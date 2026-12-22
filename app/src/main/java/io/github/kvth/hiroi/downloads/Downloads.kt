@@ -14,7 +14,6 @@ import io.github.kvth.hiroi.dictionary.StarterDictionaries.Starter
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.handwriting.HandwritingRecognizer
 import io.github.kvth.hiroi.translation.OnDeviceTranslation
-import io.github.kvth.hiroi.translation.TargetLanguage
 import io.github.kvth.hiroi.translation.TranslationSettings
 import java.io.File
 import java.net.UnknownHostException
@@ -98,7 +97,7 @@ object Downloads {
             out[starter.name] = Item(starter.name, context.getString(about(starter)), starter.bytes, starter)
         }
         out[TRANSLATION] = Item(
-            context.getString(R.string.download_translation), context.getString(R.string.download_translation_about, TargetLanguage.of(settings.target).name),
+            context.getString(R.string.download_translation), context.getString(R.string.download_translation_about),
             if (settings.target == "en") 70_000_000 else 110_000_000,
         )
         out[HANDWRITING] = Item(context.getString(R.string.download_handwriting), context.getString(R.string.download_handwriting_about), 20_000_000)
@@ -106,15 +105,30 @@ object Downloads {
         return out
     }
 
-    private fun about(starter: Starter) = when (starter.kind) {
-        Kind.WORDS -> R.string.starter_words
-        Kind.NAMES -> R.string.starter_names
-        Kind.KANJI -> R.string.starter_kanji
-        Kind.FREQUENCY -> when (starter.name) {
-            "JPDB" -> R.string.starter_frequency
-            "BCCWJ" -> R.string.starter_frequency_books
-            else -> R.string.starter_frequency_media
-        }
+    /** What the things to download are for, with those of a kind together ([ids]), of which one is enough */
+    class Group(val title: Int, val about: Int, val ids: List<String>)
+
+    private fun group(kind: Kind, title: Int, about: Int) = Group(title, about, StarterDictionaries.ALL.filter { it.kind == kind }.map { it.name })
+
+    val DICTIONARIES = listOf(
+        group(Kind.WORDS, R.string.group_words, R.string.group_words_about),
+        group(Kind.NAMES, R.string.group_names, R.string.group_names_about),
+        group(Kind.KANJI, R.string.group_kanji, R.string.group_kanji_about),
+        group(Kind.FREQUENCY, R.string.group_frequency, R.string.group_frequency_about),
+    )
+
+    val OTHERS = listOf(
+        Group(R.string.download_translation, R.string.download_translation_about, listOf(TRANSLATION)),
+        Group(R.string.download_handwriting, R.string.download_handwriting_about, listOf(HANDWRITING)),
+        Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES)),
+    )
+
+    /** What tells the dictionaries of a kind apart, where there are several */
+    private fun about(starter: Starter) = when (starter.name) {
+        "JPDB" -> R.string.starter_frequency
+        "BCCWJ" -> R.string.starter_frequency_books
+        "Jiten" -> R.string.starter_frequency_media
+        else -> DICTIONARIES.first { starter.name in it.ids }.about
     }
 
     fun state(context: Context, id: String): State {

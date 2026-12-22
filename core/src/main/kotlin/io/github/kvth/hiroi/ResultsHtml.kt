@@ -228,7 +228,7 @@ class ResultsHtml(
         private val frequencies: Frequencies = Frequencies(),
         /** A dictionary's image by its path, for the definitions that show one */
         private val media: (dictionary: String, path: String) -> DictionaryMedia? = { _, _ -> null },
-        /** A 🔊 button per result: playAudio, long-pressed audioMenu */
+        /** An audio button per result: playAudio, long-pressed audioMenu */
         private val audio: Boolean = false,
         /** Whether the page that stays loaded ([shell]) has a dictionary's styles already */
         private val hasStyles: (String) -> Boolean = { false },
@@ -439,10 +439,7 @@ class ResultsHtml(
 
         private fun StringBuilder.tab(tab: String, label: String, count: Int) {
             append("<button class=\"tab\" role=\"tab\" data-tab=\"").append(Html.escape(tab)).append("\" onclick=\"selectTab(this)\">")
-            // A language's as its flag, which takes less room than EN or 国語
-            val flag = ResultTabs.flag(label)
-            if (flag != null) append("<span class=\"flag\" role=\"img\" aria-label=\"").append(flag.language).append("\">").append(flag.emoji).append("</span>")
-            else append(Html.escape(label))
+            append(Html.escape(label))
             append(" <span class=\"count\">").append(count).append("</span></button>")
         }
 
@@ -598,9 +595,9 @@ class ResultsHtml(
             append("</span><div class=\"actions\">")
             if (audio) {
                 append("<button class=\"audio\" id=\"audio$index\" data-index=\"$index\" onclick=\"hiroi({type: 'playAudio', index: $index})\" ")
-                append("oncontextmenu=\"hiroi({type: 'audioMenu', index: $index}); return false;\">🔊</button>")
+                append("oncontextmenu=\"hiroi({type: 'audioMenu', index: $index}); return false;\" aria-label=\"Audio\">${ResultIcons.AUDIO}</button>")
             }
-            if (comments != null) append("<button class=\"comment-edit\" aria-label=\"Comment\" onclick=\"hiroi({type: 'comment', index: $index})\">✎</button>")
+            if (comments != null) append("<button class=\"comment-edit\" aria-label=\"Comment\" onclick=\"hiroi({type: 'comment', index: $index})\">${ResultIcons.EDIT}</button>")
             // Shown when the word has a note (or once one was added), like Yomitan's "view note" button.
             val hasNote = anki?.notes?.containsKey(term.expression) == true
             append("<button class=\"card\" id=\"open$index\" onclick=\"hiroi({type: 'openNote', index: $index})\"")
@@ -1198,7 +1195,7 @@ class ResultsHtml(
      * and the others hidden, shown one by one with "More examples" (moreExamples), taking turns
      * between the sources ([results], in order); nothing if no source has one. A source that
      * couldn't be asked is left out, as one without examples. Each with its furigana (else the
-     * word in bold), its translation, a 🔊 for its recording, its picture (setExampleImage), and
+     * word in bold), its translation, a button for its recording, its picture (setExampleImage), and
      * where it's from (without links, which would leave the results).
      */
     fun examples(results: List<Pair<String, Result<List<Example>>>>, corpus: String = ""): String = buildString {
@@ -1274,7 +1271,7 @@ class ResultsHtml(
         }
         append("<div class=\"example-sentence\" lang=\"ja\">")
         append(ExampleSentences.sentenceHtml(example))
-        example.audio?.let { append(" <button class=\"example-audio\" data-url=\"").append(Html.escape(it)).append("\" onclick=\"hiroi({type: 'playExample', url: this.dataset.url})\">🔊</button>") }
+        example.audio?.let { append(" <button class=\"example-audio\" data-url=\"").append(Html.escape(it)).append("\" onclick=\"hiroi({type: 'playExample', url: this.dataset.url})\" aria-label=\"Audio\">${ResultIcons.AUDIO}</button>") }
         append("</div>")
         if (example.translation.isNotEmpty()) append("<div class=\"example-translation\">").append(Html.escape(example.translation)).append("</div>")
         append("<div class=\"example-credit\">").append(example.credit.replace(Regex("</?a\\b[^>]*>"), "")).append("</div></div>")
@@ -1831,7 +1828,7 @@ class ResultsHtml(
             append("function morePronunciations(b) { var open = b.getAttribute('aria-expanded') !== 'true'; b.closest('.pronunciation-group-list').classList.toggle('all', open); b.setAttribute('aria-expanded', open); ")
             append("var m = b.querySelector('.more'); if (m) m.textContent = open ? '−' : m.dataset.more; }")
             append("function closeTag() { var n = document.getElementById('tag-notification'); if (n) n.remove(); }")
-            // The 🔊 button while its audio loads, and when there's none
+            // The audio button while its audio loads, and when there's none
             append("function audioState(i, state) { var b = document.getElementById('audio' + i); if (b) b.className = 'audio ' + state; }")
             // On a touch screen the button takes its touches itself: a tap plays, a long press opens the
             // audio menu, and the page doesn't start selecting the words next to it.
@@ -1932,7 +1929,6 @@ class ResultsHtml(
         .tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 4px; overflow-x: auto; margin: 0 0 8px; padding: 4px 0; background: ${colors.background}; }
         .tab { flex: none; padding: 3px 10px; border: none; border-radius: 14px; background: none; color: ${colors.secondary}; font: inherit; font-size: 0.9em; }
         .tab[aria-selected="true"] { background: ${colors.accent}1f; color: ${colors.accent}; font-weight: bold; }
-        .tab .flag { font-size: 1.15em; line-height: 1; }
         .tab .count { font-size: 0.8em; font-weight: normal; opacity: 0.75; }
         /* 漢字: each word with its kanji, open, instead of its definitions */
         .kanji-tab ol.definitions, .kanji-tab .inflections, .kanji-tab .inflection-infos, .kanji-tab .conjugations, .kanji-tab .words-with { display: none; }
@@ -2060,7 +2056,8 @@ class ResultsHtml(
         .example-sentence rt { color: ${colors.secondary}; font-size: 0.55em; }
         .example-translation { color: ${colors.secondary}; }
         .example-credit { color: ${colors.secondary}; font-size: 0.75em; opacity: 0.8; }
-        .example-audio { padding: 0 4px; border: none; background: none; font-size: 0.9em; vertical-align: middle; }
+        .icon { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.15em; pointer-events: none; }
+        .example-audio { padding: 0 4px; border: none; background: none; color: ${colors.accent}; vertical-align: middle; }
         .example-image { float: right; width: 30%; max-width: 128px; aspect-ratio: 16 / 9; margin: 3px 0 4px 8px; border-radius: 4px; background: ${colors.secondary}26 center / cover no-repeat; cursor: zoom-in; }
         .example-more { margin-top: 2px; padding: 2px 0; border: none; background: none; color: ${colors.accent}; font: inherit; font-size: 0.85em; }
         .example-open::after { content: " ▸"; }
@@ -2098,14 +2095,14 @@ class ResultsHtml(
         .card:disabled, .card.blocked { opacity: 0.6; }
         .other-form { flex: none; margin-bottom: 4px; padding: 2px 2px; color: #E09B00; font-size: 1.2em; line-height: 1; cursor: pointer; }
         .other-form[hidden] { display: none; }
-        .audio { flex: none; margin-bottom: 4px; padding: 2px 6px; border: none; background: none; font-size: 1.3em; line-height: 1;
+        .audio { flex: none; margin-bottom: 4px; padding: 2px 6px; border: none; background: none; color: ${colors.accent}; font-size: 1.3em; line-height: 1;
             -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
         .comment-edit { flex: none; margin-bottom: 4px; padding: 2px 6px; border: none; background: none; color: ${colors.accent}; font-size: 1.2em; line-height: 1; }
         .comment { margin: 4px 0 2px; padding: 4px 8px; border-left: 3px solid ${colors.accent}; border-radius: 2px; background: ${colors.accent}14;
             white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9em; cursor: pointer; }
         .comment[hidden] { display: none; }
         .audio.loading { opacity: 0.4; }
-        .audio.none { opacity: 0.4; filter: grayscale(1); }
+        .audio.none { opacity: 0.4; color: ${colors.secondary}; }
         .card.duplicate { border-style: dashed; }
         .card.checking { visibility: hidden; }
         .inflections { color: ${colors.secondary}; font-size: 0.85em; font-style: italic; }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings: sliders -->
+<!-- Settings: a gear -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,8 +7,8 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M4,7H13M17,7H20M15,5V9M4,17H7M11,17H20M9,15V19"
-        android:strokeWidth="2"
+        android:pathData="M10.08,5.06L10.43,2.83L13.57,2.83L13.92,5.06L15.55,5.74L17.37,4.41L19.59,6.63L18.26,8.45L18.94,10.08L21.17,10.43L21.17,13.57L18.94,13.92L18.26,15.55L19.59,17.37L17.37,19.59L15.55,18.26L13.92,18.94L13.57,21.17L10.43,21.17L10.08,18.94L8.45,18.26L6.63,19.59L4.41,17.37L5.74,15.55L5.06,13.92L2.83,13.57L2.83,10.43L5.06,10.08L5.74,8.45L4.41,6.63L6.63,4.41L8.45,5.74ZM12,8.9A3.1,3.1 0,1 0,12 15.1A3.1,3.1 0,1 0,12 8.9Z"
+        android:strokeWidth="1.7"
         android:strokeColor="#FF000000"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />

@@ -29,12 +29,10 @@ import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Shows every captured text block as [boxStyle] says, on the screen dimmed if [dim] says; reports which block was tapped, and areas marked. */
+/** Shows every captured text block as [boxStyle] says, on the screen dimmed if [dim] says; reports which block was tapped, held or slid over. */
 @SuppressLint("ViewConstructor")
 class OverlayView(
     context: Context,
@@ -46,8 +44,7 @@ class OverlayView(
     /** Two fingers dragged over the screen, to scroll the app below; false if it can't be */
     private val onScroll: (AppScroll) -> Boolean = { false },
     /**
-     * A box held (a long press on it), for its translation over it, or its text again; again,
-     * to let it go, when the finger goes on to mark an area
+     * A box held (a long press on it), for its translation over it, or its text again
      */
     private val onBlockHold: (TextBlock) -> Unit = {},
     /**
@@ -55,8 +52,8 @@ class OverlayView(
      * the finger dragged on from there selects more of ([onSlide]), rather than [onBlockHold]
      */
     private val onHoldText: (TextBlock, Int, Int) -> Boolean = { _, _, _ -> false },
-    /** An area marked by hand (in screen coordinates), for OCR to read */
-    private val onArea: (Rect) -> Unit = {},
+    /** A finger held well away from all text ([FAR_FROM_TEXT]) */
+    private val onHoldEmpty: () -> Unit = {},
     /** Two taps outside the boxes, which zoom the frozen screen: the first wasn't meant as a tap of its own */
     private val onDoubleTap: () -> Unit = {},
     /** A finger sliding over the text of a box, the one it came to first: that box and the finger's screen coordinates */
@@ -400,16 +397,8 @@ class OverlayView(
     // A box whose text was corrected by hand
     private val editedOutline = Paint(outline).apply { color = EDITED }
     private val editedOcrOutline = Paint(ocrOutline).apply { color = EDITED }
-    // A box read from an area marked by hand
+    // A box read again on its own
     private val areaOutline = Paint(ocrOutline).apply { color = AREA }
-    // The area being marked
-    private val markFill = Paint().apply { color = AREA and 0x00FFFFFF or 0x22000000 }
-    private val markOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2 * dp
-        color = AREA or 0xFF000000.toInt()
-        pathEffect = DashPathEffect(floatArrayOf(8 * dp, 6 * dp), 0f)
-    }
     private val fill = Paint().apply { color = 0x1A4A90FF }
     // The box tapped: outlined, not filled, which would cover the marks' backgrounds; thicker under its translation
     private val selectedOutline = Paint(outline).apply {
@@ -591,10 +580,6 @@ class OverlayView(
             for (start in listOf(true, false)) handle(start)?.let { drawHandle(canvas, it) }
         }
         drawSweep(canvas)
-        if (marking) {
-            canvas.drawRect(marked, markFill)
-            canvas.drawRect(marked, markOutline)
-        }
     }
 
     /** With hidden boxes, a faint line under the text of each (left of a column), so it shows what was found; not under a translation */
@@ -1182,16 +1167,22 @@ class OverlayView(
     /**
      * A finger held still: on a box, it selects the text under it ([onHoldText]), and more as it
      * drags on; or, if set so, it shows that box's translation over it, or its text again
-     * ([onBlockHold]), there and then, not once it's lifted; dragged on from there, it marks an
-     * area for OCR to read ([onArea]), the box held let go again. Outside the boxes, it peeks at
-     * the screen as it is until it's lifted ([peeking]); with the boxes hidden, it shows where they are.
+     * ([onBlockHold]), there and then, not once it's lifted. Just beside a box it's meant for its
+     * text too; well away from all of them it's for the whole screen ([onHoldEmpty]); between the
+     * two, where it could be meant either way, it only peeks at the screen as it is until it's
+     * lifted ([peeking]); with the boxes hidden, it shows where they are.
      */
     private var longPressed = false
     private var heldText = false // text selected by holding it: the finger goes on selecting, zoomed in too
-    private var pressedBlock: TextBlock? = null // the box held, until a drag makes it an area
     private val longPress = Runnable {
-        val block = blockAt(downX, downY)
-        if (block != null && !markingArea && onHoldText(block, downX, downY)) {
+        val near = blocks.minByOrNull { distance(it, downX, downY) }
+        val apart = near?.let { distance(it, downX, downY) * zoomScale / dp } ?: Float.MAX_VALUE
+        val block = blockAt(downX, downY) ?: near?.takeIf { apart <= BESIDE_TEXT }
+        if (block != null && onHoldText(
+                block, downX.coerceIn(block.bounds.left, maxOf(block.bounds.left, block.bounds.right - 1)),
+                downY.coerceIn(block.bounds.top, maxOf(block.bounds.top, block.bounds.bottom - 1)),
+            )
+        ) {
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             slidFrom = block
             sliding = true
@@ -1199,21 +1190,23 @@ class OverlayView(
             return@Runnable
         }
         longPressed = true
-        pressedBlock = block
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        block?.let(onBlockHold)
-        if (block == null) {
-            peeking = true
-            invalidate()
+        when {
+            block != null -> onBlockHold(block)
+            near != null && apart >= FAR_FROM_TEXT -> onHoldEmpty()
+            else -> {
+                peeking = true
+                invalidate()
+            }
         }
     }
 
-    /** The next drag marks an area for OCR to read (the hint's Read area), rather than moving the screen zoomed in */
-    var markingArea = false
-
-    /** An area being marked by a finger: [marked], in the view */
-    private var marking = false
-    private val marked = RectF()
+    /** How far screen point ([x], [y]) is from [block], 0 on it */
+    private fun distance(block: TextBlock, x: Int, y: Int): Float {
+        val dx = maxOf(block.bounds.left - x, 0, x - block.bounds.right)
+        val dy = maxOf(block.bounds.top - y, 0, y - block.bounds.bottom)
+        return hypot(dx.toFloat(), dy.toFloat())
+    }
 
     /** Where the point between the fingers went while two drag the app below, and when; null otherwise */
     private var scrollPoints: MutableList<PointF>? = null
@@ -1230,8 +1223,8 @@ class OverlayView(
 
     /**
      * A tap picks a box; a long press selects text in one ([onHoldText]), or translates it at once
-     * or shows its text again ([onBlockHold]), or outside the boxes shows the picture without OCR's text while held; held and then dragged, it marks an
-     * area for OCR to read ([onArea]), as a drag does after Read area ([markingArea]); a drag moves
+     * or shows its text again ([onBlockHold]), or, well away from them all, is for the whole screen
+     * ([onHoldEmpty]); a drag moves
      * the frozen screen about while it's zoomed in, gliding on if let go moving ([fling]), else
      * it slides over a box's text ([onSlide]), selecting the characters it crosses. A drag
      * with two fingers scrolls the app below:
@@ -1268,8 +1261,6 @@ class OverlayView(
                 heldText = false
                 slidFrom = blockAt(x, y)
                 longPressed = false
-                pressedBlock = null
-                marking = false
                 downView.set(event.x, event.y)
                 zoomAnimation?.cancel()
                 zoomBefore = floatArrayOf(zoomScale, zoomX, zoomY)
@@ -1278,20 +1269,6 @@ class OverlayView(
             }
             MotionEvent.ACTION_MOVE -> {
                 val moved = abs(event.x - downView.x) > dragSlop || abs(event.y - downView.y) > dragSlop
-                // Held, or after Read area: the finger marks an area
-                if ((longPressed || markingArea) && (marking || moved)) {
-                    if (!marking) {
-                        marking = true
-                        peeking = false
-                        removeCallbacks(longPress)
-                        // An area, not the box: as it was
-                        pressedBlock?.let(onBlockHold)
-                        pressedBlock = null
-                    }
-                    marked.set(min(downView.x, event.x), min(downView.y, event.y), max(downView.x, event.x), max(downView.y, event.y))
-                    invalidate()
-                    return true
-                }
                 if (longPressed) return true
                 if (heldText) {
                     if (sliding && moved) slidFrom?.let { onSlide(it, x, y) }
@@ -1317,15 +1294,9 @@ class OverlayView(
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(longPress)
-                markingArea = false
                 if (sliding) {
                     sliding = false
                     onSlideEnd(true)
-                } else if (marking) {
-                    marking = false
-                    longPressed = false
-                    invalidate()
-                    if (marked.width() >= MIN_AREA * dp && marked.height() >= MIN_AREA * dp) onArea(onScreen(marked))
                 } else if (longPressed) {
                     longPressed = false
                 } else if (!dragging && stoppedFling) {
@@ -1356,8 +1327,6 @@ class OverlayView(
                 removeCallbacks(longPress)
                 if (sliding) onSlideEnd(false)
                 sliding = false
-                if (marking) invalidate()
-                marking = false
             }
         }
         return true
@@ -1395,14 +1364,6 @@ class OverlayView(
         onHandleEnd()
     }
 
-    /** [view] (a rectangle in the view, zoomed in as the frozen screen is) in screen coordinates */
-    private fun onScreen(view: RectF) = Rect(
-        ((view.left - zoomX) / zoomScale).toInt() + screenOffset[0],
-        ((view.top - shownY) / zoomScale).toInt() + screenOffset[1],
-        ((view.right - zoomX) / zoomScale).roundToInt() + screenOffset[0],
-        ((view.bottom - shownY) / zoomScale).roundToInt() + screenOffset[1],
-    )
-
     /**
      * Two fingers: once they've moved, either they pinch (or the frozen screen is zoomed in
      * already), and zoom and move it, or they drag, and the screen follows them and the drag is
@@ -1412,15 +1373,12 @@ class OverlayView(
         val points = scrollPoints
         if (points == null) {
             if (event.actionMasked != MotionEvent.ACTION_POINTER_DOWN) return false
-            // The second finger: it's no long press, and the first's drag (or slide, or area) is over
+            // The second finger: it's no long press, and the first's drag (or slide) is over
             dragging = false
             removeCallbacks(longPress)
             if (sliding) onSlideEnd(false)
             sliding = false
             slidFrom = null
-            if (marking) invalidate()
-            marking = false
-            pressedBlock = null
             scrollPoints = mutableListOf(between(event))
             scrollTimes.clear()
             scrollTimes += event.eventTime
@@ -1623,8 +1581,11 @@ class OverlayView(
         /** The outline of a box read from an area marked by hand, and of the area while it's marked: teal */
         const val AREA = 0xCC00897B.toInt()
 
-        /** An area marked smaller than this (dp) either way isn't one */
-        const val MIN_AREA = 16f
+        /** A finger held this near a box (dp) is on its text */
+        const val BESIDE_TEXT = 16f
+
+        /** A finger held this far from every box (dp) isn't meant for text */
+        const val FAR_FROM_TEXT = 56f
 
         /** A replayed screen's boxes compared with when it was saved: gone, new, read differently */
         const val GONE = 0xFFE53935.toInt()

@@ -13,13 +13,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.mlkit.vision.digitalink.recognition.Ink
 import io.github.kvth.hiroi.R
+import io.github.kvth.hiroi.iconButton
 import io.github.kvth.hiroi.japanese.WrittenKanji
 
 /**
@@ -76,8 +76,8 @@ class HandwritingPad(
         }
         val buttons = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            addView(button("↶", R.string.handwriting_undo) { ink.undo() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
-            addView(button("✕", R.string.handwriting_clear) { ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+            addView(activity.iconButton(R.drawable.ic_undo, R.string.handwriting_undo) { ink.undo() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+            addView(activity.iconButton(R.drawable.ic_close, R.string.handwriting_clear) { ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
         }
         val height = (activity.resources.displayMetrics.heightPixels * HEIGHT_OF_SCREEN).toInt()
         addView(LinearLayout(activity).apply {
@@ -173,18 +173,6 @@ class HandwritingPad(
             view.setTextColor(if (isChosen) accent else primary)
             view.isSelected = isChosen
         }
-    }
-
-    private fun button(text: String, description: Int, onClick: () -> Unit) = Button(activity, null, android.R.attr.borderlessButtonStyle).apply {
-        this.text = text
-        textSize = 20f
-        minWidth = 0
-        minimumWidth = (48 * dp).toInt()
-        minHeight = 0
-        minimumHeight = 0
-        contentDescription = activity.getString(description)
-        tooltipText = contentDescription
-        setOnClickListener { onClick() }
     }
 
     private fun selectableBackground(): Int {

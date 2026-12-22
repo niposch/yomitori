@@ -11,7 +11,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.kvth.hiroi.R
-import io.github.kvth.hiroi.dictionary.StarterDictionaries
 
 /**
  * Everything Hiroi can have on the phone to work without a connection ([Downloads]), on one page:
@@ -27,13 +26,15 @@ class DownloadsActivity : Activity() {
         setContentView(R.layout.activity_downloads)
         actionBar?.setDisplayHomeAsUpEnabled(true)
         val ticked = savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this)
-        dictionaries = DownloadList(this, StarterDictionaries.ALL.map { it.name }, ticked, ::showButton)
-        others = DownloadList(this, listOf(Downloads.TRANSLATION, Downloads.HANDWRITING, Downloads.EXAMPLES), ticked, ::showButton)
+        dictionaries = DownloadList(this, Downloads.DICTIONARIES, ticked, ::showButton)
+        others = DownloadList(this, Downloads.OTHERS, ticked, ::showButton)
         findViewById<LinearLayout>(R.id.downloads_dictionaries).addView(dictionaries)
         findViewById<LinearLayout>(R.id.downloads_others).addView(others)
         findViewById<Button>(R.id.downloads_start).setOnClickListener {
+            val selected = dictionaries.selected + others.selected
+            if (selected.isEmpty()) return@setOnClickListener finish()
             askToNotify(this)
-            Downloads.start(this, dictionaries.selected + others.selected)
+            Downloads.start(this, selected)
         }
     }
 
@@ -66,24 +67,31 @@ class DownloadsActivity : Activity() {
         showButton()
     }
 
+    /** At the top, how much is there, or how far what's going is, and the button for what's ticked: Done with nothing ticked */
     private fun showButton() {
         val selected = dictionaries.selected + others.selected
-        findViewById<Button>(R.id.downloads_start).apply {
-            isEnabled = selected.isNotEmpty()
-            text = getString(R.string.starter_download, Formatter.formatShortFileSize(context, dictionaries.selectedBytes + others.selectedBytes))
-            visibility = if (selected.isEmpty() && (Downloads.working || complete())) android.view.View.GONE else android.view.View.VISIBLE
+        val groups = Downloads.DICTIONARIES + Downloads.OTHERS
+        // One of a kind is enough
+        val there = groups.count { group -> group.ids.any { Downloads.state(this, it) == Downloads.State.Installed } }
+        val working = Downloads.working
+        val overall = Downloads.overall(this)
+        findViewById<ProgressRing>(R.id.downloads_ring).show(if (working) overall.coerceAtMost(0.99f) else there.toFloat() / groups.size)
+        findViewById<TextView>(R.id.downloads_heading).text = when {
+            working -> getString(R.string.downloads_heading_working, (overall * 100).toInt())
+            there == groups.size -> getString(R.string.downloads_heading_complete)
+            else -> getString(R.string.downloads_heading, there, groups.size)
         }
         findViewById<TextView>(R.id.downloads_status).setText(
             when {
-                Downloads.working -> R.string.downloads_leave
-                complete() -> R.string.downloads_complete
+                working -> R.string.downloads_leave
+                there == groups.size -> R.string.downloads_complete
                 else -> R.string.downloads_intro
             },
         )
+        findViewById<Button>(R.id.downloads_start).text =
+            if (selected.isEmpty()) getString(R.string.first_done)
+            else getString(if (working) R.string.downloads_more else R.string.starter_download, Formatter.formatShortFileSize(this, dictionaries.selectedBytes + others.selectedBytes))
     }
-
-    /** Whether nothing that's ticked to begin with is missing */
-    private fun complete() = Downloads.preselected(this).isEmpty()
 
     companion object {
         private const val KEY_TICKED = "ticked"

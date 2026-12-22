@@ -32,6 +32,65 @@
                 android:layout_height="wrap_content"
                 android:text="@string/first_dictionaries" />
 
+            <!-- The set that's ticked, in short -->
+            <LinearLayout
+                android:id="@+id/first_set"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center_vertical"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_book"
+                    android:tint="?android:attr/colorAccent" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/first_set_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textSize="18sp" />
+
+                    <TextView
+                        android:id="@+id/first_set_about"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/first_choose"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/first_choose" />
+
+                <ImageView
+                    android:id="@+id/first_choose_arrow"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
             <!-- The dictionaries to tick (DownloadList) -->
             <LinearLayout
                 android:id="@+id/first_dictionary_list"
@@ -42,6 +101,7 @@
 
             <Button
                 android:id="@+id/first_download"
+                style="@style/Hiroi.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp" />
@@ -83,6 +143,7 @@
 
             <Button
                 android:id="@+id/first_open_accessibility"
+                style="@style/Hiroi.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp" />
@@ -140,6 +201,7 @@
 
             <Button
                 android:id="@+id/first_done"
+                style="@style/Hiroi.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="48dp"

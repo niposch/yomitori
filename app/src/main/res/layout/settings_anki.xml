@@ -147,170 +147,226 @@
             android:importantForAutofill="no"
             android:inputType="text" />
 
-        <Button
-            android:id="@+id/cards_long_press"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <CheckBox
-            android:id="@+id/cards_check_duplicates"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_check_duplicates" />
-
-        <Button
-            android:id="@+id/cards_duplicate_behavior"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <Button
-            android:id="@+id/cards_duplicate_scope"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <CheckBox
-            android:id="@+id/cards_check_all_models"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_check_all_models" />
-
-        <CheckBox
-            android:id="@+id/cards_replace_new"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_replace_new" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_duplicates_hint" />
-
-        <Button
-            android:id="@+id/cards_context_field"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_context_field_hint" />
-
-        <CheckBox
-            android:id="@+id/cards_word_audio"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_word_audio" />
-
-        <Button
-            android:id="@+id/cards_example_sources"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <Button
-            android:id="@+id/cards_examples_per_source"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_example_sources_hint" />
-
-        <CheckBox
-            android:id="@+id/cards_examples_offline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/cards_examples_offline" />
-
-        <TextView
-            android:id="@+id/cards_examples_offline_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <Button
-            android:id="@+id/cards_examples_offline_download"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_examples_offline_hint" />
-
-        <Button
-            android:id="@+id/cards_conjugation_rows"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_conjugation_rows_hint" />
-
-        <Button
-            android:id="@+id/cards_screenshot_format"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/cards_screenshot_quality_label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <SeekBar
-            android:id="@+id/cards_screenshot_quality"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="100" />
-
-        <CheckBox
-            android:id="@+id/cards_dedup_styles"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/dedup_option" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/dedup_hint" />
-
-        <CheckBox
-            android:id="@+id/cards_update_note_type"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/dedup_update_option" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/dedup_update_hint" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <Button
-                android:id="@+id/cards_note_type_css"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/dedup_export" />
-
-            <Button
-                android:id="@+id/cards_update_note_type_now"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/dedup_update_now" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/cards_note_type_css_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
         <TextView
             android:id="@+id/cards_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:id="@+id/cards_more"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="48dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/cards_more" />
+
+            <ImageView
+                android:id="@+id/cards_more_arrow"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron_down"
+                android:tint="?android:attr/textColorSecondary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/cards_more_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/cards_long_press"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                style="@android:style/TextAppearance.DeviceDefault.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/cards_group_duplicates"
+                android:textStyle="bold" />
+
+            <CheckBox
+                android:id="@+id/cards_check_duplicates"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_check_duplicates" />
+
+            <Button
+                android:id="@+id/cards_duplicate_behavior"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/cards_duplicate_scope"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <CheckBox
+                android:id="@+id/cards_check_all_models"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_check_all_models" />
+
+            <CheckBox
+                android:id="@+id/cards_replace_new"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_replace_new" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_duplicates_hint" />
+
+            <Button
+                android:id="@+id/cards_context_field"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_context_field_hint" />
+
+            <TextView
+                style="@android:style/TextAppearance.DeviceDefault.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/cards_group_examples"
+                android:textStyle="bold" />
+
+            <CheckBox
+                android:id="@+id/cards_word_audio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_word_audio" />
+
+            <Button
+                android:id="@+id/cards_example_sources"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/cards_examples_per_source"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_example_sources_hint" />
+
+            <CheckBox
+                android:id="@+id/cards_examples_offline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/cards_examples_offline" />
+
+            <TextView
+                android:id="@+id/cards_examples_offline_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/cards_examples_offline_download"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_examples_offline_hint" />
+
+            <Button
+                android:id="@+id/cards_conjugation_rows"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cards_conjugation_rows_hint" />
+
+            <TextView
+                style="@android:style/TextAppearance.DeviceDefault.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/cards_group_look"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/cards_screenshot_format"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/cards_screenshot_quality_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <SeekBar
+                android:id="@+id/cards_screenshot_quality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100" />
+
+            <CheckBox
+                android:id="@+id/cards_dedup_styles"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dedup_option" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/dedup_hint" />
+
+            <CheckBox
+                android:id="@+id/cards_update_note_type"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/dedup_update_option" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/dedup_update_hint" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/cards_note_type_css"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dedup_export" />
+
+                <Button
+                    android:id="@+id/cards_update_note_type_now"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dedup_update_now" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/cards_note_type_css_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A button: a pill, faint in the accent colour -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="2dp"
+    android:insetTop="4dp"
+    android:insetRight="2dp"
+    android:insetBottom="4dp">
+    <ripple android:color="?android:attr/colorControlHighlight">
+        <item android:id="@android:id/mask">
+            <shape android:shape="rectangle">
+                <corners android:radius="24dp" />
+                <solid android:color="#FFFFFFFF" />
+            </shape>
+        </item>
+        <item>
+            <shape android:shape="rectangle">
+                <corners android:radius="24dp" />
+                <solid android:color="@color/button_soft" />
+            </shape>
+        </item>
+    </ripple>
+</inset>

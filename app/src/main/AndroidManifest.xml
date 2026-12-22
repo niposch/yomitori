@@ -84,13 +84,6 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <!-- "Open with" / "Share" a Yomitan dictionary zip to import it -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -107,7 +100,7 @@
         <activity
             android:name=".FirstRunActivity"
             android:exported="false"
-            android:theme="@style/Theme.Hiroi.FirstRun" />
+            android:theme="@style/Theme.Hiroi.NoBar" />
 
         <!-- Everything to download for working offline -->
         <activity
@@ -120,13 +113,22 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- Dictionary search; also "Hiroi search" in other apps' text selection menu -->
+        <!-- The home screen, which is the dictionary search; also "Hiroi search" in other apps' text selection menu -->
         <activity
             android:name=".SearchActivity"
             android:exported="true"
-            android:label="@string/search_label"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Hiroi.NoBar"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter android:label="@string/search_label">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />

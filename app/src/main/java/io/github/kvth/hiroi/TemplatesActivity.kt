@@ -37,8 +37,14 @@ class TemplatesActivity : Activity() {
 
     private lateinit var profile: ActiveProfile.Use
 
+    override fun onNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.setDisplayHomeAsUpEnabled(true)
         // The settings pages show the profile edited.
         profile = ActiveProfile.use(Profiles(this).edited)
         default = AnkiTemplates.defaultTemplates(this)

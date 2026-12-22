@@ -7,6 +7,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -20,6 +21,7 @@ import android.view.KeyEvent
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
@@ -27,7 +29,9 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -38,6 +42,7 @@ import io.github.kvth.hiroi.dictionary.Meanings
 import io.github.kvth.hiroi.dictionary.ResultTabs
 import io.github.kvth.hiroi.dictionary.Wildcard
 import io.github.kvth.hiroi.dictionary.get
+import io.github.kvth.hiroi.downloads.Downloads
 import io.github.kvth.hiroi.japanese.Japanese
 import io.github.kvth.hiroi.japanese.Romaji
 import io.github.kvth.hiroi.japanese.TextVariants
@@ -57,10 +62,10 @@ import java.util.concurrent.Executors
  * first Japanese character, as it is typed. The text is shown below the search box too, with
  * furigana over its words as Yomitan's scanning parser finds them, where tapping a character
  * looks up the word starting there. Selected text from other apps can be sent here ("Hiroi search" in the selection menu). While
- * nothing is typed, it lists the searches made before. As in Akebi: a word typed comes with the
+ * nothing is typed, it's the home screen: the rest of Hiroi ([HomePanel]) and the searches made before. As in Akebi: a word typed comes with the
  * words it's the start of; wildcards (* and ?) find words with text anywhere in them; a link
  * (hiroi://word) opens one word; and new text on the clipboard is searched when the page comes
- * to the front, with Undo. 📚 searches only the dictionaries chosen, while the page is open. A
+ * to the front, with Undo. Its options have which dictionaries to search, while the page is open. A
  * tile's word is searched when it's tapped, and Back goes back through the searches made
  * ([SearchSteps]) before it leaves the page.
  */
@@ -76,13 +81,16 @@ class SearchActivity : Activity() {
     private lateinit var translation: TranslationStrip
     private lateinit var containing: Button
     private lateinit var pasted: LinearLayout
-    private lateinit var scopeToggle: Button
+    private lateinit var home: HomePanel
+    private lateinit var header: View
+    private lateinit var content: View
+    private lateinit var clear: View
+    private lateinit var camera: View
     private lateinit var scopeRow: LinearLayout
     private lateinit var scopeLabel: TextView
 
     private val main = Handler(Looper.getMainLooper())
     private val marker = Executors.newSingleThreadExecutor()
-    private val dp by lazy { resources.displayMetrics.density }
     private val searchSoon = Runnable { search() }
 
     private val prefs by lazy { profilePreferences(LookupActivity.PREFS) }
@@ -165,12 +173,16 @@ class SearchActivity : Activity() {
         profile = ActiveProfile.use(activeProfile())
         lookup = DictionaryLookup(this, { source }, { null })
         lookup.onTileSearch = { word, reading -> searchWord(word, reading) }
-        val pad = (16 * dp).toInt()
+        val pad = dp(16f)
 
         input = EditText(this).apply {
             setHint(R.string.search_hint)
-            textSize = 20f
+            textSize = 18f
             isSingleLine = true
+            background = null
+            setPadding(dp(10f), 0, 0, 0)
+            // Tapped again after a search, the next word typed takes the last one's place
+            setSelectAllOnFocus(true)
             inputType = InputType.TYPE_CLASS_TEXT
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { _, action, event ->
@@ -190,6 +202,7 @@ class SearchActivity : Activity() {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     if (!settingText) handed = false
+                    showBoxButton()
                     // Search as you type, once typing pauses (and the IME has committed its conversion).
                     rememberNow = false
                     main.removeCallbacks(searchSoon)
@@ -197,64 +210,41 @@ class SearchActivity : Activity() {
                 }
             })
         }
-        val clear = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = "✕"
-            minWidth = 0
-            minimumWidth = 0
-            contentDescription = getString(R.string.search_clear)
-            setOnClickListener {
-                input.setText("")
-                input.requestFocus()
-                getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
-            }
+        // What was typed gone, or, with nothing typed, the camera: the other way to look something up
+        clear = iconButton(R.drawable.ic_close, getString(R.string.search_clear)) {
+            input.setText("")
+            input.requestFocus()
+            getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
         }
-        val romajiToggle = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = "a→あ"
-            isAllCaps = false
-            minWidth = 0
-            minimumWidth = 0
-            fun showState() {
-                alpha = if (romaji) 1f else 0.4f
-                contentDescription = getString(if (romaji) R.string.search_romaji_on else R.string.search_romaji_off)
-                tooltipText = contentDescription
-            }
-            showState()
-            setOnClickListener {
-                romaji = !romaji
-                showState()
-                Toast.makeText(this@SearchActivity, contentDescription, Toast.LENGTH_SHORT).show()
-                search()
-            }
+        camera = iconButton(R.drawable.ic_camera, getString(R.string.camera_title)) { startActivity(CameraActivity.intent(this)) }
+        val box = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = cardBackground(28f)
+            addView(ImageView(this@SearchActivity).apply {
+                setImageResource(R.drawable.ic_search)
+                alpha = 0.6f
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { marginStart = pad })
+            addView(input, LinearLayout.LayoutParams(0, dp(54f), 1f))
+            addView(clear)
+            addView(camera)
         }
-        val pasteToggle = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = "📋"
-            minWidth = 0
-            minimumWidth = 0
-            fun showState() {
-                alpha = if (autoPaste) 1f else 0.4f
-                contentDescription = getString(if (autoPaste) R.string.search_auto_paste_on else R.string.search_auto_paste_off)
-                tooltipText = contentDescription
-            }
-            showState()
-            setOnClickListener {
-                autoPaste = !autoPaste
-                showState()
-                Toast.makeText(this@SearchActivity, contentDescription, Toast.LENGTH_SHORT).show()
-            }
-        }
-        scopeToggle = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = "📚"
-            minWidth = 0
-            minimumWidth = 0
-            setOnClickListener { chooseScope() }
-        }
+        val options = iconButton(R.drawable.ic_tune, getString(R.string.search_options)) { showOptions(it) }
         val searchRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(input, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(scopeToggle)
-            addView(romajiToggle)
-            addView(pasteToggle)
-            addView(clear)
+            addView(box, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(options)
+        }
+        // Hiroi's name and Settings, while nothing is typed
+        header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@SearchActivity).apply {
+                setText(R.string.app_name)
+                textSize = 24f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(themeColorOf(android.R.attr.textColorPrimary))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(iconButton(R.drawable.ic_settings, getString(R.string.settings_title)) { startActivity(MainActivity.Pages.settings(this@SearchActivity)) })
         }
 
         // "Only in Jitendex, 大辞林" while dictionaries are chosen, with All to search them all again
@@ -314,7 +304,7 @@ class SearchActivity : Activity() {
         queryView = MarkedTextView(this).apply {
             textSize = 22f
             setLineSpacing(0f, 1.2f)
-            setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+            setPadding(0, dp(4f), 0, dp(4f))
         }
         val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
@@ -338,31 +328,35 @@ class SearchActivity : Activity() {
             )
         }
         queryScroll.addView(queryView)
+        queryScroll.visibility = View.GONE
         // Translates what was searched
         translation = TranslationStrip(this) { queryView.text.toString().trim().takeIf { it.any(Japanese::isJapanese) } }
 
         message = TextView(this).apply {
             textSize = 16f
-            setPadding(0, (8 * dp).toInt(), 0, 0)
+            setPadding(0, dp(8f), 0, 0)
         }
 
-        // While nothing is typed: the searches made before, then how to search
+        // While nothing is typed: the rest of Hiroi, then the searches made before
+        home = HomePanel(this)
         historyList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         hint = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
             addView(LinearLayout(this@SearchActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(historyList, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                addView(TextView(this@SearchActivity).apply {
-                    textSize = 16f
-                    setPadding(0, (8 * dp).toInt(), 0, pad)
-                    setText(R.string.search_intro)
-                }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                setPadding(0, dp(12f), pad / 2, pad)
+                addView(home.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(historyList, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(16f) })
             })
         }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 2, pad, 0)
+            setPadding(pad, pad / 2, pad / 2, 0)
+            // Takes the focus from the box once a search is done
+            isFocusableInTouchMode = true
+            defaultFocusHighlightEnabled = false
+            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = pad / 2 })
             addView(searchRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scopeRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(pasted, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -380,6 +374,8 @@ class SearchActivity : Activity() {
             fitsSystemWindows = true
             addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         })
+        this.content = content
+        showBoxButton()
         show(Shown.Hint)
         // Kept when the page is made again (turning the phone), not when it's left
         scope = savedInstanceState?.getStringArrayList(STATE_SCOPE)?.toSet()
@@ -393,6 +389,15 @@ class SearchActivity : Activity() {
         } else {
             takeText(intent)
         }
+        if (savedInstanceState == null) openFirstRun()
+    }
+
+    /** The first time Hiroi is opened with nothing set up yet, its three steps, once: the home screen leads back to them */
+    private fun openFirstRun() {
+        val prefs = getSharedPreferences(FIRST_RUN_PREFS, MODE_PRIVATE)
+        if (intent.action != Intent.ACTION_MAIN || prefs.getBoolean(KEY_FIRST_RUN, false)) return
+        prefs.edit().putBoolean(KEY_FIRST_RUN, true).apply()
+        if (home.needsSetup && !HiroiAccessibilityService.isEnabled(this)) startActivity(FirstRunActivity.intent(this))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -452,6 +457,10 @@ class SearchActivity : Activity() {
         super.onResume()
         profile.resume()
         resumedAt = System.currentTimeMillis()
+        Downloads.listeners += home.downloadsChanged
+        home.show()
+        home.checkDuplicates()
+        if (hint.visibility == View.VISIBLE) showHistory()
         // Dictionaries turned off or deleted meanwhile aren't searched; with none left, all are
         scope?.let { chosen ->
             val on = DictionaryDb.get(this).enabledDictionaries().mapTo(HashSet()) { it.title }
@@ -470,6 +479,7 @@ class SearchActivity : Activity() {
     }
 
     override fun onPause() {
+        Downloads.listeners -= home.downloadsChanged
         cameWithText = false
         super.onPause()
     }
@@ -503,8 +513,10 @@ class SearchActivity : Activity() {
             ?: link?.getQueryParameter("q") ?: word
         source = sourceApp()
         if (text.isNullOrBlank()) {
+            // With nothing to search yet, what to do about it shows rather than the keyboard
+            if (home.needsSetup) return
             input.requestFocus()
-            window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             return
         }
         cameWithText = true
@@ -590,7 +602,7 @@ class SearchActivity : Activity() {
         queryView.marks = emptyList()
         queryView.rubies = emptyList()
         queryView.furigana = false
-        queryScroll.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+        if (text.isEmpty()) queryScroll.visibility = View.GONE
         // The search shown before is kept, unless this is it typed on or back
         pending?.let { if (text.isEmpty() || !(text.startsWith(it.query) || it.query.startsWith(text))) remember(it) else forgetPending() }
         val first = text.indexOfFirst(Japanese::isJapanese)
@@ -639,12 +651,42 @@ class SearchActivity : Activity() {
         markQuery(text)
     }
 
-    /** 📚 dimmed while all the dictionaries are searched; else full, with the line naming those that are */
+    /** The box's end: Clear with something typed, else the camera */
+    private fun showBoxButton() {
+        val typed = input.text.isNotEmpty()
+        clear.visibility = if (typed) View.VISIBLE else View.GONE
+        camera.visibility = if (typed) View.GONE else View.VISIBLE
+    }
+
+    /** How to search: romaji, the clipboard, which dictionaries; and what else can be typed */
+    private fun showOptions(anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menu.add(0, 1, 0, R.string.search_romaji).setCheckable(true).isChecked = romaji
+            menu.add(0, 2, 1, R.string.search_auto_paste).setCheckable(true).isChecked = autoPaste
+            menu.add(0, 3, 2, R.string.search_scope)
+            menu.add(0, 4, 3, R.string.search_tips)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> {
+                        romaji = !romaji
+                        search()
+                    }
+                    2 -> autoPaste = !autoPaste
+                    3 -> chooseScope()
+                    4 -> AlertDialog.Builder(this@SearchActivity)
+                        .setTitle(R.string.search_tips)
+                        .setMessage(R.string.search_tips_text)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+                true
+            }
+        }.show()
+    }
+
+    /** The line naming the dictionaries searched, while they aren't all of them */
     private fun showScope() {
         val scope = scope
-        scopeToggle.alpha = if (scope == null) 0.4f else 1f
-        scopeToggle.contentDescription = getString(if (scope == null) R.string.search_scope_all_shown else R.string.search_scope)
-        scopeToggle.tooltipText = scopeToggle.contentDescription
         scopeRow.visibility = if (scope == null) View.GONE else View.VISIBLE
         if (scope == null) return
         val aliases = DictionarySettings(this).aliases
@@ -676,8 +718,7 @@ class SearchActivity : Activity() {
         }
         val groups = titles.groupBy { tabs[it] ?: ResultTabs.JAPANESE }.toList().filter { (_, members) -> members.size in 2 until titles.size }
         val labels = groups.map { (tab, members) ->
-            val name = ResultTabs.flag(tab)?.let { "${it.emoji} $tab" } ?: tab
-            getString(R.string.search_scope_group, name, members.size)
+            getString(R.string.search_scope_group, tab, members.size)
         } + titles.map { aliases[it] ?: it }
         val scope = scope
         val checked = BooleanArray(labels.size) { i -> i >= groups.size && scope != null && titles[i - groups.size] in scope }
@@ -745,7 +786,15 @@ class SearchActivity : Activity() {
     private fun lookUpLatin(query: String, kana: String?) {
         queryView.text = query
         show(Shown.Message, getString(R.string.looking_up))
-        lookup.lookUpLatin(query, kana, correctRomaji = romaji) { showOutcome(query, it, 0) }
+        lookup.lookUpLatin(query, kana, correctRomaji = romaji) { outcome ->
+            // The only word it can be shows in full, not as a tile to tap
+            val only = (outcome as? Lookup.Found)?.result?.terms?.singleOrNull()
+            if (only != null && queryView.text.toString() == query) lookup.lookUpWord(only.expression, only.reading) { full ->
+                showOutcome(query, if (full is Lookup.Found) full else outcome, 0, whole = true)
+            } else {
+                showOutcome(query, outcome, 0)
+            }
+        }
     }
 
     /** Words the wildcards match ([Wildcard]); the longest text without them is highlighted. */
@@ -756,7 +805,7 @@ class SearchActivity : Activity() {
     }
 
     /** [outcome] of looking up in [text], unless it changed meanwhile; the result's text starts at [shift] in it. */
-    private fun showOutcome(text: String, outcome: Lookup, shift: Int) {
+    private fun showOutcome(text: String, outcome: Lookup, shift: Int, whole: Boolean = false) {
         if (queryView.text.toString() != text) return
         when (outcome) {
             is Lookup.Message -> {
@@ -764,7 +813,11 @@ class SearchActivity : Activity() {
                 show(Shown.Message, outcome.text)
             }
             is Lookup.Found -> {
-                queryView.highlight = outcome.result.start + shift to outcome.result.end + shift
+                val start = outcome.result.start + shift
+                val end = outcome.result.end + shift
+                queryView.highlight = start to end
+                // One word, all of it found, is in the box and the results already
+                queryScroll.visibility = if (whole || start <= 0 && end >= text.length) View.GONE else View.VISIBLE
                 show(Shown.Results)
                 lookup.show(outcome)
                 returnScroll?.let { lookup.scrollTo(it) }
@@ -840,7 +893,7 @@ class SearchActivity : Activity() {
         }
         addView(LinearLayout(this@SearchActivity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
+            setPadding(0, dp(6f), 0, dp(6f))
             addView(TextView(this@SearchActivity).apply {
                 text = entry.query
                 textSize = 18f
@@ -856,18 +909,13 @@ class SearchActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.END
             })
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(Button(this@SearchActivity, null, android.R.attr.borderlessButtonStyle).apply {
-            text = "✕"
-            minWidth = 0
-            minimumWidth = 0
-            alpha = 0.6f
-            contentDescription = getString(R.string.search_history_remove, entry.query)
-            tooltipText = contentDescription
-            setOnClickListener {
-                history.remove(entry.query)
-                if (remembered == entry.query) remembered = null
-                showHistory()
-            }
+        addView(iconButton(R.drawable.ic_close, getString(R.string.search_history_remove, entry.query)) {
+            history.remove(entry.query)
+            if (remembered == entry.query) remembered = null
+            showHistory()
+        }.apply {
+            alpha = 0.4f
+            setPadding(dp(15f), dp(15f), dp(15f), dp(15f))
         })
     }
 
@@ -919,11 +967,13 @@ class SearchActivity : Activity() {
         message.visibility = if (what == Shown.Message) View.VISIBLE else View.GONE
         lookup.web.visibility = if (what == Shown.Results) View.VISIBLE else View.INVISIBLE
         hint.visibility = if (what == Shown.Hint) View.VISIBLE else View.GONE
+        header.visibility = hint.visibility
         if (what == Shown.Hint) showHistory()
     }
 
     private fun hideKeyboard() {
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(input.windowToken, 0)
+        if (::content.isInitialized) content.requestFocus()
     }
 
     /** The app that sent the page here, if not Hiroi itself, for a card's {document-title} */
@@ -956,6 +1006,10 @@ class SearchActivity : Activity() {
 
         /** The searches Back goes back through ([steps]), kept while the page is made again */
         private const val STATE_STEPS = "steps"
+
+        /** Whether the first run was opened by itself already ([openFirstRun]) */
+        private const val FIRST_RUN_PREFS = "first_run"
+        private const val KEY_FIRST_RUN = "shown"
 
         fun intent(context: Context, query: String? = null): Intent =
             Intent(context, SearchActivity::class.java).apply { if (query != null) putExtra(EXTRA_QUERY, query) }

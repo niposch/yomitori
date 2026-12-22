@@ -14,7 +14,6 @@ enum class ScannerButton(val icon: Int, val label: Int, val about: Int) {
     TRANSLATE(R.drawable.ic_translate, R.string.translate_screen, R.string.about_translate),
     FURIGANA(R.drawable.ic_furigana, R.string.furigana_button, R.string.about_furigana),
     BRACKETS(R.drawable.ic_word_brackets, R.string.words_button, R.string.about_brackets),
-    READ_AREA(R.drawable.ic_read_area, R.string.read_area, R.string.about_read_area),
     READ_AGAIN(R.drawable.ic_capture_again, R.string.capture_again, R.string.about_capture_again),
     SAVE(R.drawable.ic_saved_screens, R.string.save_screen, R.string.about_save),
     MARKS(R.drawable.ic_marks, R.string.marks_button, R.string.about_marks),
@@ -43,7 +42,7 @@ class ScannerSettings(context: Context) {
         set(value) = prefs.edit().putStringSet("bar", value.mapTo(HashSet()) { it.name }).apply()
 
     private companion object {
-        val DEFAULT_BAR = setOf(ScannerButton.TRANSLATE, ScannerButton.FURIGANA, ScannerButton.READ_AREA)
+        val DEFAULT_BAR = setOf(ScannerButton.TRANSLATE, ScannerButton.FURIGANA)
     }
 }
 

@@ -11,11 +11,11 @@ import android.provider.Settings
 import android.text.format.Formatter
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import io.github.kvth.hiroi.dictionary.DictionaryDb
-import io.github.kvth.hiroi.dictionary.StarterDictionaries
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.downloads.DownloadList
 import io.github.kvth.hiroi.downloads.Downloads
@@ -36,14 +36,23 @@ class FirstRunActivity : Activity() {
 
     private var step = STEP_DICTIONARIES
 
+    /** Whether the dictionaries show one by one, to choose from, under the set that's ticked */
+    private var choosing = false
+
     /** Whether the service was off when its step showed, so turning it on goes on to the next */
     private var waitingForService = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_first_run)
-        list = DownloadList(this, StarterDictionaries.ALL.map { it.name }, savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this), ::showDictionaries)
+        list = DownloadList(this, Downloads.DICTIONARIES, savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this), ::showDictionaries)
         findViewById<LinearLayout>(R.id.first_dictionary_list).addView(list)
+        choosing = savedInstanceState?.getBoolean(KEY_CHOOSING) ?: false
+        findViewById<View>(R.id.first_set).background = cardBackground()
+        findViewById<View>(R.id.first_choose).setOnClickListener {
+            choosing = !choosing
+            showDictionaries()
+        }
         findViewById<Button>(R.id.first_download).setOnClickListener {
             if (list.selected.isNotEmpty()) {
                 DownloadsActivity.askToNotify(this)
@@ -87,6 +96,7 @@ class FirstRunActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_STEP, step)
+        outState.putBoolean(KEY_CHOOSING, choosing)
         outState.putStringArrayList(KEY_TICKED, ArrayList(list.selected))
     }
 
@@ -121,6 +131,15 @@ class FirstRunActivity : Activity() {
         list.show()
         val selected = list.selected
         val own = selected.isNotEmpty() && !Downloads.dictionariesWorking
+        // The set in short; once they're on their way or there, or one failed, each of them
+        val short = own && Downloads.failed.isEmpty()
+        val recommended = selected.toSet() == Downloads.preselected(this).filterTo(HashSet()) { id -> Downloads.DICTIONARIES.any { id in it.ids } }
+        findViewById<View>(R.id.first_set).visibility = if (short) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.first_set_title).setText(if (recommended) R.string.first_set_recommended else R.string.first_set_own)
+        findViewById<TextView>(R.id.first_set_about).text = if (recommended) getString(R.string.first_set_about) else list.selectedNames.joinToString(", ")
+        findViewById<View>(R.id.first_choose).visibility = if (short) View.VISIBLE else View.GONE
+        findViewById<ImageView>(R.id.first_choose_arrow).rotation = if (choosing) 180f else 0f
+        list.visibility = if (choosing || !short) View.VISIBLE else View.GONE
         findViewById<Button>(R.id.first_download).text =
             if (selected.isEmpty()) getString(R.string.first_next) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, list.selectedBytes))
         findViewById<View>(R.id.first_own_files).visibility = if (own) View.VISIBLE else View.GONE
@@ -182,6 +201,7 @@ class FirstRunActivity : Activity() {
         private const val STEPS = 3
         private const val KEY_STEP = "step"
         private const val KEY_TICKED = "ticked"
+        private const val KEY_CHOOSING = "choosing"
 
         fun intent(context: Context, step: Int = STEP_DICTIONARIES): Intent = Intent(context, FirstRunActivity::class.java).putExtra(KEY_STEP, step)
     }

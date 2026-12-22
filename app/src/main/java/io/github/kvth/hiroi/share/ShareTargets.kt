@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import io.github.kvth.hiroi.R
+import io.github.kvth.hiroi.iconButton
 import io.github.kvth.hiroi.settings.profilePreferences
 import io.github.kvth.hiroi.translation.TargetLanguage
 import io.github.kvth.hiroi.translation.TranslationSettings
@@ -99,9 +100,9 @@ object ShareTargets {
                     },
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
                 )
-                row.addView(small("▲", i > 0) { change(targets.toMutableList().apply { add(i - 1, removeAt(i)) }) })
-                row.addView(small("▼", i < targets.lastIndex) { change(targets.toMutableList().apply { add(i + 1, removeAt(i)) }) })
-                row.addView(small("✕") { change(targets.toMutableList().apply { removeAt(i) }) })
+                row.addView(activity.iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { change(targets.toMutableList().apply { add(i - 1, removeAt(i)) }) })
+                row.addView(activity.iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < targets.lastIndex) { change(targets.toMutableList().apply { add(i + 1, removeAt(i)) }) })
+                row.addView(activity.iconButton(R.drawable.ic_close, R.string.remove) { change(targets.toMutableList().apply { removeAt(i) }) })
                 list.addView(row)
             }
             list.addView(small(activity.getString(R.string.share_add_target)) { add(activity) { change(load(activity) + it) } })
