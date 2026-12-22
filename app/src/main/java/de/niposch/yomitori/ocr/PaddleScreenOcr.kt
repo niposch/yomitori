@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.SystemClock
+import android.system.Os
 import android.util.Log
 import de.niposch.yomitori.Box
 import de.niposch.yomitori.TextBlock
@@ -69,7 +70,11 @@ object PaddleScreenOcr {
     @Synchronized
     private fun load(context: Context): PaddleOcr = ocr ?: run {
         val started = SystemClock.elapsedRealtime()
+        // Microsoft's builds send usage events and a device ID to Microsoft unless this is set before
+        // the library is loaded (its docs/Privacy.md); setTelemetry alone comes too late for all of it
+        Os.setenv("ORT_DISABLE_TELEMETRY", "1", true)
         val env = OrtEnvironment.getEnvironment()
+        env.setTelemetry(false)
         val options = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
             // Not its warnings about the models' unused values

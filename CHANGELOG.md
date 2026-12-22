@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.0.1
+
+- **Reading pictures no longer reports to Microsoft**: the library that runs the text recognition (ONNX Runtime) sends usage events and a device ID by default. That's off now.
+
 ## 6.0.0
 
 - **The app is now called Yomitori**, 読み取り, with an icon of its own. It's based on Hiroi by Kevin Thomas, which *About* and the README credit.
