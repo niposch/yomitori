@@ -28,6 +28,9 @@ data class ShareTarget(
             encode(if (m.groupValues[1] == "text") message(text, language) else targetCode)
         }
 
+    /** Whether it's asked something about the text (ChatGPT, Claude), rather than only sent it */
+    val asks: Boolean get() = "grammar" in template
+
     companion object {
         const val TEXT = "{text}"
 

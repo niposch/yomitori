@@ -29,6 +29,7 @@ import io.github.kvth.hiroi.dictionary.LookupResult
 import io.github.kvth.hiroi.dictionary.TermGroup
 import io.github.kvth.hiroi.dictionary.Translator
 import io.github.kvth.hiroi.dictionary.Wildcard
+import io.github.kvth.hiroi.japanese.Grammar
 import io.github.kvth.hiroi.japanese.KanjiParts
 import io.github.kvth.hiroi.japanese.KanjiStrokes
 import io.github.kvth.hiroi.stats.LookupHistory
@@ -238,6 +239,15 @@ interface LookupHost {
     /** The mark rule [word]'s note in Anki matches first, for its Anki tag; null if none or without marks. Called off the main thread. */
     fun wordRule(word: String): WordRule? = null
 
+    /** What finds the grammar to point out; null while its word splitter's dictionary isn't there or not loaded yet */
+    fun grammar(): Grammar.Finder? = null
+
+    /** The name of what [explain] sends to (ChatGPT, say); null if there's nothing */
+    fun explainer(): String? = null
+
+    /** Asks the [explainer] to explain [sentence] */
+    fun explain(sentence: String) {}
+
     fun play(audio: ByteArray, volume: Int)
 
     /** Says [text] with text-to-speech; [onFailure] if it can't */
@@ -371,7 +381,7 @@ class LookupSession(
      * latest (a selection's end), the rest of [text] still its sentence.
      */
     fun lookUp(text: String, offset: Int, screen: Any? = null, page: PageMarkup = PageMarkup(), until: Int = text.length, onResult: (Lookup) -> Unit) =
-        find("at $offset", text, onResult, markup = page) { searching.lookUp(text, offset, until = until)?.byFurigana(text, page.rubies)?.also { count(screen, it) } }
+        find("at $offset", text, onResult, markup = page, grammar = true) { searching.lookUp(text, offset, until = until)?.byFurigana(text, page.rubies)?.also { count(screen, it) } }
 
     /**
      * [found]'s word counted as looked up on [screen], as [lookUp] with one counts it: for a word
@@ -415,7 +425,7 @@ class LookupSession(
      * text from there may be the start of first, as tiles ([Translator.lookUpCompleting]).
      */
     fun lookUpCompleting(text: String, offset: Int, onResult: (Lookup) -> Unit) =
-        find("at $offset", text, onResult) { searching.lookUpCompleting(text, offset) { typed, itself ->
+        find("at $offset", text, onResult, grammar = true) { searching.lookUpCompleting(text, offset) { typed, itself ->
             host.text(if (itself) LookupText.SECTION_TYPED_AND_COMPLETIONS else LookupText.SECTION_COMPLETIONS, typed)
         } }
 
@@ -468,6 +478,8 @@ class LookupSession(
         nested: Boolean = false,
         /** What the web page the text is from said about it ([Lookup.Found.page]) */
         markup: PageMarkup = PageMarkup(),
+        /** Point out the grammar of the sentence around the word found ([grammarOf]) */
+        grammar: Boolean = false,
         search: (post: (Lookup) -> Unit) -> LookupResult?,
     ) {
         if (!nested) {
@@ -505,6 +517,7 @@ class LookupSession(
                                 dictionaries::findMedia, audioSettings.enabled, pageStyles::contains, tabs(), settings.pitchAccents(), dictionaries::findTags, anki.compactTags,
                                 lookups = { history?.stats(it) }, comments = comments?.let { it::get }, checkingCards = duplicateCheck != null,
                                 tilesSearch = onTileSearch != null, tabPicker = onTabs != null,
+                                grammar = if (grammar) grammarOf(text, result) else null,
                             ).also { page = it }
                             val script = results.show(FIRST_PART)
                             Lookup.Found(result, text, script, results.styledSoFar, notes = HashMap(), page = markup).also {
@@ -532,6 +545,50 @@ class LookupSession(
                 if (shown === outcome) showRest(outcome)
             }
         }
+    }
+
+    /** The constructions of the sentence [result]'s word is in, in [text]; null if there are none to point out */
+    private fun grammarOf(text: String, result: LookupResult): ResultsHtml.GrammarNotes? {
+        if (!settings.grammar || result.terms.isEmpty() || result.start !in text.indices || result.end > text.length) return null
+        val (from, to) = settings.sentenceParsing.sentence(text, result.start, result.end)
+        val sentence = text.substring(from, to)
+        val found = (host.grammar() ?: return null).near(sentence, result.start - from, result.end - from, settings.knownGrammar).ifEmpty { return null }
+        return ResultsHtml.GrammarNotes(sentence, found, host.explainer())
+    }
+
+    /**
+     * How the word before (or in) the construction from [start] to [end] in [sentence] got its
+     * form, put in that construction's row in the page ("setGrammarSteps"); nothing if there's no
+     * inflected word there.
+     */
+    private fun showGrammarSteps(id: String, sentence: String, start: Int, end: Int) {
+        if (start < 0 || end > sentence.length || start >= end) return
+        worker.execute {
+            val steps = runCatching { grammarSteps(sentence, start, end) }.onFailure { host.log("Taking the form apart failed", it) }.getOrNull()
+            if (steps.isNullOrEmpty()) return@execute
+            host.onMain { host.runScript("setGrammarSteps(${JSONObject.quote(id)}, ${JSONObject.quote(sentence)}, ${JSONObject.quote(html.grammarSteps(steps))})") }
+        }
+    }
+
+    private fun grammarSteps(sentence: String, start: Int, end: Int): List<Grammar.Step> {
+        // Word by word, from a little before it
+        var i = maxOf(0, start - GRAMMAR_WORDS)
+        while (i < end) {
+            val result = translator.lookUp(sentence, i, definitions = false, until = end)
+            val term = result?.terms?.firstOrNull()
+            if (term == null) {
+                i++
+                continue
+            }
+            if (result.end >= start && i < start && term.inflections.isNotEmpty()) {
+                val steps = listOf(term.expression, term.reading).firstNotNullOfOrNull { word ->
+                    Grammar.steps(term.source, word, term.inflections).ifEmpty { null }
+                }
+                if (steps != null) return steps
+            }
+            i = maxOf(result.end, i + 1)
+        }
+        return emptyList()
     }
 
     /** The tabs results show in: each term dictionary's of the [scope], in the dictionaries' order, and 漢字 if a kanji dictionary is on */
@@ -753,6 +810,11 @@ class LookupSession(
             "back" -> back()
             "searchTile" -> shown?.result?.terms?.getOrNull(m.optInt("index", -1))?.let { onTileSearch?.invoke(it.expression, it.reading) }
             "comment" -> editComment(m.optInt("index", -1))
+            "grammarSteps" -> showGrammarSteps(m.optString("id"), m.optString("sentence"), m.optInt("start", -1), m.optInt("end", -1))
+            "grammarKnown" -> m.optString("id").takeIf { it.isNotEmpty() }?.let { id ->
+                settings.knownGrammar = if (m.optBoolean("known")) settings.knownGrammar + id else settings.knownGrammar - id
+            }
+            "explain" -> m.optString("text").takeIf { it.isNotEmpty() }?.let(host::explain)
         }
     }
 
@@ -1454,6 +1516,9 @@ class LookupSession(
         const val WORDS_WITH = 12
 
         /** A map that keeps its last [max] entries, the least recently used going first */
+        /** How many characters before a construction its word is looked for ([grammarSteps]) */
+        private const val GRAMMAR_WORDS = 16
+
         fun <V> lru(max: Int) = object : LinkedHashMap<String, V>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>) = size > max
         }

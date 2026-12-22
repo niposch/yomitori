@@ -1,5 +1,7 @@
 package io.github.kvth.hiroi
 
+import io.github.kvth.hiroi.japanese.Grammar
+import io.github.kvth.hiroi.japanese.SudachiWords
 import io.github.kvth.hiroi.anki.AnkiConnect
 import io.github.kvth.hiroi.anki.AnkiSettings
 import io.github.kvth.hiroi.anki.CardCreator
@@ -47,6 +49,10 @@ class LookupSessionTest {
     val temp = TemporaryFolder()
 
     /** A host whose main thread is whichever thread calls it, which keeps what the session runs on the page */
+    private companion object {
+        val finder by lazy { Grammar.Finder(SudachiWords(File(System.getProperty("hiroi.sudachi")))) }
+    }
+
     private class Host : LookupHost {
         val scripts: MutableList<String> = java.util.Collections.synchronizedList(ArrayList())
 
@@ -59,6 +65,7 @@ class LookupSessionTest {
         }
         override fun text(text: LookupText, vararg args: Any) = (listOf(text.name) + args).joinToString(" ")
         override fun toast(text: String) {}
+        override fun grammar() = finder
         override fun message(text: String) {}
         val notices: MutableList<String> = java.util.Collections.synchronizedList(ArrayList())
         override fun notice(text: String) {
@@ -166,6 +173,25 @@ class LookupSessionTest {
         session.show(found)
         assertTrue(host.scripts.first().startsWith("showResults("))
         assertTrue(host.scripts.any { it.startsWith("useTab(") })
+    }
+
+    @Test
+    fun pointsOutTheSentencesGrammarUntilItIsKnown() {
+        import()
+        val sentence = "猫は魚を食べたことがない。"
+        val found = lookUp("いい天気だ。$sentence", 6 + 4) as Lookup.Found
+        assertTrue(found.script, "takotogaaru" in found.script && "いい天気" !in found.script)
+        session.show(found)
+        session.handle("""{"type": "grammarSteps", "id": "takotogaaru", "sentence": "$sentence", "start": 6, "end": 12}""")
+        host.await { it.startsWith("setGrammarSteps(") && "食べる" in it && "食べた" in it }
+
+        session.handle("""{"type": "grammarKnown", "id": "takotogaaru", "known": true}""")
+        assertEquals(setOf("takotogaaru"), settings.knownGrammar)
+        assertTrue("grammar-point" !in (lookUp(sentence, 4) as Lookup.Found).script)
+        session.handle("""{"type": "grammarKnown", "id": "takotogaaru", "known": false}""")
+        assertTrue("grammar-point" in (lookUp(sentence, 4) as Lookup.Found).script)
+        settings.grammar = false
+        assertTrue("grammar-point" !in (lookUp(sentence, 4) as Lookup.Found).script)
     }
 
     @Test

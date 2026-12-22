@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import io.github.kvth.hiroi.GrammarData
 import io.github.kvth.hiroi.R
 import io.github.kvth.hiroi.anki.OfflineExamples
 import io.github.kvth.hiroi.dictionary.DictionaryDb
@@ -13,6 +14,7 @@ import io.github.kvth.hiroi.dictionary.StarterDictionaries.Kind
 import io.github.kvth.hiroi.dictionary.StarterDictionaries.Starter
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.handwriting.HandwritingRecognizer
+import io.github.kvth.hiroi.japanese.SudachiWords
 import io.github.kvth.hiroi.translation.OnDeviceTranslation
 import io.github.kvth.hiroi.translation.TranslationSettings
 import java.io.File
@@ -54,6 +56,7 @@ object Downloads {
     const val EXAMPLES = "examples"
     const val HANDWRITING = "handwriting"
     const val TRANSLATION = "translation"
+    const val GRAMMAR = "grammar"
 
     private const val TAG = "HiroiDownloads"
 
@@ -102,6 +105,7 @@ object Downloads {
         )
         out[HANDWRITING] = Item(context.getString(R.string.download_handwriting), context.getString(R.string.download_handwriting_about), 20_000_000)
         out[EXAMPLES] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), 14_000_000)
+        out[GRAMMAR] = Item(context.getString(R.string.download_grammar), context.getString(R.string.download_grammar_about), SudachiWords.DICTIONARY_BYTES)
         return out
     }
 
@@ -121,6 +125,7 @@ object Downloads {
         Group(R.string.download_translation, R.string.download_translation_about, listOf(TRANSLATION)),
         Group(R.string.download_handwriting, R.string.download_handwriting_about, listOf(HANDWRITING)),
         Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES)),
+        Group(R.string.download_grammar, R.string.download_grammar_about, listOf(GRAMMAR)),
     )
 
     /** What tells the dictionaries of a kind apart, where there are several */
@@ -144,6 +149,7 @@ object Downloads {
     private fun isInstalled(context: Context, id: String): Boolean = when (id) {
         EXAMPLES -> OfflineExamples.enabled(context) && OfflineExamples.status(context).sentences > 0
         HANDWRITING -> handwriting
+        GRAMMAR -> GrammarData.isReady(context)
         TRANSLATION -> OnDeviceTranslation.isReady(context, TranslationSettings(context).target)
         else -> StarterDictionaries.ALL.first { it.name == id }.isIn(DictionaryDb.get(context).dictionaries())
     }
@@ -222,6 +228,13 @@ object Downloads {
                 TRANSLATION -> work(app, id) {
                     main.post { set(id, State.Working(Step.DOWNLOADING, null, 0f)) }
                     OnDeviceTranslation.download(app, TranslationSettings(app).target)
+                    main.post { set(id, null) }
+                }
+                GRAMMAR -> work(app, id) {
+                    GrammarData.download(app) { done, total ->
+                        val part = (done.toFloat() / (if (total > 0) total else SudachiWords.DICTIONARY_BYTES)).coerceIn(0f, 1f)
+                        main.post { set(id, State.Working(if (part < 1f) Step.DOWNLOADING else Step.ADDING, part.takeIf { it < 1f }, part)) }
+                    }
                     main.post { set(id, null) }
                 }
                 else -> dictionary(app, StarterDictionaries.ALL.first { it.name == id })

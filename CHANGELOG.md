@@ -9,9 +9,13 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
-## 5.9.1
+## 5.11.0
 
 - **A tap picks the whole word**, wherever on it you tap: ト in ストレージ used to look up トレー. Swipe across characters, or drag the handles, for a part of it.
+
+## 5.10.0
+
+- **Grammar where you meet it** (a first try): look up a word, and a line above the results names a construction in its sentence, such as **〜たことがある** · *past experience*. Tap it for where it is in the sentence, how the word got its form (行く → 行きたい → 行きたくない), what it means and an example. **Got it** leaves it out from then on. It knows about 550 constructions and works offline, once *Grammar hints* is downloaded (42 MB, under *Downloads for offline use*). *Point out grammar*, under the lookup settings, switches it off.
 
 ## 5.9.0
 

@@ -209,6 +209,19 @@
             android:text="@string/lookups_title"
             android:textStyle="bold" />
 
+        <CheckBox
+            android:id="@+id/point_out_grammar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/point_out_grammar" />
+
+        <Button
+            android:id="@+id/known_grammar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/max_results"
