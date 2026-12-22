@@ -17,6 +17,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
+    <!-- Downloads go on while Android's settings, or another app, are in front, and a notification says when they're done -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- To pick apps the marks are off for -->
     <queries>
         <intent>
@@ -103,6 +108,17 @@
             android:name=".FirstRunActivity"
             android:exported="false"
             android:theme="@style/Theme.Hiroi.FirstRun" />
+
+        <!-- Everything to download for working offline -->
+        <activity
+            android:name=".downloads.DownloadsActivity"
+            android:exported="false"
+            android:label="@string/downloads_title" />
+
+        <service
+            android:name=".downloads.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Dictionary search; also "Hiroi search" in other apps' text selection menu -->
         <activity

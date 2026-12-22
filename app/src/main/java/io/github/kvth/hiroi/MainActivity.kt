@@ -62,6 +62,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
@@ -98,13 +99,14 @@ import io.github.kvth.hiroi.dictionary.DictionaryKind
 import io.github.kvth.hiroi.dictionary.DictionarySettings
 import io.github.kvth.hiroi.dictionary.ResultTabs
 import io.github.kvth.hiroi.dictionary.DictionaryUpdates
-import io.github.kvth.hiroi.dictionary.DictionaryWorker
 import io.github.kvth.hiroi.dictionary.FoundUpdates
 import io.github.kvth.hiroi.dictionary.Grouping
 import io.github.kvth.hiroi.dictionary.HeadwordMark
 import io.github.kvth.hiroi.dictionary.HiroiCollection
 import io.github.kvth.hiroi.dictionary.StarterDictionaries
-import io.github.kvth.hiroi.dictionary.StarterDownload
+import io.github.kvth.hiroi.downloads.DictionaryWorker
+import io.github.kvth.hiroi.downloads.Downloads
+import io.github.kvth.hiroi.downloads.DownloadsActivity
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.marks.MarksActivity
 import io.github.kvth.hiroi.saved.SavedScreensActivity
@@ -164,7 +166,7 @@ class MainActivity : Activity() {
             if (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) open(appInfo)
             else open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", packageName, null)), appInfo)
         }
-        findViewById<Button>(R.id.download_starters).setOnClickListener { downloadStarters() }
+        findViewById<Button>(R.id.download_starters).setOnClickListener { startActivity(Intent(this, DownloadsActivity::class.java)) }
         findViewById<Button>(R.id.import_dictionary).setOnClickListener {
             // Of any type: apps disagree on the zip one, so the import checks it.
             @Suppress("DEPRECATION")
@@ -210,6 +212,7 @@ class MainActivity : Activity() {
             }
         }
         setUpKeepOpen()
+        setUpScanner()
         findViewById<CheckBox>(R.id.average_frequencies).apply {
             isChecked = DictionarySettings(this@MainActivity).averageFrequencies
             setOnCheckedChangeListener { _, checked -> DictionarySettings(this@MainActivity).averageFrequencies = checked }
@@ -293,6 +296,36 @@ class MainActivity : Activity() {
         if (intent.action != Intent.ACTION_MAIN || intent.hasExtra(EXTRA_PAGE) || prefs.getBoolean(KEY_FIRST_RUN, false)) return
         prefs.edit().putBoolean(KEY_FIRST_RUN, true).apply()
         if (!dictionaries.hasDictionaries() && !accessibilityServiceEnabled()) startActivity(FirstRunActivity.intent(this))
+    }
+
+    /** The scanner's page: how it works, what holding text does, the line under what was found, and which icons are beside the round button */
+    private fun setUpScanner() {
+        val settings = ScannerSettings(this)
+        val density = resources.displayMetrics.density
+        addHelpLines(findViewById(R.id.scanner_how), getString(R.string.scanner_how_text))
+        findViewById<CheckBox>(R.id.scanner_underline).apply {
+            isChecked = settings.underline
+            setOnCheckedChangeListener { _, on -> settings.underline = on }
+        }
+        findViewById<RadioGroup>(R.id.scanner_hold).apply {
+            check(if (settings.holdTranslates) R.id.scanner_hold_translate else R.id.scanner_hold_select)
+            setOnCheckedChangeListener { _, id -> settings.holdTranslates = id == R.id.scanner_hold_translate }
+        }
+        val list = findViewById<LinearLayout>(R.id.scanner_buttons)
+        for (button in ScannerButton.entries) {
+            list.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
+                val box = CheckBox(context).apply {
+                    contentDescription = getString(button.label)
+                    isChecked = button in settings.bar
+                    setOnCheckedChangeListener { _, on -> settings.bar = if (on) settings.bar + button else settings.bar - button }
+                }
+                addView(box)
+                addView(scannerButtonText(context, button), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                setOnClickListener { box.toggle() }
+            })
+        }
     }
 
     /** Yomitan's "Maximum number of results" and "Text scan length" */
@@ -559,6 +592,7 @@ class MainActivity : Activity() {
     private enum class Page(val view: Int, val title: Int) {
         SETTINGS(R.id.page_settings, R.string.settings_title),
         MORE(R.id.page_more, R.string.page_more),
+        SCANNER(R.id.page_scanner, R.string.page_scanner),
         SETUP(R.id.page_setup, R.string.page_setup),
         DICTIONARIES(R.id.page_dictionaries, R.string.page_dictionaries),
         RESULTS(R.id.page_results, R.string.page_results),
@@ -582,7 +616,7 @@ class MainActivity : Activity() {
     /** The list [shown] is in: Settings has the few most people change, More settings the rest */
     private fun listWith(shown: Page?): Page? = when (shown) {
         null, Page.SETTINGS -> null
-        Page.MORE, Page.DICTIONARIES, Page.ANKI -> Page.SETTINGS
+        Page.MORE, Page.SCANNER, Page.DICTIONARIES, Page.ANKI -> Page.SETTINGS
         else -> Page.MORE
     }
 
@@ -636,7 +670,18 @@ class MainActivity : Activity() {
     private fun showHome() {
         val main = findViewById<LinearLayout>(R.id.home_main)
         main.removeAllViews()
-        if (!dictionaries.hasDictionaries()) {
+        homeProgress = null
+        if (Downloads.working) {
+            main.addView(homeCard(R.drawable.ic_download, getString(R.string.downloads_working), getString(R.string.home_downloads_progress, overallDownloaded())) {
+                startActivity(Intent(this, DownloadsActivity::class.java))
+            }.also { homeProgress = it.findViewById(R.id.home_card_summary) })
+        } else if (downloadedHere && dictionaries.hasDictionaries()) {
+            main.addView(homeCard(R.drawable.ic_download, getString(R.string.home_downloads_done), getString(R.string.home_downloads_done_summary)) {
+                downloadedHere = false
+                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_TRY))
+            })
+        }
+        if (!dictionaries.hasDictionaries() && !Downloads.dictionariesWorking) {
             main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_dictionaries), getString(R.string.home_dictionaries_summary)) {
                 startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES))
             })
@@ -661,6 +706,27 @@ class MainActivity : Activity() {
         main.addView(homeCard(R.drawable.ic_settings, getString(R.string.settings_title), updates) { showPage(Page.SETTINGS) })
         showDuplicates()
         checkDuplicates()
+    }
+
+    /** The home screen's line on how far the downloads are, while they go */
+    private var homeProgress: TextView? = null
+
+    private fun overallDownloaded() = (Downloads.overall(this) * 100).toInt()
+
+    /** How many dictionaries there were as the lists here were last made for the downloads */
+    private var downloadedShown = -1
+
+    /** The downloads got further: their line on the home screen; all of it, and the dictionaries' list, once one is there or they're done */
+    private val downloadsChanged: () -> Unit = {
+        if (Downloads.working) downloadedHere = true
+        val count = dictionaries.dictionaries().size
+        if (Downloads.working && homeProgress != null && count == downloadedShown) {
+            homeProgress?.text = getString(R.string.home_downloads_progress, overallDownloaded())
+        } else {
+            if (count != downloadedShown) showDictionaries()
+            downloadedShown = count
+            if (page == null) showHome()
+        }
     }
 
     /** The cards' deck's duplicates as last found ([checkDuplicates]), with the card format they were found for */
@@ -772,7 +838,9 @@ class MainActivity : Activity() {
     private fun showSettings() {
         val list = findViewById<LinearLayout>(R.id.settings_pages)
         list.removeAllViews()
+        list.addView(pageRow(getString(Page.SCANNER.title), getString(R.string.page_scanner_summary)) { showPage(Page.SCANNER) })
         list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary()) { showPage(Page.DICTIONARIES) })
+        list.addView(pageRow(getString(R.string.downloads_title), "") { startActivity(Intent(this, DownloadsActivity::class.java)) })
         list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up)) { showPage(Page.ANKI) })
         list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseTargetLanguage(::showSettings) })
         list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
@@ -982,7 +1050,10 @@ class MainActivity : Activity() {
                     text = title
                     setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
                 })
-                if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply { text = summary })
+                if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply {
+                    id = R.id.home_card_summary
+                    text = summary
+                })
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = (12 * density).toInt() }
         }
@@ -2237,7 +2308,7 @@ class MainActivity : Activity() {
 
     /** Runs [work] in the background with its progress in the import status line and bar, keeping the screen on. */
     private fun dictionaryWork(start: Int, work: ((DictionaryDb.Progress) -> Unit) -> String) {
-        val buttons = listOf(R.id.import_dictionary, R.id.check_updates, R.id.update_banner_button, R.id.export_collection, R.id.import_collection, R.id.download_starters).map { findViewById<Button>(it) }
+        val buttons = listOf(R.id.import_dictionary, R.id.check_updates, R.id.update_banner_button, R.id.export_collection, R.id.import_collection).map { findViewById<Button>(it) }
         buttons.forEach { it.isEnabled = false }
         val progress = startProgress(start)
         background.execute {
@@ -2253,35 +2324,6 @@ class MainActivity : Activity() {
                 endProgress(message)
                 showDictionaries()
             }
-        }
-    }
-
-    /** Downloads and imports the recommended dictionaries that are missing, as the first run does */
-    private fun downloadStarters() {
-        StarterDownload.listener = ::showStarterDownload
-        StarterDownload.start(this)
-    }
-
-    /** Whether the import status line shows the [StarterDownload], so its end is shown too, also after it ended behind another screen */
-    private var followingStarters = false
-
-    /** The [StarterDownload] in the import status line and bar, whichever screen started it */
-    private fun showStarterDownload() {
-        val state = StarterDownload.state
-        followingStarters = state is StarterDownload.State.Working
-        val status = findViewById<TextView>(R.id.import_status)
-        val bar = findViewById<ProgressBar>(R.id.import_progress)
-        findViewById<Button>(R.id.download_starters).isEnabled = state !is StarterDownload.State.Working
-        if (state is StarterDownload.State.Working) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            status.visibility = View.VISIBLE
-            status.text = state.text
-            bar.visibility = View.VISIBLE
-            bar.isIndeterminate = state.permille == null
-            state.permille?.let { bar.progress = it }
-        } else {
-            endProgress(if (state is StarterDownload.State.Failed) getString(R.string.starter_failed, state.message) else getString(R.string.starter_done))
-            showDictionaries()
         }
     }
 
@@ -2388,12 +2430,11 @@ class MainActivity : Activity() {
             Page.SETTINGS -> showSettings()
             else -> {}
         }
-        StarterDownload.listener = ::showStarterDownload
-        if (followingStarters || StarterDownload.state is StarterDownload.State.Working) showStarterDownload()
+        Downloads.listeners += downloadsChanged
     }
 
     override fun onPause() {
-        StarterDownload.listener = null
+        Downloads.listeners -= downloadsChanged
         super.onPause()
     }
 
@@ -2452,11 +2493,7 @@ class MainActivity : Activity() {
         if (installed.isEmpty()) {
             list.addView(TextView(this).apply { setText(R.string.no_dictionaries_installed) })
         }
-        val missing = StarterDictionaries.missing(installed)
-        findViewById<Button>(R.id.download_starters).apply {
-            visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
-            text = getString(R.string.starter_download_missing, missing.joinToString(", ") { it.name }, fileSize(missing.sumOf { it.bytes }))
-        }
+        findViewById<View>(R.id.download_starters).visibility = if (StarterDictionaries.ALL.all { it.isIn(installed) }) View.GONE else View.VISIBLE
         showSorting()
         showGrouping()
         val pending = foundUpdates.pending(installed)
@@ -3509,6 +3546,9 @@ class MainActivity : Activity() {
         /** The dictionaries, for importing one's own files (from the first run); back returns there */
         fun dictionaries(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.DICTIONARIES.name).putExtra(EXTRA_CLOSE, true)
+
+        /** The scanner's settings (from the overlay's menu) */
+        fun scanner(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.SCANNER.name)
     }
 
     /**
@@ -3549,15 +3589,7 @@ class MainActivity : Activity() {
             val body = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, 0, 0, (12 * density).toInt())
-                if (section.text != 0) for (line in getString(section.text).split('\n')) {
-                    addView(TextView(this@MainActivity).apply {
-                        text = SpannableString(line).apply {
-                            val bold = line.indexOf(": ")
-                            if (bold > 0) setSpan(StyleSpan(Typeface.BOLD), 0, bold, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                        setPadding(0, 0, 0, (8 * density).toInt())
-                    })
-                }
+                if (section.text != 0) addHelpLines(this, getString(section.text))
                 section.content?.let { content ->
                     // From the layout, or from this section's body before, if Help was shown already
                     (content.parent as? ViewGroup)?.removeView(content)
@@ -3594,6 +3626,19 @@ class MainActivity : Activity() {
         scrollTo?.let { header -> header.post { findViewById<ScrollView>(Page.USAGE.view).scrollTo(0, container.top + header.top) } }
     }
 
+    /** [text]'s lines in [to], one thing a line, what's before the first ": " in bold */
+    private fun addHelpLines(to: LinearLayout, text: String) {
+        for (line in text.split('\n')) {
+            to.addView(TextView(this).apply {
+                this.text = SpannableString(line).apply {
+                    val bold = line.indexOf(": ")
+                    if (bold > 0) setSpan(StyleSpan(Typeface.BOLD), 0, bold, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                setPadding(0, 0, 0, (8 * resources.displayMetrics.density).toInt())
+            })
+        }
+    }
+
     private companion object {
         /** The sentence scan extents to choose from */
         val SENTENCE_EXTENTS = 0..1000
@@ -3607,6 +3652,9 @@ class MainActivity : Activity() {
         /** Whether the first run was opened by itself already ([openFirstRun]) */
         const val FIRST_RUN_PREFS = "first_run"
         const val KEY_FIRST_RUN = "shown"
+
+        /** Something was downloaded since Hiroi was opened: the home screen offers to try it */
+        var downloadedHere = false
 
         /** [EXTRA_PAGE] for Help opened at Try it */
         const val PAGE_TRY = "try"

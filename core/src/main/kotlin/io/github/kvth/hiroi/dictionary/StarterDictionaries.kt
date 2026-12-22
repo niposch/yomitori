@@ -3,27 +3,43 @@ package io.github.kvth.hiroi.dictionary
 import java.io.File
 
 /**
- * The dictionaries Hiroi downloads and imports at the press of a button, for someone who has none:
- * the ones Yomitan recommends for Japanese, one for each thing lookups need. A dictionary of the
- * same kind that's there already, whichever it is, counts as that one.
+ * The dictionaries Hiroi offers to download and import, for someone who has none: the ones
+ * Yomitan recommends for Japanese, in the order lookups use them.
  */
 object StarterDictionaries {
-    enum class Kind { WORDS, KANJI, FREQUENCY }
+    enum class Kind { WORDS, NAMES, KANJI, FREQUENCY }
 
-    /** A dictionary to download from [url], of about [bytes] */
-    data class Starter(val kind: Kind, val name: String, val url: String, val bytes: Long)
+    /**
+     * A dictionary to download from [url], of about [bytes]; [recommended]: one to have without
+     * further thought, the others for who wants more. [title] is what its title starts with, which
+     * goes on with its date in some.
+     */
+    data class Starter(val kind: Kind, val name: String, val url: String, val bytes: Long, val recommended: Boolean, private val title: Regex) {
+        fun isIn(installed: List<DictionaryInfo>) = installed.any(::isThis)
+
+        internal fun isThis(info: DictionaryInfo) = title.find(info.title)?.range?.first == 0
+    }
+
+    private fun startsWith(title: String) = Regex("^$title", RegexOption.IGNORE_CASE)
 
     val ALL = listOf(
-        Starter(Kind.WORDS, "Jitendex", "https://github.com/stephenmk/stephenmk.github.io/releases/latest/download/jitendex-yomitan.zip", 38_900_000),
-        Starter(Kind.KANJI, "KANJIDIC", "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download/KANJIDIC_english.zip", 700_000),
-        Starter(Kind.FREQUENCY, "JPDB", "https://github.com/Kuuuube/yomitan-dictionaries/releases/download/yomitan-permalink/JPDB_v2.2_Frequency_Kana.zip", 6_000_000),
+        Starter(Kind.WORDS, "Jitendex", "https://github.com/stephenmk/stephenmk.github.io/releases/latest/download/jitendex-yomitan.zip", 38_900_000, true, startsWith("Jitendex")),
+        Starter(Kind.NAMES, "JMnedict", "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download/JMnedict.zip", 11_400_000, true, startsWith("JMnedict")),
+        Starter(Kind.KANJI, "KANJIDIC", "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download/KANJIDIC_english.zip", 700_000, true, startsWith("KANJIDIC")),
+        Starter(Kind.FREQUENCY, "JPDB", "https://github.com/Kuuuube/yomitan-dictionaries/releases/download/yomitan-permalink/JPDB_v2.2_Frequency_Kana.zip", 6_000_000, true, startsWith("JPDB")),
+        Starter(Kind.FREQUENCY, "BCCWJ", "https://github.com/Kuuuube/yomitan-dictionaries/releases/download/yomitan-permalink/BCCWJ_SUW_LUW_combined.zip", 18_700_000, false, startsWith("BCCWJ")),
+        Starter(Kind.FREQUENCY, "Jiten", "https://api.jiten.moe/api/frequency-list/download?downloadType=yomitan", 5_000_000, false, startsWith("Jiten(?!dex)")),
     )
 
-    /** Those of [ALL] of a kind that none of [installed] is */
-    fun missing(installed: List<DictionaryInfo>): List<Starter> = ALL.filter { starter ->
-        installed.none {
+    /**
+     * Those ticked to begin with: the recommended ones that aren't [installed], but for one of a
+     * kind that's there already in another dictionary (JMdict for words, say)
+     */
+    fun preselected(installed: List<DictionaryInfo>): List<Starter> = ALL.filter { starter ->
+        starter.recommended && !starter.isIn(installed) && installed.none {
             when (starter.kind) {
-                Kind.WORDS -> it.terms > 0
+                Kind.WORDS -> it.terms > 0 && ALL.none { other -> other.kind == Kind.NAMES && other.isThis(it) }
+                Kind.NAMES -> false
                 Kind.KANJI -> it.kanji > 0
                 Kind.FREQUENCY -> it.frequencies > 0
             }
@@ -31,27 +47,15 @@ object StarterDictionaries {
     }
 
     /**
-     * Downloads and imports the [missing] ones into [db], one after the other, each through a file
-     * in [folder]. One that fails ends it with its exception; those before it stay, so trying
-     * again goes on from there. [onDownload] gets the bytes so far and the total (-1 if unknown),
-     * [onImport] how far the import is.
+     * Imports [starter] from [zip] into [db], before those that come after it in [ALL], whichever
+     * was downloaded first.
      */
-    fun install(
-        db: DictionaryDb,
-        folder: File,
-        onDownload: (Starter, Long, Long) -> Unit,
-        onImport: (Starter, DictionaryDb.Progress) -> Unit,
-        download: (String, File, (Long, Long) -> Unit) -> Unit = DictionaryUpdates::download,
-    ) {
-        for (starter in missing(db.dictionaries())) {
-            val zip = File(folder, "starter.zip")
-            try {
-                onDownload(starter, 0, starter.bytes)
-                download(starter.url, zip) { done, total -> onDownload(starter, done, total) }
-                db.import(zip) { onImport(starter, it) }
-            } finally {
-                zip.delete()
-            }
-        }
+    fun import(db: DictionaryDb, starter: Starter, zip: File, onProgress: (DictionaryDb.Progress) -> Unit): DictionaryInfo {
+        val info = db.import(zip, onProgress)
+        val later = ALL.drop(ALL.indexOf(starter) + 1)
+        val order = db.dictionaries()
+        val at = order.indexOfFirst { other -> later.any { it.isThis(other) } }
+        if (at in 0 until order.indexOfFirst { it.id == info.id }) db.moveTo(info.id, at)
+        return info
     }
 }

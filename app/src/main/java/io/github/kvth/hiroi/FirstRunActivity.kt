@@ -10,24 +10,29 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.format.Formatter
 import android.view.View
-import android.view.WindowManager
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import io.github.kvth.hiroi.dictionary.DictionaryDb
 import io.github.kvth.hiroi.dictionary.StarterDictionaries
-import io.github.kvth.hiroi.dictionary.StarterDictionaries.Kind
-import io.github.kvth.hiroi.dictionary.StarterDownload
 import io.github.kvth.hiroi.dictionary.get
+import io.github.kvth.hiroi.downloads.DownloadList
+import io.github.kvth.hiroi.downloads.Downloads
+import io.github.kvth.hiroi.downloads.DownloadsActivity
 
 /**
- * Setting Hiroi up, in three short steps, one on the screen at a time: the dictionaries,
- * downloaded and imported with one button; the accessibility service; a sentence to try it on.
+ * Setting Hiroi up, in three short steps, one on the screen at a time: the dictionaries, those
+ * ticked downloaded and imported with one button; the accessibility service; a sentence to try
+ * it on. The next steps don't wait for the downloads, which a line under each step follows.
  * [MainActivity] opens it the first time, and later at the step that's still missing.
  */
 class FirstRunActivity : Activity() {
 
     private val dictionaries by lazy { DictionaryDb.get(this) }
+
+    private lateinit var list: DownloadList
+    private val changed: () -> Unit = ::downloadChanged
 
     private var step = STEP_DICTIONARIES
 
@@ -37,9 +42,18 @@ class FirstRunActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_first_run)
+        list = DownloadList(this, StarterDictionaries.ALL.map { it.name }, savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this), ::showDictionaries)
+        findViewById<LinearLayout>(R.id.first_dictionary_list).addView(list)
         findViewById<Button>(R.id.first_download).setOnClickListener {
-            if (missing().isEmpty()) show(STEP_SERVICE) else StarterDownload.start(this)
+            if (list.selected.isNotEmpty()) {
+                DownloadsActivity.askToNotify(this)
+                Downloads.start(this, list.selected)
+            }
+            show(STEP_SERVICE)
         }
+        findViewById<Button>(R.id.first_offline).setOnClickListener { startActivity(Intent(this, DownloadsActivity::class.java)) }
+        // A download that failed: back to the list, which says why
+        findViewById<View>(R.id.first_downloads).setOnClickListener { if (Downloads.failed.isNotEmpty()) show(STEP_DICTIONARIES) }
         findViewById<Button>(R.id.first_own_files).setOnClickListener { startActivity(MainActivity.Pages.dictionaries(this)) }
         findViewById<Button>(R.id.first_skip_dictionaries).setOnClickListener { show(STEP_SERVICE) }
         findViewById<Button>(R.id.first_open_accessibility).setOnClickListener {
@@ -61,18 +75,19 @@ class FirstRunActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        StarterDownload.listener = ::downloadChanged
+        Downloads.listeners += changed
         if (step == STEP_SERVICE && waitingForService && HiroiAccessibilityService.isEnabled(this)) show(STEP_TRY) else show(step)
     }
 
     override fun onPause() {
-        StarterDownload.listener = null
+        Downloads.listeners -= changed
         super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_STEP, step)
+        outState.putStringArrayList(KEY_TICKED, ArrayList(list.selected))
     }
 
     @Deprecated("Deprecated in Java")
@@ -80,12 +95,12 @@ class FirstRunActivity : Activity() {
         if (step > STEP_DICTIONARIES) show(step - 1) else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
-    private fun missing() = StarterDictionaries.missing(dictionaries.dictionaries())
-
     private fun downloadChanged() {
-        if (step != STEP_DICTIONARIES) return
-        // Done: on to the next step by itself
-        if (StarterDownload.state == StarterDownload.State.Idle && missing().isEmpty()) show(STEP_SERVICE) else showDictionaries()
+        when (step) {
+            STEP_DICTIONARIES -> showDictionaries()
+            STEP_TRY -> showTry()
+        }
+        showDownloads()
     }
 
     private fun show(next: Int) {
@@ -97,46 +112,50 @@ class FirstRunActivity : Activity() {
         when (next) {
             STEP_DICTIONARIES -> showDictionaries()
             STEP_SERVICE -> showService()
-            STEP_TRY -> findViewById<View>(R.id.first_service_off).visibility =
-                if (HiroiAccessibilityService.isEnabled(this)) View.GONE else View.VISIBLE
+            STEP_TRY -> showTry()
         }
-        keepScreenOn()
+        showDownloads()
     }
 
     private fun showDictionaries() {
-        val missing = missing()
-        val state = StarterDownload.state
-        val working = state as? StarterDownload.State.Working
-        findViewById<TextView>(R.id.first_dictionary_list).text = StarterDictionaries.ALL.joinToString("\n") { starter ->
-            val label = getString(when (starter.kind) {
-                Kind.WORDS -> R.string.starter_words
-                Kind.KANJI -> R.string.starter_kanji
-                Kind.FREQUENCY -> R.string.starter_frequency
-            })
-            (if (starter in missing) "•  " else "✓  ") + label
+        list.show()
+        val selected = list.selected
+        val own = selected.isNotEmpty() && !Downloads.dictionariesWorking
+        findViewById<Button>(R.id.first_download).text =
+            if (selected.isEmpty()) getString(R.string.first_next) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, list.selectedBytes))
+        findViewById<View>(R.id.first_own_files).visibility = if (own) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.first_skip_dictionaries).visibility = if (own) View.VISIBLE else View.GONE
+    }
+
+    private fun showTry() {
+        val ready = dictionaries.hasDictionaries()
+        findViewById<View>(R.id.first_service_off).visibility = if (HiroiAccessibilityService.isEnabled(this)) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.first_try_text).setText(
+            when {
+                ready -> R.string.first_try_text
+                Downloads.dictionariesWorking -> R.string.first_try_later
+                else -> R.string.first_try_none
+            },
+        )
+        findViewById<View>(R.id.first_try_sentence).alpha = if (ready) 1f else 0.4f
+    }
+
+    /** How far the downloads are, under every step but the first, whose list says it */
+    private fun showDownloads() {
+        val working = Downloads.dictionariesWorking
+        val failed = Downloads.failed.isNotEmpty()
+        val view = findViewById<View>(R.id.first_downloads)
+        view.visibility = if (step != STEP_DICTIONARIES && (working || failed || dictionaries.hasDictionaries())) View.VISIBLE else View.GONE
+        val overall = (Downloads.overall(this) * 100).toInt()
+        findViewById<TextView>(R.id.first_status).text = when {
+            working -> getString(R.string.first_downloads_working, overall)
+            failed -> getString(R.string.first_downloads_failed)
+            else -> getString(R.string.first_downloads_done)
         }
-        findViewById<Button>(R.id.first_download).apply {
-            isEnabled = working == null
-            text = when {
-                missing.isEmpty() -> getString(R.string.first_next)
-                state is StarterDownload.State.Failed -> getString(R.string.starter_retry)
-                else -> getString(R.string.starter_download, Formatter.formatShortFileSize(this@FirstRunActivity, missing.sumOf { it.bytes }))
-            }
-        }
-        val others = if (working == null && missing.isNotEmpty()) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.first_own_files).visibility = others
-        findViewById<View>(R.id.first_skip_dictionaries).visibility = others
         findViewById<ProgressBar>(R.id.first_progress).apply {
-            visibility = if (working != null) View.VISIBLE else View.GONE
-            isIndeterminate = working?.permille == null
-            working?.permille?.let { progress = it }
+            visibility = if (working) View.VISIBLE else View.GONE
+            progress = overall
         }
-        findViewById<TextView>(R.id.first_status).text = when (state) {
-            is StarterDownload.State.Working -> state.text
-            is StarterDownload.State.Failed -> getString(R.string.starter_failed, state.message)
-            StarterDownload.State.Idle -> ""
-        }
-        keepScreenOn()
     }
 
     private fun showService() {
@@ -147,12 +166,6 @@ class FirstRunActivity : Activity() {
         val others = if (on) View.GONE else View.VISIBLE
         findViewById<View>(R.id.first_greyed_out).visibility = others
         findViewById<View>(R.id.first_skip_service).visibility = others
-    }
-
-    /** While downloading, as a phone that sleeps may stop it */
-    private fun keepScreenOn() {
-        if (StarterDownload.state is StarterDownload.State.Working) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun open(intent: Intent) {
@@ -168,6 +181,7 @@ class FirstRunActivity : Activity() {
         const val STEP_TRY = 2
         private const val STEPS = 3
         private const val KEY_STEP = "step"
+        private const val KEY_TICKED = "ticked"
 
         fun intent(context: Context, step: Int = STEP_DICTIONARIES): Intent = Intent(context, FirstRunActivity::class.java).putExtra(KEY_STEP, step)
     }

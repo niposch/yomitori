@@ -17,7 +17,7 @@ import com.google.mlkit.vision.digitalink.recognition.WritingArea
  * no network. Callbacks come on the main thread.
  */
 class HandwritingRecognizer {
-    private val model = DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.JA).build()
+    private val model = japanese()
     private val models = RemoteModelManager.getInstance()
     private var recognizer: DigitalInkRecognizer? = null
     private var closed = false
@@ -65,8 +65,22 @@ class HandwritingRecognizer {
         recognizer = null
     }
 
-    private companion object {
+    companion object {
         /** Kana and letters among them are dropped, so more than are shown */
-        const val MAX_CANDIDATES = 20
+        private const val MAX_CANDIDATES = 20
+
+        private fun japanese() = DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.JA).build()
+
+        /** Tells [answer], on the main thread, whether the model is on the phone */
+        fun isDownloaded(answer: (Boolean) -> Unit) {
+            RemoteModelManager.getInstance().isModelDownloaded(japanese()).addOnSuccessListener { answer(it) }
+        }
+
+        /** Downloads the model, then calls [done], or [failed] with why not, on the main thread */
+        fun download(done: () -> Unit, failed: (String) -> Unit) {
+            RemoteModelManager.getInstance().download(japanese(), DownloadConditions.Builder().build())
+                .addOnSuccessListener { done() }
+                .addOnFailureListener { failed(it.message ?: it.javaClass.simpleName) }
+        }
     }
 }

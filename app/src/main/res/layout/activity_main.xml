@@ -16,18 +16,11 @@
             android:orientation="vertical"
             android:padding="24dp">
 
-            <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Large"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name" />
-
             <!-- What's still to set up, what Hiroi is used for, and Settings -->
             <LinearLayout
                 android:id="@+id/home_main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:orientation="vertical" />
 
             <!-- A warning about duplicate notes in the cards' deck, when it has some -->
@@ -73,6 +66,7 @@
             android:paddingVertical="12dp" />
     </ScrollView>
 
+    <include layout="@layout/settings_scanner" />
     <include layout="@layout/settings_setup" />
     <include layout="@layout/settings_dictionaries" />
     <include layout="@layout/settings_results" />

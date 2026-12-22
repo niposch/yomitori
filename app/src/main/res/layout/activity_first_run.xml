@@ -32,28 +32,13 @@
                 android:layout_height="wrap_content"
                 android:text="@string/first_dictionaries" />
 
-            <TextView
+            <!-- The dictionaries to tick (DownloadList) -->
+            <LinearLayout
                 android:id="@+id/first_dictionary_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textSize="18sp"
-                android:lineSpacingMultiplier="1.3" />
-
-            <ProgressBar
-                android:id="@+id/first_progress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:max="1000"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/first_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
 
             <Button
                 android:id="@+id/first_download"
@@ -131,10 +116,10 @@
                 android:text="@string/first_try" />
 
             <TextView
+                android:id="@+id/first_try_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="@string/first_try_text"
                 android:textSize="18sp" />
 
             <TextView
@@ -146,6 +131,7 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/first_try_sentence"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="40dp"
@@ -158,6 +144,35 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="48dp"
                 android:text="@string/first_done" />
+
+            <Button
+                android:id="@+id/first_offline"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/first_offline" />
+        </LinearLayout>
+
+        <!-- The dictionaries on their way, under the steps after the first -->
+        <LinearLayout
+            android:id="@+id/first_downloads"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/first_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <ProgressBar
+                android:id="@+id/first_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

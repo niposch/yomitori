@@ -50,6 +50,11 @@ class OverlayView(
      * to let it go, when the finger goes on to mark an area
      */
     private val onBlockHold: (TextBlock) -> Unit = {},
+    /**
+     * A finger held on a box, with its screen coordinates: true if that selects text there, which
+     * the finger dragged on from there selects more of ([onSlide]), rather than [onBlockHold]
+     */
+    private val onHoldText: (TextBlock, Int, Int) -> Boolean = { _, _, _ -> false },
     /** An area marked by hand (in screen coordinates), for OCR to read */
     private val onArea: (Rect) -> Unit = {},
     /** Two taps outside the boxes, which zoom the frozen screen: the first wasn't meant as a tap of its own */
@@ -73,6 +78,7 @@ class OverlayView(
             recognized.clear()
             translated.clear()
             lineShapes.clear()
+            foundLines.clear()
             selected = null
         }
 
@@ -473,16 +479,23 @@ class OverlayView(
     // Words' brackets in the furigana's ink, not in a colour, which are the marks'
     private val wordInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 0.75f * dp
+        strokeWidth = 1.25f * dp
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
         color = INK
     }
     private val wordOutline = Paint(wordInk).apply {
-        strokeWidth = 1.75f * dp
+        strokeWidth = 3f * dp
         color = HALO
     }
     private val wordPath = Path()
+    // Under the text found: seen where it's looked for, on light and dark pictures alike
+    private val foundLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.25f * dp
+        strokeCap = Paint.Cap.ROUND
+        color = 0x8842A5F5.toInt()
+    }
     private val highlightFill = Paint().apply { color = 0x66FFB300 }
     private val highlightLine = Paint().apply { color = 0xFFFF8F00.toInt() }
     private val joinLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -560,6 +573,8 @@ class OverlayView(
                     markStyle.draw(canvas, rect, mark.color, markPaint, dp, mark.vertical, MARK_UNDERLINE)
                 }
             }
+            // The words' brackets are where the line would be
+            if (underline && words.isEmpty() && boxStyle == BoxStyle.HIDDEN && !joining) for (block in blocks) drawFound(canvas, block)
             for (word in words) if (word.lines.none(::underTranslation)) drawWord(canvas, word)
             for (reading in readings) if (reading.lines.none(::underTranslation)) drawReading(canvas, reading)
             highlight?.let { highlight ->
@@ -581,6 +596,42 @@ class OverlayView(
             canvas.drawRect(marked, markOutline)
         }
     }
+
+    /** With hidden boxes, a faint line under the text of each (left of a column), so it shows what was found; not under a translation */
+    var underline = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private fun drawFound(canvas: Canvas, block: TextBlock) {
+        if (translationOf(block) != null || isPending(block)) return
+        val apart = FOUND_APART * dp
+        turnedBox(block)?.let { box ->
+            val cx = (box.cx - screenOffset[0]) * zoomScale + zoomX
+            val cy = (box.cy - screenOffset[1]) * zoomScale + shownY
+            val w = box.width * zoomScale / 2
+            val h = box.height * zoomScale / 2
+            canvas.save()
+            canvas.rotate(box.angle, cx, cy)
+            if (block.isVertical()) canvas.drawLine(cx - w, cy - h, cx - w, cy + h, foundLine)
+            else canvas.drawLine(cx - w, cy + h, cx + w, cy + h, foundLine)
+            canvas.restore()
+            return
+        }
+        for (part in block.captured()) {
+            val vertical = part.isVertical()
+            for (line in foundLines.getOrPut(part) { textLines(part).ifEmpty { listOf(RectF(part.bounds)) } }) {
+                rect.set(line)
+                rect.toView()
+                if (vertical) canvas.drawLine(rect.left - apart, rect.top, rect.left - apart, rect.bottom, foundLine)
+                else canvas.drawLine(rect.left, rect.bottom + apart, rect.right, rect.bottom + apart, foundLine)
+            }
+        }
+    }
+
+    /** Where each box's lines are, for [drawFound], in screen coordinates */
+    private val foundLines = IdentityHashMap<TextBlock, List<RectF>>()
 
     /**
      * Whether a mark's [line] in [block] is drawn, as [marksOnScreen] says: in a box joined by
@@ -804,17 +855,22 @@ class OverlayView(
      */
     private val lineShapes = IdentityHashMap<TextBlock, Path>()
 
-    private fun linesShapeOnScreen(part: TextBlock): Path = lineShapes.getOrPut(part) {
-        val shape = Path()
-        val characters = part.characters ?: return@getOrPut shape
+    /** [part]'s lines, in screen coordinates; none where it doesn't say where at least half its characters are */
+    private fun textLines(part: TextBlock): List<RectF> {
+        val characters = part.characters ?: return emptyList()
         // Chrome's box for a character it can't place, the whole element's, left out as a tap leaves it ([CharacterHit.placed])
         val boxes = CharacterHit.placed(part.text.indices.map { characters.getOrNull(part.textOffset + it)?.boxF() })
         val shown = part.text.indices.count { !part.text[it].isWhitespace() }
         val placed = part.text.indices.count { !part.text[it].isWhitespace() && boxes[it]?.let { box -> box.width > 0 && box.height > 0 } == true }
-        if (shown == 0 || placed * 2 < shown) return@getOrPut shape
+        if (shown == 0 || placed * 2 < shown) return emptyList()
+        return TextLines.of(boxes, part.isVertical()).map { it.rectF() }
+    }
+
+    private fun linesShapeOnScreen(part: TextBlock): Path = lineShapes.getOrPut(part) {
+        val shape = Path()
         val pad = LINE_PAD * dp
         val radius = 4 * dp
-        val lines = TextLines.of(boxes, part.isVertical()).map { it.rectF() }
+        val lines = textLines(part)
         for ((i, line) in lines.withIndex()) {
             val box = RectF(line).apply { inset(-pad, -pad) }
             shape.op(Path().apply { addRoundRect(box, radius, radius, Path.Direction.CW) }, Path.Op.UNION)
@@ -900,7 +956,7 @@ class OverlayView(
         wordInk.color = look?.ink ?: INK
         wordOutline.color = look?.halo?.let { (it and 0xFFFFFF) or HALO_ALPHA } ?: HALO
         val inset = 2 * dp
-        val tick = 2 * dp
+        val tick = 4 * dp
         val apart = 1.5f * dp
         for ((i, line) in word.lines.withIndex()) {
             rect.set(line)
@@ -1124,15 +1180,24 @@ class OverlayView(
     private var stoppedFling = false // the finger came down on it moving: lifted, it's no tap
 
     /**
-     * A finger held still: on a box, it shows that box's translation over it, or its text again
+     * A finger held still: on a box, it selects the text under it ([onHoldText]), and more as it
+     * drags on; or, if set so, it shows that box's translation over it, or its text again
      * ([onBlockHold]), there and then, not once it's lifted; dragged on from there, it marks an
      * area for OCR to read ([onArea]), the box held let go again. Outside the boxes, it peeks at
      * the screen as it is until it's lifted ([peeking]); with the boxes hidden, it shows where they are.
      */
     private var longPressed = false
+    private var heldText = false // text selected by holding it: the finger goes on selecting, zoomed in too
     private var pressedBlock: TextBlock? = null // the box held, until a drag makes it an area
     private val longPress = Runnable {
         val block = blockAt(downX, downY)
+        if (block != null && !markingArea && onHoldText(block, downX, downY)) {
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            slidFrom = block
+            sliding = true
+            heldText = true
+            return@Runnable
+        }
         longPressed = true
         pressedBlock = block
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -1164,8 +1229,8 @@ class OverlayView(
     private enum class TwoFingers { UNDECIDED, SCROLL, ZOOM, NONE }
 
     /**
-     * A tap picks a box; a long press translates one at once, or shows its text again
-     * ([onBlockHold]), or outside the boxes shows the picture without OCR's text while held; held and then dragged, it marks an
+     * A tap picks a box; a long press selects text in one ([onHoldText]), or translates it at once
+     * or shows its text again ([onBlockHold]), or outside the boxes shows the picture without OCR's text while held; held and then dragged, it marks an
      * area for OCR to read ([onArea]), as a drag does after Read area ([markingArea]); a drag moves
      * the frozen screen about while it's zoomed in, gliding on if let go moving ([fling]), else
      * it slides over a box's text ([onSlide]), selecting the characters it crosses. A drag
@@ -1200,6 +1265,7 @@ class OverlayView(
                 downY = y
                 dragging = false
                 sliding = false
+                heldText = false
                 slidFrom = blockAt(x, y)
                 longPressed = false
                 pressedBlock = null
@@ -1227,6 +1293,10 @@ class OverlayView(
                     return true
                 }
                 if (longPressed) return true
+                if (heldText) {
+                    if (sliding && moved) slidFrom?.let { onSlide(it, x, y) }
+                    return true
+                }
                 if (!dragging && moved) {
                     dragging = true
                     removeCallbacks(longPress)
@@ -1513,6 +1583,9 @@ class OverlayView(
 
         /** A box drawn around its lines ([linesShape]) reaches this far (dp) past them */
         const val LINE_PAD = 3f
+
+        /** The line under text found is this far from it (dp) */
+        const val FOUND_APART = 1.5f
 
         /** A turned box reaches this much of its glyphs' size past them */
         const val TURNED_PAD = 0.25f

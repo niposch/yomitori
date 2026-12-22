@@ -9,6 +9,18 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.7.0
+
+- **Holding text selects it**, as elsewhere on Android: the word under your finger, and more as you drag on. It used to translate the box, which looked like Hiroi had stopped looking words up. *Settings → Scanner → Holding text* brings that back.
+- **A translated screen says so**, with **Show Japanese** at its top to go back. Swiping or holding a translated box shows its Japanese again, and a newly opened screen always starts in Japanese.
+- **A faint line under the text Hiroi found** (beside vertical text), so you see what you can tap. It can be switched off under *Scanner*.
+- **Buttons that explain themselves.** Beside the round button are 文A, Furigana, Read an area and **⋯**, which lists every button with its name and what it does. Furigana and Brackets now say when they're on, and why if nothing shows. Word brackets are bolder.
+- **Scanner, a new settings page**: how the overlay works in a few lines, what holding text does, which buttons show, and how the screen looks while Hiroi is open (moved from *Opening and screen*).
+- **Choose your dictionaries from a list**, with the usual ones ticked: Jitendex, JMnedict (names), KANJIDIC and JPDB; BCCWJ and Jiten are there too.
+- **Setting up no longer waits for the downloads.** They run side by side, each dictionary is added as soon as it's there, and they go on in the background while you turn Hiroi on or look around. A notification and the home screen say when it's ready to try.
+- **Downloads for offline use, a page for everything Hiroi downloads**: dictionaries, translation, handwriting and example sentences, and whether you have it all.
+- The home screen no longer shows Hiroi's name twice.
+
 ## 5.6.0
 
 - **The picture stays as it is.** Boxes are hidden by default, and OCR's text is no longer drawn over the original, not even over the box you tapped; only the word you look up is highlighted. *Boxes* in the setup screen brings the outlines back.
