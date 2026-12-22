@@ -239,6 +239,9 @@ interface LookupHost {
     /** The mark rule [word]'s note in Anki matches first, for its Anki tag; null if none or without marks. Called off the main thread. */
     fun wordRule(word: String): WordRule? = null
 
+    /** What finds the grammar to point out; null while its word splitter's dictionary isn't there or not loaded yet */
+    fun grammar(): Grammar.Finder? = null
+
     /** The name of what [explain] sends to (ChatGPT, say); null if there's nothing */
     fun explainer(): String? = null
 
@@ -549,7 +552,7 @@ class LookupSession(
         if (!settings.grammar || result.terms.isEmpty() || result.start !in text.indices || result.end > text.length) return null
         val (from, to) = settings.sentenceParsing.sentence(text, result.start, result.end)
         val sentence = text.substring(from, to)
-        val found = Grammar.near(sentence, result.start - from, result.end - from, settings.knownGrammar).ifEmpty { return null }
+        val found = (host.grammar() ?: return null).near(sentence, result.start - from, result.end - from, settings.knownGrammar).ifEmpty { return null }
         return ResultsHtml.GrammarNotes(sentence, found, host.explainer())
     }
 

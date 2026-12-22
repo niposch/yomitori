@@ -90,6 +90,7 @@ class DictionaryLookup(
     init {
         // Tatoeba's sentences on the phone, for the results' examples and cards (downloaded if they may be)
         OfflineExamples.start(activity)
+        if (DictionarySettings(activity).grammar) GrammarData.finder(activity)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -298,6 +299,8 @@ class DictionaryLookup(
 
         /** AnkiDroid's card browser ([AnkiDroidApi.browse]) */
         override fun browseInLocalAnki(query: String, note: Long): Boolean = AnkiDroidApi.browse(activity, query, note)
+
+        override fun grammar() = GrammarData.finder(activity)
 
         override fun explainer(): String? = explainTarget()?.name
 

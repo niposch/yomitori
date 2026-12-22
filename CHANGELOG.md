@@ -11,7 +11,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 ## 5.10.0
 
-- **Grammar where you meet it** (a first try): look up a word, and a line above the results names a construction in its sentence, such as **～たことがある** · *have done before*. Tap it for where it is in the sentence, how the word got its form (行く → 行きたい → 行きたくない), what it means and an example. **Got it** leaves it out from then on. It knows 112 constructions and works offline; *Ask ChatGPT* is there for the rest. *Point out grammar in the sentence*, under the lookup settings, switches it off.
+- **Grammar where you meet it** (a first try): look up a word, and a line above the results names a construction in its sentence, such as **〜たことがある** · *past experience*. Tap it for where it is in the sentence, how the word got its form (行く → 行きたい → 行きたくない), what it means and an example. **Got it** leaves it out from then on. It knows about 550 constructions and works offline, once *Grammar hints* is downloaded (42 MB, under *Downloads for offline use*). *Point out grammar*, under the lookup settings, switches it off.
 
 ## 5.9.0
 

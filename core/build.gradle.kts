@@ -28,6 +28,9 @@ dependencies {
     // brings an org.json of their own. This org.json has a few methods Android's lacks
     // (JSONArray isn't Iterable on Android, for one): stick to the ones Android documents.
     compileOnly("org.json:json:20240303")
+    // Splits sentences into words for the grammar pointed out (Apache-2.0); its dictionary is
+    // downloaded in the app (GrammarData) and for the tests (:sudachiDictionary)
+    implementation("com.worksap.nlp:sudachi:0.7.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     // PaddleOcr's tests run its models as the app does, with ONNX Runtime (here the JVM's), on
@@ -52,7 +55,8 @@ tasks.register<JavaExec>("importDictionaries") {
 
 // The OCR models (the root build.gradle.kts), for PaddleOcrModelsTest
 tasks.test {
-    dependsOn(":ocrModels")
+    dependsOn(":ocrModels", ":sudachiDictionary")
+    systemProperty("hiroi.sudachi", rootProject.layout.buildDirectory.file("sudachi/system_small.dic").get().asFile.absolutePath)
     systemProperty("hiroi.ocrModels", rootProject.layout.buildDirectory.dir("ocr-models/ocr").get().asFile.absolutePath)
     // The models and the screenshots they read take more than Gradle's default 512 MB
     maxHeapSize = "2g"

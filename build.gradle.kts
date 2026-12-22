@@ -1,6 +1,7 @@
 import java.net.URI
 import java.nio.charset.Charset
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application") version "8.7.3" apply false
@@ -78,6 +79,53 @@ abstract class OcrModels : DefaultTask() {
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
+}
+
+/**
+ * Sudachi's small dictionary (SudachiDict, Apache-2.0) for core's tests, the one the app downloads
+ * (SudachiWords.DICTIONARY_URL): checked against its SHA-256 and kept in Gradle's cache.
+ */
+abstract class SudachiDictionary : DefaultTask() {
+    @get:Input
+    abstract val url: Property<String>
+
+    @get:Input
+    abstract val sha256: Property<String>
+
+    @get:Internal
+    abstract val cache: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun download() {
+        val zip = cache.get().file(sha256.get() + ".zip").asFile
+        if (!zip.isFile) {
+            zip.parentFile.mkdirs()
+            val part = File(zip.path + ".part")
+            URI(url.get()).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+            val digest = MessageDigest.getInstance("SHA-256")
+            part.inputStream().use { input ->
+                val buffer = ByteArray(1 shl 16)
+                generateSequence { input.read(buffer).takeIf { it >= 0 } }.forEach { digest.update(buffer, 0, it) }
+            }
+            val hash = digest.digest().joinToString("") { "%02x".format(it) }
+            check(hash == sha256.get()) { "${url.get()}: SHA-256 is $hash" }
+            check(part.renameTo(zip)) { "can't rename $part" }
+        }
+        ZipFile(zip).use { file ->
+            val entry = file.entries().asSequence().single { it.name.endsWith("/system_small.dic") }
+            file.getInputStream(entry).use { input -> output.get().file("system_small.dic").asFile.outputStream().use { input.copyTo(it) } }
+        }
+    }
+}
+
+tasks.register<SudachiDictionary>("sudachiDictionary") {
+    url.set("https://d2ej7fkh96fzlu.cloudfront.net/sudachidict/sudachi-dictionary-20261015-small.zip")
+    sha256.set("3206f779eb18f36907211dd106db931a91f23b65d73310360b5de5cbf051c3c5")
+    cache.set(File(gradle.gradleUserHomeDir, "caches/hiroi-sudachi"))
+    output.set(layout.buildDirectory.dir("sudachi"))
 }
 
 tasks.register<OcrModels>("ocrModels") {
