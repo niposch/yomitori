@@ -635,7 +635,7 @@ class SearchActivity : Activity() {
             }
             linked != null -> {
                 val (word, reading) = linked!!
-                show(Shown.Message, getString(R.string.looking_up))
+                searching()
                 lookup.lookUpWord(word, reading) { showOutcome(text, it, 0) }
                 showFurigana(text)
             }
@@ -757,7 +757,7 @@ class SearchActivity : Activity() {
      */
     private fun lookUpAt(offset: Int, fallback: Int = offset, complete: Boolean = false) {
         val text = queryView.text.toString()
-        show(Shown.Message, getString(R.string.looking_up))
+        searching()
         val onResult = { outcome: Lookup ->
             if (outcome !is Lookup.Found && fallback != offset) lookUpAt(fallback, complete = complete) else showOutcome(text, outcome, 0)
         }
@@ -785,7 +785,7 @@ class SearchActivity : Activity() {
      */
     private fun lookUpLatin(query: String, kana: String?) {
         queryView.text = query
-        show(Shown.Message, getString(R.string.looking_up))
+        searching()
         lookup.lookUpLatin(query, kana, correctRomaji = romaji) { outcome ->
             // The only word it can be shows in full, not as a tile to tap
             val only = (outcome as? Lookup.Found)?.result?.terms?.singleOrNull()
@@ -800,7 +800,7 @@ class SearchActivity : Activity() {
     /** Words the wildcards match ([Wildcard]); the longest text without them is highlighted. */
     private fun lookUpWildcard(wildcard: Wildcard) {
         val text = queryView.text.toString()
-        show(Shown.Message, getString(R.string.looking_up))
+        searching()
         lookup.lookUpWildcard(wildcard) { showOutcome(text, it, wildcard.start) }
     }
 
@@ -962,7 +962,16 @@ class SearchActivity : Activity() {
 
     private enum class Shown { Hint, Message, Results }
 
+    /** What's shown stays until the new results are there; without results, "Looking up…" if it takes a moment */
+    private fun searching() {
+        message.removeCallbacks(lookingUp)
+        message.postDelayed(lookingUp, LOOKING_UP_MS)
+    }
+
+    private val lookingUp = Runnable { if (lookup.web.visibility != View.VISIBLE) show(Shown.Message, getString(R.string.looking_up)) }
+
     private fun show(what: Shown, text: String = "") {
+        message.removeCallbacks(lookingUp)
         message.text = text
         message.visibility = if (what == Shown.Message) View.VISIBLE else View.GONE
         lookup.web.visibility = if (what == Shown.Results) View.VISIBLE else View.INVISIBLE
@@ -984,6 +993,9 @@ class SearchActivity : Activity() {
 
     companion object {
         private const val SEARCH_DELAY_MS = 300L
+
+        /** "Looking up…" shows only for a search that takes longer */
+        private const val LOOKING_UP_MS = 400L
 
         /** How long a search's results show before it's kept in the history, unless it's asked for outright */
         private const val REMEMBER_DELAY_MS = 2000L

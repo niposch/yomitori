@@ -52,7 +52,7 @@ class OverlayView(
      * the finger dragged on from there selects more of ([onSlide]), rather than [onBlockHold]
      */
     private val onHoldText: (TextBlock, Int, Int) -> Boolean = { _, _, _ -> false },
-    /** A finger held well away from all text ([FAR_FROM_TEXT]) */
+    /** A finger held well away from all text ([BESIDE_TEXT]) */
     private val onHoldEmpty: () -> Unit = {},
     /** Two taps outside the boxes, which zoom the frozen screen: the first wasn't meant as a tap of its own */
     private val onDoubleTap: () -> Unit = {},
@@ -442,11 +442,6 @@ class OverlayView(
             return field
         }
 
-    /**
-     * A finger held outside the boxes: the screen shows as it is, without OCR's text,
-     * translations, boxes (the app's too), marks or furigana; with the boxes hidden, only where they are
-     */
-    private var peeking = false
     private val markPaint = Paint()
     private val flaggedOutline = Paint(outline).apply { strokeWidth = 3 * dp }
     private val goneOutline = Paint(flaggedOutline).apply {
@@ -496,6 +491,13 @@ class OverlayView(
 
     override fun onDraw(canvas: Canvas) {
         getLocationOnScreen(screenOffset)
+        // Moved, what it leaves is black, not the live app, which would look like part of it
+        if (frozen != null && (lift != 0f || scrollShift.x != 0f || scrollShift.y != 0f)) {
+            canvas.save()
+            canvas.clipRect(liveBars.left, liveBars.top, width - liveBars.right, height - liveBars.bottom)
+            canvas.drawColor(Color.BLACK)
+            canvas.restore()
+        }
         canvas.translate(scrollShift.x, scrollShift.y)
         frozen?.let { picture ->
             canvas.save()
@@ -503,6 +505,11 @@ class OverlayView(
             canvas.translate(zoomX, shownY)
             canvas.scale(zoomScale, zoomScale)
             canvas.translate(-screenOffset[0].toFloat(), -screenOffset[1].toFloat())
+            // Moved, without the bars in it, which would show a second time
+            if (zoomScale == 1f) canvas.clipRect(
+                screenOffset[0] + liveBars.left, screenOffset[1] + liveBars.top,
+                screenOffset[0] + width - liveBars.right, screenOffset[1] + height - liveBars.bottom,
+            )
             canvas.drawBitmap(picture, 0f, 0f, smooth)
             // Zoomed in, a picture opened in Hiroi from its bigger copy, over the one fitted to the screen
             detail?.takeIf { zoomScale > 1f }?.let { canvas.drawBitmap(it.bitmap, null, it.area, smooth) }
@@ -541,44 +548,41 @@ class OverlayView(
             }
             drawJoinable(canvas, block, rect)
         }
-        // Peeking, the screen as it is
-        if (!peeking) {
-            for ((block, color) in flagged) {
-                rect.set(block.bounds)
-                rect.toView()
-                flaggedOutline.color = color
-                canvas.drawRoundRect(rect, radius, radius, flaggedOutline)
-            }
-            for (box in gone) {
-                rect.set(box)
-                rect.toView()
-                canvas.drawRoundRect(rect, radius, radius, goneOutline)
-            }
-            for (mark in marks) {
-                for (line in mark.lines) {
-                    if (underTranslation(line) || !showsMark(mark.block, line)) continue
-                    rect.set(line)
-                    rect.toView()
-                    markStyle.draw(canvas, rect, mark.color, markPaint, dp, mark.vertical, MARK_UNDERLINE)
-                }
-            }
-            // The words' brackets are where the line would be
-            if (underline && words.isEmpty() && boxStyle == BoxStyle.HIDDEN && !joining) for (block in blocks) drawFound(canvas, block)
-            for (word in words) if (word.lines.none(::underTranslation)) drawWord(canvas, word)
-            for (reading in readings) if (reading.lines.none(::underTranslation)) drawReading(canvas, reading)
-            highlight?.let { highlight ->
-                for (line in highlight.lines) {
-                    if (underTranslation(line)) continue
-                    rect.set(line)
-                    rect.toView()
-                    canvas.drawRect(rect, highlightFill)
-                    // Under the line, left of a column, where a word's line is
-                    if (highlight.vertical) canvas.drawRect(rect.left, rect.top, rect.left + 2 * dp, rect.bottom, highlightLine)
-                    else canvas.drawRect(rect.left, rect.bottom - 2 * dp, rect.right, rect.bottom, highlightLine)
-                }
-            }
-            for (start in listOf(true, false)) handle(start)?.let { drawHandle(canvas, it) }
+        for ((block, color) in flagged) {
+            rect.set(block.bounds)
+            rect.toView()
+            flaggedOutline.color = color
+            canvas.drawRoundRect(rect, radius, radius, flaggedOutline)
         }
+        for (box in gone) {
+            rect.set(box)
+            rect.toView()
+            canvas.drawRoundRect(rect, radius, radius, goneOutline)
+        }
+        for (mark in marks) {
+            for (line in mark.lines) {
+                if (underTranslation(line) || !showsMark(mark.block, line)) continue
+                rect.set(line)
+                rect.toView()
+                markStyle.draw(canvas, rect, mark.color, markPaint, dp, mark.vertical, MARK_UNDERLINE)
+            }
+        }
+        // The words' brackets are where the line would be
+        if (underline && words.isEmpty() && boxStyle == BoxStyle.HIDDEN && !joining) for (block in blocks) drawFound(canvas, block)
+        for (word in words) if (word.lines.none(::underTranslation)) drawWord(canvas, word)
+        for (reading in readings) if (reading.lines.none(::underTranslation)) drawReading(canvas, reading)
+        highlight?.let { highlight ->
+            for (line in highlight.lines) {
+                if (underTranslation(line)) continue
+                rect.set(line)
+                rect.toView()
+                canvas.drawRect(rect, highlightFill)
+                // Under the line, left of a column, where a word's line is
+                if (highlight.vertical) canvas.drawRect(rect.left, rect.top, rect.left + 2 * dp, rect.bottom, highlightLine)
+                else canvas.drawRect(rect.left, rect.bottom - 2 * dp, rect.right, rect.bottom, highlightLine)
+            }
+        }
+        for (start in listOf(true, false)) handle(start)?.let { drawHandle(canvas, it) }
         drawSweep(canvas)
     }
 
@@ -682,7 +686,7 @@ class OverlayView(
     }
 
     /** Whether [block] was held for its translation and it isn't back yet */
-    private fun isPending(block: TextBlock) = !peeking && block.text in pending
+    private fun isPending(block: TextBlock) = block.text in pending
 
     /** [box] (in the view) blanked as a translation's background is, with three dots while its translation comes */
     private fun drawPending(canvas: Canvas, box: RectF) {
@@ -697,14 +701,14 @@ class OverlayView(
     }
 
     /**
-     * How much [block]'s box shows, as [boxStyle] says. With the box style hidden, only while a
-     * finger peeks or boxes are being joined, and the one tapped where the app doesn't say where
-     * its characters are, so no word can be highlighted in it. Otherwise none while a finger peeks.
+     * How much [block]'s box shows, as [boxStyle] says. With the box style hidden, only while
+     * boxes are being joined, and the one tapped where the app doesn't say where its characters
+     * are, so no word can be highlighted in it.
      */
     private fun boxShown(block: TextBlock): Float = when {
         joining -> 1f
-        boxStyle != BoxStyle.HIDDEN -> if (peeking) 0f else 1f
-        peeking || block === selected && block.characters == null -> 1f
+        boxStyle != BoxStyle.HIDDEN -> 1f
+        block === selected && block.characters == null -> 1f
         else -> 0f
     }
 
@@ -748,7 +752,6 @@ class OverlayView(
      * there's room for it, and from a speech bubble's other bubbles.
      */
     private fun translationOf(block: TextBlock): List<TranslatedText>? {
-        if (peeking) return null
         val text = translations?.get(block.text)?.takeIf { it.isNotBlank() } ?: return null
         translated[block]?.let { return it }
         val room = RectF(context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds)
@@ -779,7 +782,6 @@ class OverlayView(
     /** Whether [line] (in screen coordinates) is in a box whose translation shows over it, or under a translation that took more room, and so hides what's drawn there */
     private fun underTranslation(line: RectF): Boolean {
         val shown = translations ?: return false
-        if (peeking) return false
         val x = line.centerX().toInt()
         val y = line.centerY().toInt()
         return blocks.any { block ->
@@ -1031,7 +1033,6 @@ class OverlayView(
      * dark outline too, not dark ink on it.
      */
     private fun recognizedUnder(line: RectF): RecognizedText? {
-        if (peeking) return null
         val x = line.centerX().toInt()
         val y = line.centerY().toInt()
         for (block in blocks) {
@@ -1056,7 +1057,6 @@ class OverlayView(
      * Not while a finger peeks at the picture.
      */
     private fun drawRecognizedText(canvas: Canvas, block: TextBlock, background: Boolean) {
-        if (peeking) return
         val text = if (recognized.containsKey(block)) recognized[block] else RecognizedText.of(block, recognizedText, frozenPixels, dim).also { recognized[block] = it }
         if (text != null) {
             canvas.save()
@@ -1167,17 +1167,14 @@ class OverlayView(
     /**
      * A finger held still: on a box, it selects the text under it ([onHoldText]), and more as it
      * drags on; or, if set so, it shows that box's translation over it, or its text again
-     * ([onBlockHold]), there and then, not once it's lifted. Just beside a box it's meant for its
-     * text too; well away from all of them it's for the whole screen ([onHoldEmpty]); between the
-     * two, where it could be meant either way, it only peeks at the screen as it is until it's
-     * lifted ([peeking]); with the boxes hidden, it shows where they are.
+     * ([onBlockHold]), there and then, not once it's lifted. Near a box it's
+     * meant for its text too; away from all of them it's for the whole screen ([onHoldEmpty]).
      */
     private var longPressed = false
     private var heldText = false // text selected by holding it: the finger goes on selecting, zoomed in too
     private val longPress = Runnable {
-        val near = blocks.minByOrNull { distance(it, downX, downY) }
-        val apart = near?.let { distance(it, downX, downY) * zoomScale / dp } ?: Float.MAX_VALUE
-        val block = blockAt(downX, downY) ?: near?.takeIf { apart <= BESIDE_TEXT }
+        val block = blockAt(downX, downY) ?: blocks.filter { it.hasJapanese() }.minByOrNull { distance(it, downX, downY) }
+            ?.takeIf { distance(it, downX, downY) * zoomScale / dp <= BESIDE_TEXT }
         if (block != null && onHoldText(
                 block, downX.coerceIn(block.bounds.left, maxOf(block.bounds.left, block.bounds.right - 1)),
                 downY.coerceIn(block.bounds.top, maxOf(block.bounds.top, block.bounds.bottom - 1)),
@@ -1191,14 +1188,7 @@ class OverlayView(
         }
         longPressed = true
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        when {
-            block != null -> onBlockHold(block)
-            near != null && apart >= FAR_FROM_TEXT -> onHoldEmpty()
-            else -> {
-                peeking = true
-                invalidate()
-            }
-        }
+        if (block != null) onBlockHold(block) else onHoldEmpty()
     }
 
     /** How far screen point ([x], [y]) is from [block], 0 on it */
@@ -1235,10 +1225,6 @@ class OverlayView(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         getLocationOnScreen(screenOffset)
-        if (peeking && (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL)) {
-            peeking = false
-            invalidate()
-        }
         if (scrollTouch(event)) {
             endHandle()
             return true
@@ -1581,11 +1567,8 @@ class OverlayView(
         /** The outline of a box read from an area marked by hand, and of the area while it's marked: teal */
         const val AREA = 0xCC00897B.toInt()
 
-        /** A finger held this near a box (dp) is on its text */
-        const val BESIDE_TEXT = 16f
-
-        /** A finger held this far from every box (dp) isn't meant for text */
-        const val FAR_FROM_TEXT = 56f
+        /** A finger held this near a box (dp) is meant for its text; farther from all of them, for the whole screen */
+        const val BESIDE_TEXT = 48f
 
         /** A replayed screen's boxes compared with when it was saved: gone, new, read differently */
         const val GONE = 0xFFE53935.toInt()

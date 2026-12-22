@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import android.os.Handler
@@ -111,6 +113,8 @@ class HiroiAccessibilityService : AccessibilityService() {
     private fun captureAndShow() {
         // The volume keys' shortcut works on the lock screen
         if (!WakeGuard.allowsOpening(this)) return
+        // Pressed again with the overlay in front: it closes
+        if (LookupActivity.closeInFront()) return
         // Not opened as the assistant: no page address from the browser this time (a frozen screen keeps its own)
         if (!LookupActivity.keepsFrozen(this)) CaptureStore.assistUrl = null
         capture {
@@ -334,27 +338,69 @@ class HiroiAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** [capture] as the overlay's, with a screenshot of the screen, then [then] */
+    /**
+     * [capture] as the overlay's, with a screenshot of the screen, then [then]. Android's
+     * accessibility button is in the way in that: what's under it comes from a screenshot of the
+     * app's window alone ([shootUnder]), taken at the same time.
+     */
     private fun captured(capture: Capture, then: () -> Unit) {
         CaptureStore.update(capture.blocks, capture.ignored, tree = capture.raw)
         CaptureStore.source = capture.source
         CaptureStore.sourcePackage = rootInActiveWindow?.packageName?.toString()
         CaptureStore.screenshot = null
         lastScreenshotAt = SystemClock.uptimeMillis()
+        var waiting = 2
+        var screen: Bitmap? = null
+        var under: Pair<Bitmap, Rect>? = null
+        fun done() {
+            if (--waiting > 0) return
+            val button = capture.button
+            val clean = screen?.let { shot -> if (button != null) under?.let { (window, at) -> ButtonEraser.erase(shot, button, window, at, resources.displayMetrics.density) } else null }
+            CaptureStore.screenshot = clean ?: screen
+            // Its place shows the app now, so OCR may read there
+            if (clean != null) CaptureStore.update(capture.blocks, capture.ignored - button!!, tree = capture.raw)
+            then()
+        }
+        shootUnder(capture.button) { window, at ->
+            if (window != null && at != null) under = window to at
+            done()
+        }
         takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(result: ScreenshotResult) {
-                result.hardwareBuffer.use { buffer ->
-                    // A software copy: hardware bitmaps' pixels can't be read, nor kept after the buffer closes.
-                    CaptureStore.screenshot = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
-                        ?.copy(Bitmap.Config.ARGB_8888, false)
-                }
-                then()
+                screen = result.bitmap()
+                done()
             }
 
             override fun onFailure(errorCode: Int) {
                 // e.g. a second trigger within a second (Android's limit) or a window that forbids screenshots
                 Log.w(TAG, "No screenshot (error $errorCode)")
-                then()
+                done()
+            }
+        })
+    }
+
+    // A software copy: hardware bitmaps' pixels can't be read, nor kept after the buffer closes.
+    private fun ScreenshotResult.bitmap(): Bitmap? =
+        hardwareBuffer.use { buffer -> Bitmap.wrapHardwareBuffer(buffer, colorSpace)?.copy(Bitmap.Config.ARGB_8888, false) }
+
+    /**
+     * A screenshot of only the window under [button] (Android 14 and later), and where that window
+     * is; nulls if there's no button, or the window under it is the system's.
+     */
+    private fun shootUnder(button: Rect?, then: (Bitmap?, Rect?) -> Unit) {
+        if (button == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return then(null, null)
+        val bounds = Rect()
+        // The topmost first
+        val window = windows.firstOrNull {
+            it.getBoundsInScreen(bounds)
+            it.type == AccessibilityWindowInfo.TYPE_APPLICATION && bounds.contains(button.centerX(), button.centerY())
+        } ?: return then(null, null)
+        takeScreenshotOfWindow(window.id, mainExecutor, object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) = then(result.bitmap(), bounds)
+
+            override fun onFailure(errorCode: Int) {
+                Log.w(TAG, "No screenshot of the window under the button (error $errorCode)")
+                then(null, null)
             }
         })
     }

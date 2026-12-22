@@ -199,20 +199,22 @@
                 android:text="@string/first_try_sentence"
                 android:textSize="30sp" />
 
+            <CheckBox
+                android:id="@+id/first_extras"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:minHeight="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="0dp" />
+
             <Button
                 android:id="@+id/first_done"
                 style="@style/Hiroi.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="48dp"
+                android:layout_marginTop="24dp"
                 android:text="@string/first_done" />
-
-            <Button
-                android:id="@+id/first_offline"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/first_offline" />
         </LinearLayout>
 
         <!-- The dictionaries on their way, under the steps after the first -->

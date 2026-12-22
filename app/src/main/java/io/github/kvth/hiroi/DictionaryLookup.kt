@@ -7,6 +7,8 @@ import android.content.ClipboardManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -152,8 +154,27 @@ class DictionaryLookup(
 
     /** Scrolls the results to [y] (CSS pixels), as they were left, once the page has taken them ([scrollY]) */
     fun scrollTo(y: Int) {
-        if (loaded) web.evaluateJavascript("returnTo($y)", null) else pending += "returnTo($y)"
+        run("returnTo($y)")
     }
+
+    /** Scripts for the page, run together: results and the tab they show in at once, not one drawn before the other */
+    private val batch = StringBuilder()
+
+    private fun run(script: String) {
+        if (!loaded) {
+            pending += script
+            return
+        }
+        if (batch.isEmpty()) main.post {
+            val scripts = batch.toString()
+            batch.clear()
+            if (!activity.isDestroyed) web.evaluateJavascript(scripts, null)
+        }
+        // One that fails doesn't stop the next
+        batch.append("try{").append(script).append("\n}catch(e){console.error(e)}\n")
+    }
+
+    private val main = Handler(Looper.getMainLooper())
 
     /** How far the results are scrolled, in CSS pixels */
     val scrollY: Int get() = (web.scrollY / web.resources.displayMetrics.density).toInt()
@@ -205,7 +226,7 @@ class DictionaryLookup(
 
         // A duplicate check can finish before the page has loaded
         override fun runScript(script: String) {
-            if (loaded) web.evaluateJavascript(script, null) else pending += script
+            run(script)
         }
 
         override fun text(text: LookupText, vararg args: Any): String = activity.getString(text.resource(), *args)

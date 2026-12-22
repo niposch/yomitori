@@ -167,6 +167,12 @@ object Downloads {
     /** Whether a dictionary is on its way */
     val dictionariesWorking get() = StarterDictionaries.ALL.any { states[it.name] is State.Working }
 
+    /** Whether dictionaries were among what was asked for last */
+    val dictionariesAsked get() = StarterDictionaries.ALL.any { it.name in asked }
+
+    /** Whether a dictionary asked for last failed */
+    val dictionariesFailed get() = StarterDictionaries.ALL.any { states[it.name] is State.Failed }
+
     /** The names of what failed, among what was asked for last */
     val failed get() = states.filter { it.value is State.Failed }.keys.toList()
 

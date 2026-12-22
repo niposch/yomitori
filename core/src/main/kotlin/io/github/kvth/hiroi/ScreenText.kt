@@ -157,7 +157,7 @@ data class RawWindow(
 data class RawScreen(val windows: List<RawWindow>, val accessibilityButtonLabel: String? = null)
 
 /** The text on screen as [ScreenTextReader] read it, what the app showed about where it's from, and the areas OCR leaves out */
-class ScreenText(val blocks: List<ScreenBlock>, val source: ScreenSource, val ignored: List<Box>)
+class ScreenText(val blocks: List<ScreenBlock>, val source: ScreenSource, val ignored: List<Box>, /** Android's accessibility button, one of [ignored] */ val button: Box? = null)
 
 /**
  * Reads the text on a captured screen: every visible view's text, in all windows. The app in
@@ -169,6 +169,7 @@ object ScreenTextReader {
         val source = ScreenSourceCollector()
         var windowTitle: String? = null
         val ignored = mutableListOf<Box>()
+        var button: Box? = null
         val label = screen.accessibilityButtonLabel
         val whole = screen.windows.map { it.box }.fold(Box(0, 0, 0, 0), Box::union)
         val shortSide = minOf(whole.width, whole.height)
@@ -183,6 +184,7 @@ object ScreenTextReader {
             // on screen. It's the system's window that has Hiroi's label.
             if (system && label != null && window.root.any { it.description == label }) {
                 ignored += window.box
+                button = window.box
                 above += window.box
                 continue
             }
@@ -216,7 +218,7 @@ object ScreenTextReader {
         val joined = blocks.indices.groupBy { shown[it].lines ?: -1 - it }.values.flatMap { group ->
             joinLines(group.map(blocks::get), placed = group.all { shown[it].node.extras[RawNode.CHROME_DISPLAY] == "inline-block" })
         }
-        return ScreenText(joined, source.result(windowTitle), ignored)
+        return ScreenText(joined, source.result(windowTitle), ignored, button)
     }
 
     /**

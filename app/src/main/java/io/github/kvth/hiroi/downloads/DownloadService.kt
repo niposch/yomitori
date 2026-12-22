@@ -72,7 +72,8 @@ class DownloadService : Service() {
 
     private fun done(): Notification {
         val failed = Downloads.failed
-        val ready = failed.isEmpty() && DictionaryDb.get(this).hasDictionaries()
+        // Not once only the offline extras came, after the setup ended
+        val ready = failed.isEmpty() && Downloads.dictionariesAsked && DictionaryDb.get(this).hasDictionaries()
         return Notification.Builder(this, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_download)
             .setContentTitle(getString(if (failed.isEmpty()) R.string.downloads_done else R.string.downloads_some_failed))

@@ -18,7 +18,7 @@ import java.util.zip.GZIPInputStream
  * come without asking Tatoeba's website: the Tanaka Corpus from the EDRDG, Tatoeba's furigana
  * and its list of recordings (about 14 MB), made into one file of about 28 MB in Hiroi's files.
  * On unless turned off. It's downloaded when it's missing, and again when it's older than
- * [UPDATE_DAYS] days (the EDRDG updates it every week), by itself only without mobile data;
+ * [UPDATE_DAYS] days (the EDRDG updates it every week), by itself only without mobile data; the first time with the setup's other downloads;
  * [download] does it now, on any network. [installed] sets [ExampleCorpus.installed].
  */
 object OfflineExamples {
@@ -58,7 +58,7 @@ object OfflineExamples {
     fun setEnabled(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("enabled", on).apply()
         if (on) {
-            start(context)
+            start(context, first = true)
         } else {
             synchronized(this) {
                 ExampleCorpus.installed?.close()
@@ -71,11 +71,16 @@ object OfflineExamples {
         notifyListeners(context)
     }
 
-    /** Opens the file the phone has, if it's on, and downloads it if it's missing or old and the network is no mobile data */
-    fun start(context: Context) {
+    /**
+     * Opens the file the phone has, if it's on, and downloads it if it's old and the network is no
+     * mobile data. One that was never there is the setup's or the downloads page's to get, where
+     * it shows; here only if it's asked for ([first]).
+     */
+    fun start(context: Context, first: Boolean = false) {
         if (!enabled(context)) return
         installed(context)
         val updated = prefs(context).getLong("updated", 0)
+        if (updated == 0L && !first) return
         val stale = System.currentTimeMillis() - updated > UPDATE_DAYS * 24 * 60 * 60 * 1000
         val retry = System.currentTimeMillis() - failedAt > RETRY_MS
         if ((ExampleCorpus.installed == null || stale) && !metered(context) && retry) download(context)

@@ -2586,8 +2586,8 @@ class MainActivity : Activity() {
                     val sources = LocalAudio.sorted(counts.keys.map { LocalRecording(it, null, null, "") }, order).map { it.source }
                     getString(R.string.local_audio_info, fileSize(file.length()), sources.joinToString(" · ") { "${LocalAudio.sourceName(it)} ${"%,d".format(counts.getValue(it))}" })
                 }
-                findViewById<Button>(R.id.local_audio_order).isEnabled = counts != null && counts.size > 1
-                findViewById<Button>(R.id.local_audio_remove).isEnabled = file.exists()
+                findViewById<Button>(R.id.local_audio_order).visibility = if (counts != null && counts.size > 1) View.VISIBLE else View.GONE
+                findViewById<Button>(R.id.local_audio_remove).visibility = if (file.exists()) View.VISIBLE else View.GONE
             }
         }
     }

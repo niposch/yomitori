@@ -115,6 +115,8 @@ class LookupActivity : Activity() {
     private lateinit var readAgainButton: ImageButton
     private lateinit var hideButton: ImageButton
     private var sheetFull = false // pulled up: stays so for the next word, until slid down
+    private var sheetMax = false // pulled up further, over all of the screen
+    private var allShown = false // all boxes' text ([showAll]), which gets more room than one box's
     private var sheetFullBeforeAll: Boolean? = null // what [sheetFull] was before all boxes' text pulled it up, for the next box
     private lateinit var preview: LinearLayout
     private lateinit var previewHead: TextView
@@ -199,6 +201,7 @@ class LookupActivity : Activity() {
 
     private lateinit var lookup: DictionaryLookup
     private lateinit var resultsWebFrame: FrameLayout
+    private lateinit var sizeButton: ImageButton
     private var shownBlock: TextBlock? = null // the box whose text the panel shows, for the on-screen highlight
     private var lookedUp: Pair<Int, Int>? = null // the looked-up word in the panel's text, whose sentence is translated
     private var shownFound: Lookup.Found? = null // its results
@@ -457,7 +460,7 @@ class LookupActivity : Activity() {
             joining -> setJoining(false)
             ::lookup.isInitialized && lookup.back() -> {}
             // A step down, as sliding the sheet down is
-            hasText && sheetFull -> setSheetFull(false)
+            hasText && sheetFull -> sheetDown()
             hasText -> showHint()
             statsShown -> closeStats()
             else -> @Suppress("DEPRECATION") super.onBackPressed()
@@ -519,7 +522,12 @@ class LookupActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             visibility = View.GONE
         }
-        scroll = maxHeightScrollView(0.2f)
+        scroll = textScrollView()
+        // Its text fades out over the results rather than running into them
+        scroll.isVerticalFadingEdgeEnabled = true
+        scroll.setFadingEdgeLength((24 * dp).toInt())
+        // Smaller once results show under it: the word looked up stays in sight
+        scroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top != oldBottom - oldTop) scroll.post(::showWordInText) }
         scroll.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(textView)
@@ -531,16 +539,11 @@ class LookupActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, (8 * dp).toInt(), 0, 0)
         }
-        val maxResultsHeight = (resources.displayMetrics.heightPixels * 0.4f).toInt()
-        resultsWebFrame = object : FrameLayout(this) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = super.onMeasure(
-                widthMeasureSpec,
-                MeasureSpec.makeMeasureSpec(maxResultsHeight, MeasureSpec.AT_MOST),
-            )
-        }
-        resultsWebFrame.addView(lookup.web, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        // As high whatever the results are ([sizeSheet]): the sheet stays still from word to word
+        resultsWebFrame = FrameLayout(this)
+        resultsWebFrame.addView(lookup.web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         resultsWebFrame.visibility = View.GONE
-        resultsScroll = maxHeightScrollView(0.3f)
+        resultsScroll = ScrollView(this)
         resultsScroll.addView(resultsList)
         resultsScroll.visibility = View.GONE
 
@@ -638,10 +641,13 @@ class LookupActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(strip)
         }
+        // Over all of the screen, or as it was
+        sizeButton = icon(R.drawable.ic_full_screen, R.string.sheet_full_screen) { setSheetMax(!sheetMax) }
         // The round button at the right, where the thumb is
         actions = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(iconRow, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(sizeButton, LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()))
             addView(rowBadge, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { setMargins((4 * dp).toInt(), (2 * dp).toInt(), 0, (2 * dp).toInt()) })
         }
         // Hidden while boxes are joined, but for Done
@@ -669,6 +675,7 @@ class LookupActivity : Activity() {
                 }
                 alpha = 0.5f
             }, FrameLayout.LayoutParams((32 * dp).toInt(), (4 * dp).toInt(), Gravity.CENTER))
+            setOnClickListener { if (sheetMax) setSheetMax(false) else sheetUp() }
             sheetDraggable(this)
         }
 
@@ -716,9 +723,12 @@ class LookupActivity : Activity() {
         brief = TextView(this).apply {
             textSize = 16f
             setTextColor(themeColor(android.R.attr.textColorPrimary))
+            minLines = 3
             maxLines = 4
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, (2 * dp).toInt(), 0, (8 * dp).toInt())
+            // Never lower for the next word, so the sheet doesn't go up and down ([showHint] ends that)
+            addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> if (bottom - top > minimumHeight) minimumHeight = bottom - top }
         }
         preview = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -827,14 +837,23 @@ class LookupActivity : Activity() {
         return root
     }
 
-    private fun maxHeightScrollView(fractionOfScreen: Float): ScrollView {
-        val maxHeight = (resources.displayMetrics.heightPixels * fractionOfScreen).toInt()
-        return object : ScrollView(this) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = super.onMeasure(
-                widthMeasureSpec,
-                MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST),
-            )
+    /** The panel's text's: as high as [sizeSheet] says, or as the text is, but only so much of the screen */
+    private fun textScrollView(): ScrollView = object : ScrollView(this) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) return super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            val most = if (sheetMax || editing) TEXT_MOST_LARGE else TEXT_MOST
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec((resources.displayMetrics.heightPixels * most).toInt(), MeasureSpec.AT_MOST))
         }
+    }
+
+    /** The word looked up scrolled to in the panel's text, if it's out of sight there */
+    private fun showWordInText() {
+        val (start, end) = lookedUp ?: return
+        val layout = textView.layout ?: return
+        if (!hasText || editing || end > textView.length() || scroll.height == 0) return
+        val top = textView.top + textView.totalPaddingTop + layout.getLineTop(layout.getLineForOffset(start))
+        val bottom = textView.top + textView.totalPaddingTop + layout.getLineBottom(layout.getLineForOffset(end))
+        if (top < scroll.scrollY || bottom > scroll.scrollY + scroll.height) scroll.scrollTo(0, maxOf(0, (top + bottom - scroll.height) / 2))
     }
 
     /**
@@ -885,7 +904,8 @@ class LookupActivity : Activity() {
     }
 
     /**
-     * [quiet]: the results shown stay until the new ones are there, instead of "Looking up…".
+     * The results shown stay until the new ones are there; with none, "Looking up…" if it takes a
+     * moment. [quiet]: the caller selects the word itself.
      * [selected]: what a finger slid over ([slideEnded]) stays selected, and the word ends in it.
      */
     private fun lookUpAt(offset: Int, quiet: Boolean = false, selected: Pair<Int, Int>? = null) {
@@ -901,10 +921,17 @@ class LookupActivity : Activity() {
             Selection.setSelection(textView.text as Spannable, start, end)
             highlightOnScreen(start, end)
         }
-        if (!quiet) showResultsText(getString(R.string.looking_up))
+        // Selected from the tap on, and more of it once the word is known, rather than nothing in between
+        if (!quiet && selected == null && offset < textView.length()) {
+            Selection.setSelection(textView.text as Spannable, offset, offset + 1)
+        }
+        textView.removeCallbacks(lookingUp)
+        textView.postDelayed(lookingUp, LOOKING_UP_MS)
         // A word counts once per screen in the lookup history; one a web page wrote furigana over is read as it says
         lookup.lookUp(textView.text.toString(), offset, screen = captureGeneration, page = shownBlock?.pageMarkup() ?: PageMarkup(), until = selected?.second ?: textView.text.length, onResult = ::showLookup)
     }
+
+    private val lookingUp = Runnable { if (hasText && resultsShown == null) showResultsText(getString(R.string.looking_up)) }
 
     /**
      * The next word in the panel's text after the one looked up, or the one before it, looked up
@@ -966,11 +993,13 @@ class LookupActivity : Activity() {
             showOwnText(block)
             return true
         }
-        val at = CharacterLocator.characterAt(block, x, y)
+        val under = CharacterLocator.characterAt(block, x, y)
+        // On punctuation or a space, the closest character of a word
+        val at = under?.let { u -> block.text.indices.filter { block.text[it].isLetterOrDigit() }.minByOrNull { abs(it - u) } ?: u }
         if (at == null) {
             // It doesn't say where its characters are: its text in the sheet, to select there
             slideSpent = true
-            showBlock(block, null)
+            showBlockText(block)
             return true
         }
         val held = Slide(block, at)
@@ -1016,7 +1045,7 @@ class LookupActivity : Activity() {
             !lifted -> (picked ?: lookedUp)?.let { highlightOnScreen(it.first, it.second) } ?: run { overlay.highlight = null }
             range.second - range.first == 1 && ended.word == null -> showBlock(ended.block, range.first)
             else -> {
-                showBlock(ended.block, null)
+                showBlock(ended.block, null, lookupFollows = true)
                 textView.post { if (shownBlock === ended.block) lookUpAt(range.first, selected = range) }
             }
         }
@@ -1106,8 +1135,9 @@ class LookupActivity : Activity() {
             setSpan(RelativeSizeSpan(0.8f), length - more.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         previewSpeaker.visibility = if (term != null) View.VISIBLE else View.GONE
-        // Until Anki says what its card button says
-        previewAnki.visibility = View.GONE
+        // As it was until Anki says what this word's card button says, rather than gone and back
+        previewAnki.isEnabled = false
+        if (term == null) previewAnki.visibility = View.GONE
     }
 
     /**
@@ -1182,10 +1212,13 @@ class LookupActivity : Activity() {
     }
 
     private fun showLookup(outcome: Lookup) {
+        textView.removeCallbacks(lookingUp)
         shownFound = outcome as? Lookup.Found
-        // Until the new results say which tabs they have
-        resultTabs = emptyList()
-        showTabsButton()
+        // The new results say which tabs they have; until then, those of the ones before stay
+        if (outcome is Lookup.Message) {
+            resultTabs = emptyList()
+            showTabsButton()
+        }
         if (compact) briefOutcome = outcome
         when (outcome) {
             is Lookup.Message -> {
@@ -1209,6 +1242,7 @@ class LookupActivity : Activity() {
                 if (compact) return
                 showResults(resultsWebFrame)
                 lookup.show(outcome)
+                showWordInText()
             }
         }
         refreshTranslation()
@@ -1269,6 +1303,7 @@ class LookupActivity : Activity() {
         resultsShown = results
         resultsWebFrame.visibility = if (results === resultsWebFrame && !joining) View.VISIBLE else View.GONE
         resultsScroll.visibility = if (results === resultsScroll && !joining) View.VISIBLE else View.GONE
+        sizeSheet()
     }
 
     /** Marks the matched characters in the box over the app too, where their positions are known. */
@@ -1327,9 +1362,9 @@ class LookupActivity : Activity() {
 
     /**
      * [view] (the sheet's handle, its short preview) dragged: the sheet follows the finger down,
-     * and a little up; let go far enough, it's pulled up to all of it ([setSheetFull]), or slid
-     * down a step, from all of it to the word in short, from that closed (back to the round
-     * button, as Back is).
+     * and a little up; let go far enough, it goes a step up ([sheetUp]): all of it, then over all
+     * of the screen; or a step down ([sheetDown]), from the word in short closed (back to the
+     * round button, as Back is).
      */
     private fun sheetDraggable(view: View) {
         var startY = 0f
@@ -1349,8 +1384,8 @@ class LookupActivity : Activity() {
                 val step = SHEET_STEP_DP * dp
                 // Its height changes with what it shows, and it's placed for that once laid out ([positionPanel])
                 when {
-                    moved < -step && hasText && !sheetFull -> setSheetFull(true)
-                    moved > step && sheetFull && hasText && !editing -> setSheetFull(false)
+                    moved < -step && hasText && !editing && !sheetMax -> sheetUp()
+                    moved > step && hasText && !editing && (sheetMax || sheetFull && hasPreview) -> sheetDown()
                     moved > step -> return@draggable panel.animate().translationY(root.height.toFloat()).setDuration(150).withEndAction {
                         if (hasText) showHint() else closeStats()
                         positionPanel()
@@ -1366,8 +1401,67 @@ class LookupActivity : Activity() {
     private fun setSheetFull(on: Boolean) {
         if (!hasText) return
         sheetFull = on
+        if (!on) sheetMax = false
         sheetFullBeforeAll = null
         placeSheet()
+    }
+
+    /** Over all of the screen, or back to its usual height */
+    private fun setSheetMax(on: Boolean) {
+        if (!hasText) return
+        if (on) sheetFull = true
+        sheetMax = on
+        placeSheet()
+    }
+
+    /** Whether there's a word to show in short: not before one is tapped in all boxes' text */
+    private val hasPreview get() = !allShown || lookedUp != null
+
+    private fun sheetUp() {
+        if (sheetFull) setSheetMax(true) else setSheetFull(true)
+    }
+
+    private fun sheetDown() = when {
+        sheetMax -> setSheetMax(false)
+        sheetFull && hasPreview -> setSheetFull(false)
+        else -> showHint()
+    }
+
+    /**
+     * How high the sheet and its parts are, which is up to how it shows, not to the word: over all
+     * of the screen, or a set part of it for all boxes' text; a box's text as high as it is. The
+     * results get a set height too, so another word moves nothing.
+     */
+    private fun sizeSheet() {
+        if (!::panelContent.isInitialized || !::panel.isInitialized) return
+        val screen = root.height.takeIf { it > 0 } ?: windowManager.currentWindowMetrics.bounds.height()
+        val open = hasText && !editing && sheetFull && !compact
+        val max = open && sheetMax
+        val large = max || open && allShown
+        val results = resultsWebFrame.visibility == View.VISIBLE || resultsScroll.visibility == View.VISIBLE
+        fun size(view: View, height: Int, weight: Float = 0f) {
+            val params = view.layoutParams as? LinearLayout.LayoutParams ?: return
+            if (params.height == height && params.weight == weight) return
+            params.height = height
+            params.weight = weight
+            view.layoutParams = params
+        }
+        panel.layoutParams?.let {
+            val height = if (max) screen - systemBars.top - systemBars.bottom else WRAP_CONTENT
+            if (it.height != height) {
+                it.height = height
+                panel.layoutParams = it
+            }
+        }
+        when {
+            max -> size(panelContent, 0, 1f)
+            large -> size(panelContent, (screen * ALL_HEIGHT).toInt())
+            else -> size(panelContent, WRAP_CONTENT)
+        }
+        if (open && allShown) size(scroll, 0, if (results) 2f else 1f) else size(scroll, WRAP_CONTENT)
+        for (view in listOf(resultsScroll, resultsWebFrame)) {
+            if (large) size(view, 0, if (allShown) 3f else 1f) else size(view, (screen * RESULTS_HEIGHT).toInt())
+        }
     }
 
     /**
@@ -1382,7 +1476,13 @@ class LookupActivity : Activity() {
         showTabsButton()
         preview.visibility = if (!full && hasText) View.VISIBLE else View.GONE
         actions.visibility = if (hasText && !editing) View.VISIBLE else View.GONE
-        liftScreen()
+        sizeButton.visibility = if (full && hasText && !joining) View.VISIBLE else View.GONE
+        sizeButton.setImageResource(if (sheetMax) R.drawable.ic_full_screen_exit else R.drawable.ic_full_screen)
+        sizeButton.contentDescription = getString(if (sheetMax) R.string.sheet_smaller else R.string.sheet_full_screen)
+        sizeButton.tooltipText = sizeButton.contentDescription
+        sizeSheet()
+        // Over all of the screen, the picture behind it stays as it is
+        if (!sheetMax) liftScreen()
     }
 
     /**
@@ -1459,6 +1559,7 @@ class LookupActivity : Activity() {
     private fun showHint() {
         setJoining(false)
         overlay.selected = null
+        brief.minimumHeight = 0
         if (statsShown) setPanelText(statsText(), isText = false)
         else setPanelText("", isText = false)
         updateBadge()
@@ -2305,24 +2406,37 @@ class LookupActivity : Activity() {
             return
         }
         // Its translation over it: the English under the finger isn't the text's, so nothing's looked up
-        if (translatedOver(block)) return showBlock(block, null)
+        if (translatedOver(block)) return showBlockText(block)
         // A box without character positions may cover a picture (Instagram describes whole posts):
         // while its text is being read, look up what's under the tap when that's done.
         if (scanning && block.characters == null) pendingTap = x to y
         // Look the tapped word up right away when the app reported where its characters are.
         val offset = CharacterLocator.characterAt(block, x, y)
         Log.d(TAG, "Tapped character $offset in a box")
-        showBlock(block, offset)
+        if (offset == null) showBlockText(block) else showBlock(block, offset)
     }
 
-    /** [block] in the panel, and the word at [offset] in its text looked up */
-    private fun showBlock(block: TextBlock, offset: Int?) {
+    /** [block]'s text in the sheet pulled up, to tap a word in: none is known from the screen, so there's nothing in short */
+    private fun showBlockText(block: TextBlock) {
+        showBlock(block, null)
+        val before = sheetFull
+        setSheetFull(true)
+        sheetFullBeforeAll = before
+        showPreviewMessage(getString(R.string.preview_all))
+    }
+
+    /** [block] in the panel, and the word at [offset] in its text looked up; the results shown stay until those are there ([lookupFollows]) */
+    private fun showBlock(block: TextBlock, offset: Int?, lookupFollows: Boolean = offset != null) {
         translateInBackground(first = block.text)
         overlay.selected = block
-        setPanelText(block.text, isText = true)
+        setPanelText(block.text, isText = true, keepResults = lookupFollows)
         shownBlock = block
         showBoxActions()
         showBoxTranslation()
+        // Marked from the tap on, until the word there is known
+        if (offset != null && offset < block.text.length) {
+            overlay.highlight = OverlayView.Highlight(block.lineRects(offset, offset + 1), block.isVertical())
+        }
         // After the TextView has its text, which the selection needs.
         if (offset != null) textView.post { lookUpAt(offset) }
     }
@@ -2380,6 +2494,7 @@ class LookupActivity : Activity() {
         val text = allBoxesText()
         if (text.isEmpty()) return
         setPanelText(text, isText = true)
+        allShown = true
         // Where each box ends, but in the text as corrected by hand, whose lines needn't be the boxes'
         if (editedAll == null) textView.boxEnds = boxEnds()
         // Pulled up, the text being what's asked for; the next box as the sheet was
@@ -2752,7 +2867,7 @@ class LookupActivity : Activity() {
     }
 
     /** [avoid]: the box the text is from, which the panel keeps off even when it was dragged somewhere for the app */
-    private fun setPanelText(text: CharSequence, isText: Boolean) {
+    private fun setPanelText(text: CharSequence, isText: Boolean, keepResults: Boolean = false) {
         if (editing) endEdit()
         hasText = isText
         lookup.cancel()
@@ -2769,14 +2884,17 @@ class LookupActivity : Activity() {
         panelSource = R.string.scope_box
         overlay.highlight = null
         overlay.handles = false
-        showResults(null)
+        textView.removeCallbacks(lookingUp)
+        allShown = false
+        sheetMax = false
+        if (!keepResults) showResults(null)
         textView.textSize = if (isText) 22f else 16f
         // The stats aren't selectable, so a tap on them reaches the panel, which closes them.
         textView.setTextIsSelectable(isText)
         textView.text = text
         textView.boxEnds = emptyList()
         // The tabs as the next results have them
-        resultTabs = emptyList()
+        if (!keepResults) resultTabs = emptyList()
         sheetFullBeforeAll?.let { sheetFull = it }
         sheetFullBeforeAll = null
         // A box's text closes the stats
@@ -2811,7 +2929,9 @@ class LookupActivity : Activity() {
 
     /** A finger held well away from the text: the whole screen translated, or in Japanese again */
     private fun holdScreen() {
-        if (!joining && overlay.blocks.any { it.hasJapanese() }) toggleScreenTranslation()
+        if (joining) return
+        if (overlay.blocks.any { it.hasJapanese() }) toggleScreenTranslation()
+        else Toast.makeText(this, if (scanning) R.string.hint_none_scanning else R.string.hint_none, Toast.LENGTH_SHORT).show()
     }
 
     /** Whether the app below can be read again: not a saved screen's or a picture's, and only with the accessibility service */
@@ -3712,6 +3832,19 @@ class LookupActivity : Activity() {
 
         /** How far (dp) the sheet is dragged to pull it up or slide it down a step */
         private const val SHEET_STEP_DP = 48
+
+        /** The sheet's results' height, of the screen */
+        private const val RESULTS_HEIGHT = 0.4f
+
+        /** The height of all boxes' text with the results, of the screen */
+        private const val ALL_HEIGHT = 0.58f
+
+        /** A box's text takes this much of the screen at most; more over all of it, and while it's corrected */
+        private const val TEXT_MOST = 0.2f
+        private const val TEXT_MOST_LARGE = 0.32f
+
+        /** "Looking up…" shows only for a lookup that takes longer */
+        private const val LOOKING_UP_MS = 400L
 
         /** How far up, of the screen's height, a finger can move the frozen screen while the sheet is open */
         private const val MAX_LIFT = 0.7f

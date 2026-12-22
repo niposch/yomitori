@@ -33,6 +33,8 @@ class Capture(
     val raw: RawScreen? = null,
     val unbuiltPages: List<AccessibilityNodeInfo> = emptyList(),
     val showsPage: Boolean = false,
+    /** Where Android's accessibility button is, if it floats over the screen */
+    val button: Rect? = null,
 )
 
 /**
@@ -52,7 +54,7 @@ object AccessibilityCapture {
         this.typing = typing
         val (raw, unbuilt, built) = snapshot(service)
         val text = ScreenTextReader.read(raw)
-        return Capture(text.blocks.map(ScreenBlock::textBlock), text.source, text.ignored.map(Box::rect), raw, unbuilt, built)
+        return Capture(text.blocks.map(ScreenBlock::textBlock), text.source, text.ignored.map(Box::rect), raw, unbuilt, built, text.button?.rect())
     }
 
     /**

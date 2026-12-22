@@ -9,6 +9,16 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.9.0
+
+- **All the text on the screen opens in a larger pane**, and ⤢ or another pull up makes it, or any word's results, fill the screen.
+- **No more flicker from word to word.** The results shown stay until the next word's are there, and the sheet keeps its height.
+- **Holding a finger down always does something.** On or near text it selects the closest word, away from it the screen is translated. The outlines that led nowhere are gone.
+- **A moved picture has black behind it**, not the app below.
+- **Android's floating Hiroi button isn't in the picture any more** (Android 14 and later), and **pressing it again closes the scanner**.
+- **The setup ends with the offline extras**: translation, handwriting and example sentences download in the background once you tap Done. The example sentences used to download by themselves, without saying so.
+- A tapped box whose words' places aren't known opens with its text to tap in, rather than an empty sheet.
+
 ## 5.8.0
 
 - **Hiroi opens on the search**, with the cursor in the box: type and the results are there. The camera is in the box, Settings at the top, and Kanji, Translate, Saved and History a tap away, with your recent searches below. After a search, tap the box and just type the next word.

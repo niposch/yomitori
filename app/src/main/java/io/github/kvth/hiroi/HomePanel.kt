@@ -81,7 +81,7 @@ class HomePanel(private val activity: Activity) {
 
     /** The downloads got further, or are done */
     val downloadsChanged: () -> Unit = {
-        if (Downloads.working) downloadedHere = true
+        if (Downloads.working && Downloads.dictionariesAsked) downloadedHere = true
         val line = progress
         if (Downloads.working && line != null) line.text = activity.getString(R.string.home_downloads_progress, overallDownloaded()) else show()
     }
@@ -227,7 +227,7 @@ class HomePanel(private val activity: Activity) {
     companion object {
         private const val TAG = "HiroiHome"
 
-        /** Something was downloaded since Hiroi was opened: the home screen offers to try it */
+        /** Dictionaries were downloaded since Hiroi was opened: the home screen offers to try it */
         private var downloadedHere = false
 
         /** Asking Anki for the cards' deck's duplicates */
