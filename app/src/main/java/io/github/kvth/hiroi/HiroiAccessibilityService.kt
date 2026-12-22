@@ -1,11 +1,11 @@
 package io.github.kvth.hiroi
 
-import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
@@ -22,9 +22,7 @@ import android.view.accessibility.AccessibilityEvent
 
 class HiroiAccessibilityService : AccessibilityService() {
 
-    private val buttonCallback = object : AccessibilityButtonController.AccessibilityButtonCallback() {
-        override fun onClicked(controller: AccessibilityButtonController) = captureAndShow()
-    }
+    private var button: FloatingButton? = null
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -44,22 +42,45 @@ class HiroiAccessibilityService : AccessibilityService() {
         instance = this
         // For Setup to tell, once it's off, that it was on: the phone stopping Hiroi switches it off
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_WAS_ON, true).apply()
-        accessibilityButtonController.registerAccessibilityButtonCallback(buttonCallback)
         WakeGuard.watch(this)
+        button?.stop()
+        button = FloatingButton(this, ::captureAndShow).also(FloatingButton::start)
         // In case Hiroi stopped while it had the keyboard hidden
         softKeyboardController.setShowMode(SHOW_MODE_AUTO)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        accessibilityButtonController.unregisterAccessibilityButtonCallback(buttonCallback)
+        removeButton()
         restoreKeyboard()
         instance = null
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        removeButton()
         instance = null
         super.onDestroy()
+    }
+
+    private fun removeButton() {
+        button?.stop()
+        button = null
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        button?.place()
+    }
+
+    /**
+     * Whether Android's accessibility button has Hiroi, from before Hiroi had its own: pressed, it
+     * would only turn the service off.
+     */
+    fun hasAndroidButton(): Boolean {
+        val label = serviceInfo?.resolveInfo?.loadLabel(packageManager)?.toString() ?: return false
+        fun has(node: AccessibilityNodeInfo?): Boolean =
+            node != null && (node.contentDescription?.toString() == label || (0 until node.childCount).any { has(node.getChild(it)) })
+        return windows.any { it.type == AccessibilityWindowInfo.TYPE_SYSTEM && has(it.root) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -111,7 +132,6 @@ class HiroiAccessibilityService : AccessibilityService() {
         windows.firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString()
 
     private fun captureAndShow() {
-        // The volume keys' shortcut works on the lock screen
         if (!WakeGuard.allowsOpening(this)) return
         // Pressed again with the overlay in front: it closes
         if (LookupActivity.closeInFront()) return
@@ -202,7 +222,7 @@ class HiroiAccessibilityService : AccessibilityService() {
 
     /** Calls [then] once the overlay has closed and its window is off the screen, or after [OVERLAY_GONE_TIMEOUT_MS] */
     private fun afterOverlayGone(since: Long, then: () -> Unit) {
-        val gone = !LookupActivity.showing && windows.none { it.root?.packageName == packageName }
+        val gone = !LookupActivity.showing && windows.none { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName == packageName }
         if (gone || SystemClock.uptimeMillis() - since > OVERLAY_GONE_TIMEOUT_MS) {
             if (!gone) Log.w(TAG, "The overlay is still on screen")
             then()
@@ -339,11 +359,21 @@ class HiroiAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * [capture] as the overlay's, with a screenshot of the screen, then [then]. Android's
-     * accessibility button is in the way in that: what's under it comes from a screenshot of the
-     * app's window alone ([shootUnder]), taken at the same time.
+     * [capture] as the overlay's, with a screenshot of the screen, then [then]. Hiroi's button is
+     * off the screen for that. Android's accessibility button, if there's one, is in the way: what's
+     * under it comes from a screenshot of the app's window alone ([shootUnder]), taken at the same time.
      */
     private fun captured(capture: Capture, then: () -> Unit) {
+        val away = button ?: return shoot(capture, then)
+        away.away {
+            shoot(capture) {
+                away.back()
+                then()
+            }
+        }
+    }
+
+    private fun shoot(capture: Capture, then: () -> Unit) {
         CaptureStore.update(capture.blocks, capture.ignored, tree = capture.raw)
         CaptureStore.source = capture.source
         CaptureStore.sourcePackage = rootInActiveWindow?.packageName?.toString()

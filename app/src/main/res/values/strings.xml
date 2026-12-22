@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Hiroi 拾い</string>
     <string name="accessibility_label">Hiroi 拾い screen text</string>
-    <string name="accessibility_description">Reads the text on screen when you press the accessibility button or open Hiroi as assistant, and scrolls the app when you drag with two fingers. Nothing is stored or sent anywhere.</string>
+    <string name="accessibility_description">Reads the text on screen when you press Hiroi\'s button or open Hiroi as assistant, and scrolls the app when you drag with two fingers. Nothing is stored or sent anywhere.</string>
 
     <string name="step_accessibility">Accessibility service</string>
     <string name="step_accessibility_hint">Switch greyed out? App info → ⋮ → Allow restricted settings.</string>
@@ -881,7 +881,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="page_try">Try it</string>
     <!-- Help: each section's lines, one thing a line; what's before the first ": " is in bold -->
     <string name="help_open">Opening Hiroi</string>
-    <string name="help_open_text">Hiroi button or shortcut: opens Hiroi over any app\nPower button: the same, once it\'s set up in Settings\nBack, or holding the round button: closes it</string>
+    <string name="help_open_text">Hiroi button: opens Hiroi over any app; again: closes it\nDrag the button onto the cross: hides it. Bring it back on the home screen, or with the Hiroi button tile in the quick settings\nPower button: the same, once it\'s set up in Settings\nBack, or holding the round button: closes it</string>
     <string name="help_words">Looking up words</string>
     <string name="help_words_text">Tap a word, anywhere on it: looks it up\nSwipe across characters: looks up exactly those\nHold on or near a word, then drag: selects it, and more\nPull the sheet up: everything about the word; again: full screen\nSwipe sideways over the sheet: the next word\nDrag the round handles: changes what\'s selected</string>
     <string name="help_boxes">Text on the screen</string>
@@ -1111,7 +1111,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_choose">Choose yourself</string>
     <string name="first_own_files">Use my own files</string>
     <string name="first_service">Let Hiroi read the screen</string>
-    <string name="first_service_text">Turn on Hiroi and its shortcut in the accessibility settings.</string>
+    <string name="first_service_text">Turn on Hiroi in the accessibility settings. Its own shortcut there can stay off.</string>
     <string name="first_service_on">Hiroi can read the screen.</string>
     <string name="first_open_settings">Open settings</string>
     <string name="first_greyed_out">The switch is greyed out</string>
@@ -1130,6 +1130,10 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
 
     <string name="home_dictionaries">Get dictionaries</string>
     <string name="home_dictionaries_summary">Hiroi needs them to look words up</string>
+    <string name="floating_button">Hiroi button</string>
+    <string name="floating_button_hidden">Button hidden. Bring it back on Hiroi\'s home screen.</string>
+    <string name="home_android_button">Remove Android\'s own button</string>
+    <string name="home_android_button_summary">Drag it onto its X. Hiroi has its own button now, and stays on.</string>
     <string name="home_service">Turn on Hiroi</string>
     <string name="home_service_summary">It can\'t read the screen yet</string>
     <string name="page_more">More settings</string>

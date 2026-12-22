@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -14,6 +15,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import io.github.kvth.hiroi.anki.AnkiDroidApi
@@ -39,6 +41,12 @@ class HomePanel(private val activity: Activity) {
     private val dictionaries by lazy { DictionaryDb.get(activity) }
     private val anki by lazy { AnkiSettings(activity) }
     private val notices = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val buttonSwitch = Switch(activity).apply {
+        setText(R.string.floating_button)
+        textSize = 16f
+        setPadding(activity.dp(14f), activity.dp(12f), activity.dp(14f), activity.dp(12f))
+        background = activity.cardBackground()
+    }
     private val duplicatesBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
     val view: LinearLayout = LinearLayout(activity).apply {
@@ -50,6 +58,7 @@ class HomePanel(private val activity: Activity) {
             tile(R.drawable.ic_saved_screens, R.string.home_saved) { Intent(activity, SavedScreensActivity::class.java) }
             tile(R.drawable.ic_lookups, R.string.stats_title) { Intent(activity, StatsActivity::class.java) }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(buttonSwitch, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = activity.dp(8f) })
         addView(duplicatesBox)
     }
 
@@ -92,6 +101,7 @@ class HomePanel(private val activity: Activity) {
     fun show() {
         notices.removeAllViews()
         progress = null
+        showButtonSwitch()
         if (Downloads.working) {
             notice(R.drawable.ic_download, R.string.downloads_working, activity.getString(R.string.home_downloads_progress, overallDownloaded())) {
                 activity.startActivity(Intent(activity, DownloadsActivity::class.java))
@@ -117,6 +127,11 @@ class HomePanel(private val activity: Activity) {
                 activity.startActivity(MainActivity.Pages.setup(activity))
             }
         }
+        if (HiroiAccessibilityService.instance?.hasAndroidButton() == true) {
+            notice(R.drawable.ic_warning, R.string.home_android_button, activity.getString(R.string.home_android_button_summary)) {
+                activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        }
         val updates = FoundUpdates(activity).pending(dictionaries.dictionaries()).size
         if (updates > 0) {
             notice(R.drawable.ic_download, R.string.page_dictionaries, activity.resources.getQuantityString(R.plurals.settings_summary_updates, updates, updates)) {
@@ -124,6 +139,17 @@ class HomePanel(private val activity: Activity) {
             }
         }
         showDuplicates()
+    }
+
+    /** Hiroi's button over other apps, on or off; with the service off, turning it on leads to that */
+    private fun showButtonSwitch() {
+        val enabled = HiroiAccessibilityService.isEnabled(activity)
+        buttonSwitch.setOnCheckedChangeListener(null)
+        buttonSwitch.isChecked = enabled && FloatingButton.isShown(activity)
+        buttonSwitch.setOnCheckedChangeListener { _, on ->
+            FloatingButton.setShown(activity, on)
+            if (on && !enabled) activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_SERVICE))
+        }
     }
 
     private fun notice(icon: Int, title: Int, summary: String, open: () -> Unit): View =

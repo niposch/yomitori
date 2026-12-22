@@ -11,6 +11,8 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 ## 5.11.0
 
+- **Hiroi has its own floating button**, instead of Android's accessibility button. Switch it on and off on the home screen, or with the *Hiroi button* tile in the quick settings. Dragging it onto the cross only hides the button; it used to turn Hiroi off altogether.
+- If you still have Android's button, drag it onto its X: pressed, it now only turns Hiroi off. The same goes for holding both volume keys.
 - **A tap picks the whole word**, wherever on it you tap: ト in ストレージ used to look up トレー. Swipe across characters, or drag the handles, for a part of it.
 
 ## 5.10.0

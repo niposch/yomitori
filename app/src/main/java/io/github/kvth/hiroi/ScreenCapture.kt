@@ -79,7 +79,8 @@ object AccessibilityCapture {
         visited = 0
         for (window in service.windows) {
             val root = window.root ?: continue
-            if (root.packageName == service.packageName && LookupActivity.showing) continue
+            // Nor Hiroi's own button
+            if (root.packageName == service.packageName && (LookupActivity.showing || window.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY)) continue
             windows += window to walk(root)
         }
         Log.d(TAG, "Captured ${windows.sumOf { (_, root) -> root.all().size }} of $visited views in ${SystemClock.uptimeMillis() - walking} ms")
