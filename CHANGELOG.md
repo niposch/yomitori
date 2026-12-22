@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version of Hiroi, newest first. The app shows it under *What's new*, and the build takes Hiroi's version from the newest heading here, so a new version is a new `## X.Y.Z` heading at the top, with what changed under it.
+What changed in each version, newest first. Yomitori starts at 6.0.0; everything before is [Hiroi](https://github.com/kvth/hiroi) by Kevin Thomas, which it's based on (from 5.6.0 on, niposch's changes to it). The app shows this under *What's new*, and the build takes the version from the newest heading here, so a new version is a new `## X.Y.Z` heading at the top, with what changed under it.
 
 The number says what an update means for you (semantic versioning):
 - **Major** (2.0.0): something from before stops working until you do something about it, such as importing dictionaries, collections, settings or saved screens again, or a feature or card marker that's gone or fills a card differently.
@@ -8,6 +8,13 @@ The number says what an update means for you (semantic versioning):
 - **Patch** (1.0.1): only fixes.
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
+
+## 6.0.0
+
+- **The app is now called Yomitori**, 読み取り, with an icon of its own. It's based on Hiroi by Kevin Thomas, which *About* and the README credit.
+- **It's a separate app to Android** (`de.niposch.yomitori`), installed next to Hiroi: turn on *Yomitori screen text* in the accessibility settings, allow it to use AnkiDroid again, and turn Hiroi's own service off so there's only one button.
+- **What Hiroi exported can be imported**: settings with comments and lookups, dictionary collections and saved screens (`.hiroi.webp`).
+- **Anki cards made with Hiroi keep working**: their `hiroi://` links open in Yomitori too, and `{hiroi-version}` in a card format is still filled. New links are `yomitori://`, the marker is `{yomitori-version}`, and new card formats tag cards `yomitori`.
 
 ## 5.13.0
 

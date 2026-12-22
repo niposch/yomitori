@@ -1,4 +1,4 @@
-// Hiroi's Llm (translation/Llm.kt): LFM2 run by llama.cpp, one text at a time. Texts go in and out as
+// Yomitori's Llm (translation/Llm.kt): LFM2 run by llama.cpp, one text at a time. Texts go in and out as
 // UTF-8 bytes, as Java's own "modified UTF-8" would garble characters outside the BMP (𠮷).
 
 #include <jni.h>
@@ -44,7 +44,7 @@ extern "C" {
 
 // The model at offset in the file fd is open on: in the APK, where it's stored uncompressed. Mapped
 // into memory where its data is aligned as llama.cpp maps it (32 bytes), else read into it.
-JNIEXPORT jlong JNICALL Java_io_github_kvth_hiroi_translation_Llm_load(JNIEnv *env, jobject, jint fd, jlong offset, jint threads) {
+JNIEXPORT jlong JNICALL Java_de_niposch_yomitori_translation_Llm_load(JNIEnv *env, jobject, jint fd, jlong offset, jint threads) {
   static std::once_flag backend;
   std::call_once(backend, [] {
     llama_log_set(quiet, nullptr);
@@ -82,7 +82,7 @@ JNIEXPORT jlong JNICALL Java_io_github_kvth_hiroi_translation_Llm_load(JNIEnv *e
 // The model's answer to system (LFM2-ENJP-MT's "Translate to English." or "Translate to Japanese.")
 // and text, greedily, as Liquid's own settings but without chance: the same text, the same
 // translation. At most max_tokens tokens.
-JNIEXPORT jbyteArray JNICALL Java_io_github_kvth_hiroi_translation_Llm_generate(
+JNIEXPORT jbyteArray JNICALL Java_de_niposch_yomitori_translation_Llm_generate(
     JNIEnv *env, jobject, jlong handle, jbyteArray system, jbyteArray text, jint max_tokens) {
   auto *loaded = reinterpret_cast<Loaded *>(handle);
   llama_sampler *sampler = nullptr;

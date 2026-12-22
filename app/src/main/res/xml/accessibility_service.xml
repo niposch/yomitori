@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- All event types, though Hiroi ignores events: Chrome and WebViews only report where a page's
+<!-- All event types, though Yomitori ignores events: Chrome and WebViews only report where a page's
      characters are (tapping a word in a box) to services that receive all of them.
      Not Android's accessibility button: with that asked for, the service is only on while the button
-     (or another shortcut) is, so removing the button turned Hiroi off. It has its own (FloatingButton). -->
+     (or another shortcut) is, so removing the button turned Yomitori off. It has its own (FloatingButton). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAllMask"
     android:accessibilityFeedbackType="feedbackGeneric"

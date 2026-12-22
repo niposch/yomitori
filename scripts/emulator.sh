@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Runs Hiroi in an Android 15 emulator inside podman, set up like a phone in
-# use: Japanese system language, the accessibility service on, Hiroi as the
+# Runs Yomitori in an Android 15 emulator inside podman, set up like a phone in
+# use: Japanese system language, the accessibility service on, Yomitori as the
 # digital assistant and a dictionary imported. Needs /dev/kvm. The emulator
 # image is the `emulator` stage of Containerfile.android.
 #
@@ -11,11 +11,11 @@
 #                            the order of their names); the default is scripts/example-dictionary.zip
 #                            (scripts/make-example-dictionary.py). The dictionaries are imported on
 #                            this computer, as the app would (:core:importDictionaries, needs JDK
-#                            17–21), kept in ~/.cache/hiroi/emulator-dictionaries for the next start
+#                            17–21), kept in ~/.cache/yomitori/emulator-dictionaries for the next start
 #                            and copied onto the emulator. The first start saves a snapshot of the
 #                            phone set up, and later ones start from it in seconds, installing the
 #                            APK when it's another (data kept). Other dictionaries, or a change to
-#                            Hiroi's dictionary code, copy the dictionaries again and save the
+#                            Yomitori's dictionary code, copy the dictionaries again and save the
 #                            snapshot anew; a new emulator, renderer or --fresh sets it all up again.
 #                            The renderer is the NVIDIA GPU when podman can hand it to the emulator
 #                            (the NVIDIA Container Toolkit's CDI spec), the driver works and a
@@ -23,29 +23,29 @@
 #                            else software; EMULATOR_GPU=host|swiftshader_indirect|swangle_indirect picks one
 #   view                     open a window showing the emulator that you can click and type in
 #                            (closing it leaves the emulator running)
-#   install                  reinstall build/outputs/hiroi-debug.apk, keeping app data
+#   install                  reinstall build/outputs/yomitori-debug.apk, keeping app data
 #   ocr-test                 install both APKs and run the instrumented OCR test on the saved
 #                            screens in core/src/test/resources/captures (SavedScreenOcrTest)
 #   import <dictionary.zip>  import another Yomitan dictionary in the app (slow for big ones)
 #   anki [deck.apkg]         install AnkiDroid and AnkiConnect Android, import a deck (default: the
 #                            Lapis note type) and start AnkiConnect on the emulator's 127.0.0.1:8765
-#   yomitan <settings.json>  hand a Yomitan settings export to Hiroi to take a card format from
+#   yomitan <settings.json>  hand a Yomitan settings export to Yomitori to take a card format from
 #   fake-anki                serve a small fake AnkiConnect deck on the emulator's 127.0.0.1:8765,
-#                            where Hiroi looks by default (scripts/fake-ankiconnect.py); then pick
-#                            the deck Japanese::Core and the field Word in Hiroi's Anki section;
+#                            where Yomitori looks by default (scripts/fake-ankiconnect.py); then pick
+#                            the deck Japanese::Core and the field Word in Yomitori's Anki section;
 #                            with FAKE_ANKI_DELAY=<seconds>, its duplicate check takes that long
-#   settings                 open the Settings app (Japanese text to try Hiroi on)
-#   app                      open Hiroi at its example sentences (Help → Try it)
-#   trigger                  open the Hiroi overlay on the current screen, as long-pressing power does
+#   settings                 open the Settings app (Japanese text to try Yomitori on)
+#   app                      open Yomitori at its example sentences (Help → Try it)
+#   trigger                  open the Yomitori overlay on the current screen, as long-pressing power does
 #   tap <x> <y>              tap at screen pixels (the screen is 1080x2400)
 #   texts                    list the text on screen with the position to tap it. Run it
-#                            before trigger: Hiroi's boxes sit exactly there. With the
+#                            before trigger: Yomitori's boxes sit exactly there. With the
 #                            overlay open it lists the panel's text and buttons
 #   screenshot [file.png]    save a screenshot (default build/emulator/screenshot.png)
-#   logcat                   Hiroi's log lines and crashes
+#   logcat                   Yomitori's log lines and crashes
 #   adb <args...>            run any adb command in the emulator
 #   stop                     shut the emulator down (the snapshot stays, in the podman volume
-#                            hiroi-emulator-state; podman volume rm it to free its few GB)
+#                            yomitori-emulator-state; podman volume rm it to free its few GB)
 #
 # Typical round: start, settings, texts (find a box), trigger, tap X Y (the box),
 # texts (find the panel), tap X Y (a word in it), screenshot.
@@ -57,11 +57,11 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-CONTAINER=hiroi-emulator
+CONTAINER=yomitori-emulator
 ANKIDROID_VERSION=2.25.3
 ANKICONNECT_VERSION=1.15
 LAPIS_VERSION=1.7.0
-VIEWER=hiroi-emulator-view
+VIEWER=yomitori-emulator-view
 # The AVD, its snapshot and adb's key (the snapshot's phone only lets that key in), kept between starts
 VOLUME="$CONTAINER-state"
 SNAPSHOT=ready
@@ -72,16 +72,16 @@ MEMORY=2048
 DATA_SIZE=6144
 # The renderer without the GPU
 SOFTWARE_GPU=swiftshader_indirect
-IMAGE=localhost/hiroi-emulator
-PACKAGE=io.github.kvth.hiroi
-APK=build/outputs/hiroi-debug.apk
+IMAGE=localhost/yomitori-emulator
+PACKAGE=de.niposch.yomitori
+APK=build/outputs/yomitori-debug.apk
 OUT=build/emulator
 # Dictionaries imported on this computer, by what they were made from (dictionaries_key)
-DICTIONARY_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/hiroi/emulator-dictionaries"
+DICTIONARY_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/yomitori/emulator-dictionaries"
 # Whether the GPU worked in the emulator, with which NVIDIA driver: "<version> works|failed"
-GPU_CHECKED="${XDG_CACHE_HOME:-$HOME/.cache}/hiroi/emulator-gpu"
+GPU_CHECKED="${XDG_CACHE_HOME:-$HOME/.cache}/yomitori/emulator-gpu"
 # On the phone, the sha256 of the APK installed last
-APK_SUM=/data/local/tmp/hiroi-apk.sha256
+APK_SUM=/data/local/tmp/yomitori-apk.sha256
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -190,24 +190,24 @@ dictionary_list() {
 }
 
 # What dictionaries imported from the zips in list file $1 depend on: the zips and the code that
-# writes Hiroi's dictionary files.
+# writes Yomitori's dictionary files.
 dictionaries_key() {
   {
     while IFS= read -r zip; do stat -c '%n %s %Y' "$zip"; done < "$1"
-    find core/src/main/kotlin/io/github/kvth/hiroi/dictionary core/src/main/kotlin/io/github/kvth/hiroi/japanese \
+    find core/src/main/kotlin/de/niposch/yomitori/dictionary core/src/main/kotlin/de/niposch/yomitori/japanese \
       core/src/tools -name '*.kt' | LC_ALL=C sort | xargs cat
   } | sha256sum | cut -c1-16
 }
 
 # Imports the zips in list file $1 on this computer, unless that's cached already, and sets
-# DICTIONARIES to the folder with the files for Hiroi's files folder. Keeps the two used last,
+# DICTIONARIES to the folder with the files for Yomitori's files folder. Keeps the two used last,
 # and those used in the last hour (by other starts, maybe).
 prepare_dictionaries() {
   local key dir tmp
   key=$(dictionaries_key "$1")
   dir="$DICTIONARY_CACHE/$key"
   if [ ! -d "$dir" ]; then
-    echo "==> Importing $(wc -l < "$1") dictionaries on this computer (for the next starts too, until Hiroi's dictionary code changes)"
+    echo "==> Importing $(wc -l < "$1") dictionaries on this computer (for the next starts too, until Yomitori's dictionary code changes)"
     mkdir -p "$DICTIONARY_CACHE"
     tmp=$(mktemp -d "$DICTIONARY_CACHE/importing-XXXXXX")
     if ! gradle :core:importDictionaries -Pout="$tmp/files" -Pdictionaries="$1"; then
@@ -225,12 +225,12 @@ prepare_dictionaries() {
   DICTIONARIES=$dir
 }
 
-# Puts the dictionaries in $DICTIONARIES into Hiroi's files folder, in place of those it has.
+# Puts the dictionaries in $DICTIONARIES into Yomitori's files folder, in place of those it has.
 push_dictionaries() {
   local count expected
   echo "==> Copying the dictionaries onto the emulator ($(du -sh "$DICTIONARIES/files" | cut -f1))"
   adb shell am force-stop "$PACKAGE"
-  # files/ is only there once Hiroi has run
+  # files/ is only there once Yomitori has run
   adb shell run-as "$PACKAGE" sh -c "'rm -rf files/dictionaries files/dictionaries.json; mkdir -p files'"
   # Private, as the app's own files are
   tar -C "$DICTIONARIES/files" --mode=go= -c . | podman exec -i "$CONTAINER" adb exec-in run-as "$PACKAGE" tar -x -C files
@@ -244,7 +244,7 @@ push_dictionaries() {
 save_snapshot() {
   echo "==> Saving a snapshot for the next start"
   if adb emu avd snapshot save "$SNAPSHOT" | grep -q '^OK'; then
-    podman exec "$CONTAINER" sh -c "printf '%s\n%s\n' '$1' '$(basename "$DICTIONARIES")' > /root/.android/hiroi-snapshot"
+    podman exec "$CONTAINER" sh -c "printf '%s\n%s\n' '$1' '$(basename "$DICTIONARIES")' > /root/.android/yomitori-snapshot"
   else
     echo "warning: the snapshot wasn't saved; the next start sets everything up again" >&2
   fi
@@ -285,7 +285,7 @@ phone_key() {
 # the dictionaries'.
 snapshot_key() {
   podman volume exists "$VOLUME" || return 0
-  podman run --rm -v "$VOLUME:/root/.android" "$IMAGE" cat /root/.android/hiroi-snapshot 2>/dev/null || true
+  podman run --rm -v "$VOLUME:/root/.android" "$IMAGE" cat /root/.android/yomitori-snapshot 2>/dev/null || true
 }
 
 wait_for_boot() {
@@ -308,21 +308,21 @@ cmd_install() {
 # Installs the APK unless the phone has it already
 install_if_new() {
   if [ "$(adb shell cat "$APK_SUM" 2>/dev/null | tr -d '\r')" = "$(sha256sum < "$APK" | cut -c1-64)" ]; then
-    echo "==> Hiroi is installed already (this APK)"
+    echo "==> Yomitori is installed already (this APK)"
     return
   fi
-  echo "==> Installing Hiroi"
+  echo "==> Installing Yomitori"
   cmd_install
 }
 
-# Turns Hiroi's accessibility service on (again: force-stopping the app turns it off) and makes
-# Hiroi the digital assistant.
-enable_hiroi() {
-  adb shell settings put secure enabled_accessibility_services "$PACKAGE/$PACKAGE.HiroiAccessibilityService"
+# Turns Yomitori's accessibility service on (again: force-stopping the app turns it off) and makes
+# Yomitori the digital assistant.
+enable_yomitori() {
+  adb shell settings put secure enabled_accessibility_services "$PACKAGE/$PACKAGE.YomitoriAccessibilityService"
   adb shell settings put secure accessibility_enabled 1
   adb shell cmd role add-role-holder android.app.role.ASSISTANT "$PACKAGE" 0
   for _ in $(seq 1 10); do
-    adb shell dumpsys accessibility | grep -qE "label=Hiroi.* screen text" && return
+    adb shell dumpsys accessibility | grep -qE "label=Yomitori.* screen text" && return
     sleep 1
   done
   echo "warning: the accessibility service didn't start; captures fall back to the assist data" >&2
@@ -330,7 +330,7 @@ enable_hiroi() {
 
 cmd_ocr_test() {
   require_running
-  local tests=build/outputs/hiroi-debug-androidTest.apk
+  local tests=build/outputs/yomitori-debug-androidTest.apk
   [ -f "$APK" ] && [ -f "$tests" ] || die "no APKs yet; build them with ./podman-build-apk.sh"
   cmd_install
   adb install -r "/apk/$(basename "$tests")" | tail -1
@@ -342,7 +342,7 @@ cmd_import() {
   local zip="${1:?usage: $0 import <dictionary.zip>}" name
   [ -f "$zip" ] || die "$zip not found"
   name="import-$(date +%s).zip"
-  # Into the app's own cache, then "open" it with Hiroi; debug builds accept file:// URIs there.
+  # Into the app's own cache, then "open" it with Yomitori; debug builds accept file:// URIs there.
   copy_in "$zip" "/tmp/$name"
   adb push "/tmp/$name" "/data/local/tmp/$name" >/dev/null 2>&1
   adb shell run-as "$PACKAGE" cp "/data/local/tmp/$name" "cache/$name"
@@ -353,7 +353,7 @@ cmd_import() {
   echo "==> Importing $(basename "$zip") (big dictionaries take a few minutes)"
   local line=""
   for _ in $(seq 1 900); do
-    line="$(adb logcat -d -s HiroiImport:I | grep -E 'Imported|Import failed' | tail -1 || true)"
+    line="$(adb logcat -d -s YomitoriImport:I | grep -E 'Imported|Import failed' | tail -1 || true)"
     [ -n "$line" ] && break
     sleep 1
   done
@@ -392,7 +392,7 @@ cmd_start() {
     install_if_new
     if [ "$(sed -n 2p <<< "$saved")" != "$(basename "$DICTIONARIES")" ]; then
       push_dictionaries
-      enable_hiroi
+      enable_yomitori
       adb shell input keyevent KEYCODE_HOME
       save_snapshot "$phone"
     fi
@@ -417,10 +417,10 @@ cmd_start() {
   adb shell setprop ctl.restart zygote
   wait_for_boot || die "Android did not come back after switching to Japanese"
 
-  echo "==> Installing Hiroi"
+  echo "==> Installing Yomitori"
   cmd_install
   push_dictionaries
-  enable_hiroi
+  enable_yomitori
   adb shell input keyevent KEYCODE_HOME
   save_snapshot "$phone"
   echo "==> Ready. Watch and click along with: $0 view"
@@ -501,7 +501,7 @@ cmd_anki() {
   wait_for_text "概要|Summary" 60 || die "the import didn't finish"
   adb shell input keyevent KEYCODE_BACK
 
-  # Hiroi's "Open in Anki" link only searches the card browser's last deck: make that all decks.
+  # Yomitori's "Open in Anki" link only searches the card browser's last deck: make that all decks.
   adb shell am start -a android.intent.action.VIEW -d "anki://x-callback-url/browser" com.ichi2.anki >/dev/null
   tap_text "(デフォルト|Default)$" 0 400 || die "AnkiDroid's card browser didn't open"
   tap_text "(すべてのデッキ|All decks)$" || die "no deck list in the card browser"
@@ -521,7 +521,7 @@ print("    decks:", ", ".join(anki("deckNames")))
 print("    note types:", ", ".join(anki("modelNames")))
 ' || die "AnkiConnect Android doesn't answer"
   adb shell input keyevent KEYCODE_HOME
-  echo "==> Anki is ready on the emulator's 127.0.0.1:8765, where Hiroi looks by default"
+  echo "==> Anki is ready on the emulator's 127.0.0.1:8765, where Yomitori looks by default"
 }
 
 cmd_yomitan() {
@@ -535,7 +535,7 @@ cmd_yomitan() {
   adb shell rm "/data/local/tmp/$name"
   adb shell am start -a android.intent.action.VIEW -t application/json \
     -d "file:///data/user/0/$PACKAGE/cache/$name" -n "$PACKAGE/.MainActivity" >/dev/null 2>&1
-  echo "==> Hiroi has the settings; pick the card format in its dialog (texts, then tap)"
+  echo "==> Yomitori has the settings; pick the card format in its dialog (texts, then tap)"
 }
 
 cmd_fake_anki() {
@@ -558,8 +558,8 @@ cmd_view() {
   podman run -d --name "$VIEWER" --network "container:$CONTAINER" \
     -e DISPLAY="$DISPLAY" -v /tmp/.X11-unix:/tmp/.X11-unix "${xauth[@]}" \
     -e ADB=/opt/android-sdk/platform-tools/adb \
-    "$IMAGE" scrcpy --render-driver=software --no-audio --window-title "Hiroi emulator" >/dev/null
-  echo "==> Opened the emulator window. Open Hiroi with the accessibility button floating at the right"
+    "$IMAGE" scrcpy --render-driver=software --no-audio --window-title "Yomitori emulator" >/dev/null
+  echo "==> Opened the emulator window. Open Yomitori with the accessibility button floating at the right"
   echo "    edge; back: right click, home: middle click, more shortcuts: https://github.com/Genymobile/scrcpy/blob/master/doc/shortcuts.md"
 }
 
@@ -608,7 +608,7 @@ case "$command" in
   tap) require_running; adb shell input tap "${1:?x}" "${2:?y}" ;;
   texts) cmd_texts ;;
   screenshot) cmd_screenshot "$@" ;;
-  logcat) require_running; adb logcat -d -s HiroiLookup:V HiroiImport:V HiroiSession:V AndroidRuntime:E ;;
+  logcat) require_running; adb logcat -d -s YomitoriLookup:V YomitoriImport:V YomitoriSession:V AndroidRuntime:E ;;
   adb) require_running; adb "$@" ;;
   stop) remove_containers; echo "stopped" ;;
   *) awk 'NR > 2 && /^#/ { sub(/^# ?/, ""); print; next } NR > 2 { exit }' "$0"; exit 1 ;;

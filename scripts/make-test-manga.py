@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the page of manga for Hiroi's tests (core/src/test/resources/mokuro/snow/001.png): panels,
+"""Draws the page of manga for Yomitori's tests (core/src/test/resources/mokuro/snow/001.png): panels,
 simple figures, speech bubbles with vertical text (one with its columns a character apart, as some
 scans have them), a narration box, a sound effect and a sign with horizontal text. The drawing and
 the text were made for the tests; the font is Noto Sans CJK JP (SIL Open Font License). Needs

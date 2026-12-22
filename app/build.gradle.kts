@@ -23,7 +23,7 @@ val gitCommit = System.getenv("GIT_COMMIT")?.takeIf { it.isNotEmpty() }
 val gitDate = System.getenv("GIT_DATE")?.takeIf { it.isNotEmpty() } ?: git("log", "-1", "--format=%cs").orEmpty()
 
 /**
- * Hiroi's version is CHANGELOG.md's newest, its first "## X.Y.Z" heading, so the two can't differ.
+ * Yomitori's version is CHANGELOG.md's newest, its first "## X.Y.Z" heading, so the two can't differ.
  * Android's version code follows from it (1.2.3 is 1002003), so every new version installs over
  * the one before. The headings are checked as the app reads them (core's Changelog): versions
  * only, newest first.
@@ -37,7 +37,7 @@ val versions = rootProject.file("CHANGELOG.md").readLines().filter { it.startsWi
 }
 require(versions.isNotEmpty()) { "CHANGELOG.md has no version (## X.Y.Z)" }
 require(versions.zipWithNext().all { (newer, older) -> newer.first > older.first }) { "CHANGELOG.md: versions aren't newest first" }
-val (hiroiVersionCode, hiroiVersionName) = versions.first()
+val (yomitoriVersionCode, yomitoriVersionName) = versions.first()
 
 /** Puts CHANGELOG.md in the APK's assets, for What's new */
 abstract class ChangelogAsset : DefaultTask() {
@@ -96,10 +96,10 @@ object Downloads {
 
 /**
  * Whether the APK has LFM2 in it, the translation model (230 MB) and llama.cpp, which runs it: by
- * default; `./gradlew -Phiroi.lfm2=false`, or `./podman-build-apk.sh --no-lfm2`, leaves it out, and
+ * default; `./gradlew -Pyomitori.lfm2=false`, or `./podman-build-apk.sh --no-lfm2`, leaves it out, and
  * LFM2 isn't offered then.
  */
-val lfm2 = providers.gradleProperty("hiroi.lfm2").map(String::toBoolean).getOrElse(true)
+val lfm2 = providers.gradleProperty("yomitori.lfm2").map(String::toBoolean).getOrElse(true)
 
 /**
  * LFM2's model in the APK's assets, under lfm2/: Liquid AI's LFM2-350M-ENJP-MT (LFM Open License
@@ -187,7 +187,7 @@ val nativeSources = tasks.register<NativeSources>("nativeSources") {
 }
 
 android {
-    namespace = "io.github.kvth.hiroi"
+    namespace = "de.niposch.yomitori"
     compileSdk = 35
 
     buildFeatures {
@@ -195,14 +195,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.kvth.hiroi"
+        applicationId = "de.niposch.yomitori"
         minSdk = 30
         targetSdk = 35
-        versionCode = hiroiVersionCode
-        versionName = hiroiVersionName
+        versionCode = yomitoriVersionCode
+        versionName = yomitoriVersionName
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         buildConfigField("String", "GIT_DATE", "\"$gitDate\"")
-        // LFM2 in the APK (unless -Phiroi.lfm2=false)
+        // LFM2 in the APK (unless -Pyomitori.lfm2=false)
         buildConfigField("boolean", "LFM2", "$lfm2")
         // Instrumented tests (scripts/emulator.sh ocr-test): OCR on saved screens
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -214,9 +214,9 @@ android {
         externalNativeBuild {
             cmake {
                 val sources = layout.buildDirectory.dir("native-sources").get().asFile.absolutePath
-                arguments += listOf("-DSLIMT_SOURCE_DIR=$sources/slimt", "-DLLAMA_SOURCE_DIR=$sources/llama.cpp", "-DHIROI_LFM2=${if (lfm2) "ON" else "OFF"}")
-                // Only Hiroi's libraries, not SentencePiece's tools
-                targets += listOf("hiroi_translation") + (if (lfm2) listOf("hiroi_llm") else emptyList())
+                arguments += listOf("-DSLIMT_SOURCE_DIR=$sources/slimt", "-DLLAMA_SOURCE_DIR=$sources/llama.cpp", "-DYOMITORI_LFM2=${if (lfm2) "ON" else "OFF"}")
+                // Only Yomitori's libraries, not SentencePiece's tools
+                targets += listOf("yomitori_translation") + (if (lfm2) listOf("yomitori_llm") else emptyList())
             }
         }
     }

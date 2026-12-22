@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for AnkiConnect with a small Japanese deck, for trying Hiroi's Anki
+"""A stand-in for AnkiConnect with a small Japanese deck, for trying Yomitori's Anki
 check and marks in the emulator (scripts/emulator.sh fake-anki). Answers deckNames,
 findNotes, notesInfo, notesModTime and canAddNotes on 127.0.0.1:8765; canAddNotes
 (the duplicate check of a card format) after FAKE_ANKI_DELAY seconds, if set.

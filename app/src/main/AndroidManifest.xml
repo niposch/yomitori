@@ -4,13 +4,13 @@
     <!-- AnkiConnect: AnkiConnect Android on 127.0.0.1, or desktop Anki on the local network -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- To ask, from Setup, that the phone lets Hiroi run in the background: one it stops gets its accessibility service switched off -->
+    <!-- To ask, from Setup, that the phone lets Yomitori run in the background: one it stops gets its accessibility service switched off -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- AnkiDroid's API for other apps, to use AnkiDroid on the phone directly (Anki settings) -->
     <uses-permission android:name="com.ichi2.anki.permission.READ_WRITE_DATABASE" />
 
-    <!-- Keep Hiroi open: the overlay's task brought back in front of its app (ActivityManager.moveTaskToFront), not of the home screen -->
+    <!-- Keep Yomitori open: the overlay's task brought back in front of its app (ActivityManager.moveTaskToFront), not of the home screen -->
     <uses-permission android:name="android.permission.REORDER_TASKS" />
 
     <!-- The camera page, to read text through the camera as Google Lens does -->
@@ -63,7 +63,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Hiroi"
+        android:theme="@style/Theme.Yomitori"
         android:usesCleartextTraffic="true">
 
         <!-- Lends AnkiDroid the media of new cards (word audio, screenshots), one file at a time -->
@@ -100,7 +100,7 @@
         <activity
             android:name=".FirstRunActivity"
             android:exported="false"
-            android:theme="@style/Theme.Hiroi.NoBar" />
+            android:theme="@style/Theme.Yomitori.NoBar" />
 
         <!-- Everything to download for working offline -->
         <activity
@@ -113,13 +113,13 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- The home screen, which is the dictionary search; also "Hiroi search" in other apps' text selection menu -->
+        <!-- The home screen, which is the dictionary search; also "Yomitori search" in other apps' text selection menu -->
         <activity
             android:name=".SearchActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Hiroi.NoBar"
+            android:theme="@style/Theme.Yomitori.NoBar"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -133,23 +133,25 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- A link to a search, hiroi://search?q=食べる (an Anki card's, a web page's) -->
+            <!-- A link to a search, yomitori://search?q=食べる (an Anki card's, a web page's); hiroi:// too, as Hiroi's cards have it -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yomitori" android:host="search" />
                 <data android:scheme="hiroi" android:host="search" />
             </intent-filter>
-            <!-- A link to one word, hiroi://word?term=食べる&reading=たべる (an Anki card's {word-link}) -->
+            <!-- A link to one word, yomitori://word?term=食べる&reading=たべる (an Anki card's {word-link}); hiroi:// too -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yomitori" android:host="word" />
                 <data android:scheme="hiroi" android:host="word" />
             </intent-filter>
         </activity>
 
-        <!-- Translate, as DeepL's app: "Hiroi translate" in other apps' text selection menu, Android's
+        <!-- Translate, as DeepL's app: "Yomitori translate" in other apps' text selection menu, Android's
              Translate, and text or a picture shared -->
         <activity
             android:name=".TranslateActivity"
@@ -173,7 +175,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Open with" / "Share" a picture: a saved screen (.hiroi.webp) goes to Saved screens and
+        <!-- "Open with" / "Share" a picture: a saved screen (.yomitori.webp) goes to Saved screens and
              opens in the overlay, any other picture opens in the overlay, read with OCR; several go
              to Saved screens -->
         <activity
@@ -197,7 +199,7 @@
             android:name=".CameraActivity"
             android:exported="false"
             android:label="@string/camera_title"
-            android:theme="@style/Theme.Hiroi.Camera" />
+            android:theme="@style/Theme.Yomitori.Camera" />
 
         <!-- The kanji by JLPT level, by radicals, written by hand -->
         <activity
@@ -239,11 +241,11 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:theme="@style/Theme.Hiroi.Overlay" />
+            android:theme="@style/Theme.Yomitori.Overlay" />
 
         <!-- Reads the text of every window on screen. Triggered by the accessibility button / shortcut. -->
         <service
-            android:name=".HiroiAccessibilityService"
+            android:name=".YomitoriAccessibilityService"
             android:exported="true"
             android:label="@string/accessibility_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -255,11 +257,11 @@
                 android:resource="@xml/accessibility_service" />
         </service>
 
-        <!-- Hiroi's button over other apps, on and off from the quick settings -->
+        <!-- Yomitori's button over other apps, on and off from the quick settings -->
         <service
             android:name=".ButtonTile"
             android:exported="true"
-            android:icon="@drawable/ic_button"
+            android:icon="@drawable/ic_tile"
             android:label="@string/floating_button"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -270,9 +272,9 @@
                 android:value="true" />
         </service>
 
-        <!-- Lets Hiroi be picked as the "digital assistant app", so long-pressing power opens it. -->
+        <!-- Lets Yomitori be picked as the "digital assistant app", so long-pressing power opens it. -->
         <service
-            android:name=".assist.HiroiAssistService"
+            android:name=".assist.YomitoriAssistService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter>
@@ -284,7 +286,7 @@
         </service>
 
         <service
-            android:name=".assist.HiroiSessionService"
+            android:name=".assist.YomitoriSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
 

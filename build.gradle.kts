@@ -15,7 +15,7 @@ plugins {
  * Gradle's cache, so only the first build needs the network for them. Writes ocr/det.onnx (finds
  * the lines), ocr/rec.onnx (reads them) and ocr/characters.txt, the characters rec.onnx reads in
  * its order, one a line, from its inference.yml: "+" before those Japanese has, "-" before the
- * kanji only Chinese has (not in JIS X 0213: 魉 for 魎), which Hiroi doesn't let it read.
+ * kanji only Chinese has (not in JIS X 0213: 魉 for 魎), which Yomitori doesn't let it read.
  */
 abstract class OcrModels : DefaultTask() {
     @get:Input

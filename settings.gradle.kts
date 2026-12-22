@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "hiroi"
+rootProject.name = "yomitori"
 include(":core", ":app")

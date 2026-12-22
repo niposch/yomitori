@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds core/src/main/resources/io/github/kvth/hiroi/japanese/kanji-parts.txt: what each kanji is built from
+"""Builds core/src/main/resources/de/niposch/yomitori/japanese/kanji-parts.txt: what each kanji is built from
 (働: ⿰亻動), from the cjkvi-ids ids.txt, for the kanji cards' "Parts" and
 "Used in" and the {kanji-parts} card marker.
 
@@ -14,7 +14,7 @@ built from, each with its Japanese description where ids.txt has several
 left out. A part outside Unicode's first plane that no Japanese character set
 has (強's 𧈧) is written as its own parts (厶 over 虫): phones' Japanese fonts
 don't have it. One that has no parts (𠂉) becomes ①, a part without a character
-(as ids.txt writes those), which Hiroi shows as "…".
+(as ids.txt writes those), which Yomitori shows as "…".
 """
 import re
 import sys
@@ -71,7 +71,7 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     source = Path(sys.argv[1])
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / "core/src/main/resources/io/github/kvth/hiroi/japanese/kanji-parts.txt"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / "core/src/main/resources/de/niposch/yomitori/japanese/kanji-parts.txt"
 
     ids = {}
     for line in source.read_text(encoding="utf-8").splitlines():

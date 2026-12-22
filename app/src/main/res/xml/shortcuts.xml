@@ -8,8 +8,8 @@
         android:shortcutShortLabel="@string/search_short">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="io.github.kvth.hiroi.SearchActivity"
-            android:targetPackage="io.github.kvth.hiroi" />
+            android:targetClass="de.niposch.yomitori.SearchActivity"
+            android:targetPackage="de.niposch.yomitori" />
     </shortcut>
     <shortcut
         android:icon="@mipmap/ic_launcher"
@@ -18,8 +18,8 @@
         android:shortcutShortLabel="@string/translate_title">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="io.github.kvth.hiroi.TranslateActivity"
-            android:targetPackage="io.github.kvth.hiroi" />
+            android:targetClass="de.niposch.yomitori.TranslateActivity"
+            android:targetPackage="de.niposch.yomitori" />
     </shortcut>
     <shortcut
         android:icon="@mipmap/ic_launcher"
@@ -28,8 +28,8 @@
         android:shortcutShortLabel="@string/camera_title">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="io.github.kvth.hiroi.CameraActivity"
-            android:targetPackage="io.github.kvth.hiroi" />
+            android:targetClass="de.niposch.yomitori.CameraActivity"
+            android:targetPackage="de.niposch.yomitori" />
     </shortcut>
     <shortcut
         android:icon="@mipmap/ic_launcher"
@@ -37,9 +37,9 @@
         android:shortcutLongLabel="@string/picture_title"
         android:shortcutShortLabel="@string/picture_short">
         <intent
-            android:action="io.github.kvth.hiroi.action.PICK_PICTURE"
-            android:targetClass="io.github.kvth.hiroi.CameraActivity"
-            android:targetPackage="io.github.kvth.hiroi" />
+            android:action="de.niposch.yomitori.action.PICK_PICTURE"
+            android:targetClass="de.niposch.yomitori.CameraActivity"
+            android:targetPackage="de.niposch.yomitori" />
     </shortcut>
     <shortcut
         android:icon="@mipmap/ic_launcher"
@@ -48,7 +48,7 @@
         android:shortcutShortLabel="@string/kanji_writing_short">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="io.github.kvth.hiroi.KanjiWritingActivity"
-            android:targetPackage="io.github.kvth.hiroi" />
+            android:targetClass="de.niposch.yomitori.KanjiWritingActivity"
+            android:targetPackage="de.niposch.yomitori" />
     </shortcut>
 </shortcuts>

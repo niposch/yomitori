@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds core/src/main/resources/io/github/kvth/hiroi/japanese/kanji-strokes.txt: each kanji's
+"""Builds core/src/main/resources/de/niposch/yomitori/japanese/kanji-strokes.txt: each kanji's
 strokes in the order they're written, where their numbers go, and what it's built from as a tree
 (働: 亻 and 動, 動: 重 and 力…, each part with the strokes it has), for the kanji cards' stroke
 order and decomposition tree.
@@ -16,7 +16,7 @@ kvg:original) is looked up as that one. A part with one part that has the same s
 which is only its 丿) is one part, named as the one that's whole (not kvg:partial), else as the
 smaller; the kanji itself keeps its name. A part phones' fonts may not have (outside Unicode's
 first plane and every Japanese character set: 𠂊) has no text, only the kanji to look it up as,
-and Hiroi draws its strokes instead; so does one KanjiVG names with something else than a
+and Yomitori draws its strokes instead; so does one KanjiVG names with something else than a
 character (CDP-8BD0, ⿱日隹), which has neither. The coordinates are rounded to tenths, in KanjiVG's 109 × 109
 box.
 """
@@ -232,7 +232,7 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     source = Path(sys.argv[1])
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / "core/src/main/resources/io/github/kvth/hiroi/japanese/kanji-strokes.txt"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / "core/src/main/resources/de/niposch/yomitori/japanese/kanji-strokes.txt"
 
     lines = {}
     for name, text in files(source):

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the kanji page's data (KanjiLevels.kt, Radicals.kt), in
-core/src/main/resources/io/github/kvth/hiroi/japanese/:
+core/src/main/resources/de/niposch/yomitori/japanese/:
 
 - kanji-levels.txt: each kanji with its JLPT level (N5 to N1), school grade (1 to 6, 8 for the
   rest of the Jōyō kanji, 9 and 10 for the name kanji), strokes and frequency rank, from
@@ -36,7 +36,7 @@ RADICALS_HEADER = """\
 # Made by scripts/make-kanji-lists.py from RADKFILE (radkfilex: Copyright 2001/2007 Michael Raine,
 # James Breen and the Electronic Dictionary Research and Development Group,
 # https://www.edrdg.org/edrdg/licence.html, CC BY-SA 4.0), the names from KANJIDIC's meanings
-# (EDRDG, CC BY-SA 4.0) and Hiroi's own; so is this file.
+# (EDRDG, CC BY-SA 4.0) and Yomitori's own; so is this file.
 """
 
 # RADKFILE's stand-ins (a kanji with the radical in it) as the radical itself
@@ -80,7 +80,7 @@ def main():
         sys.exit(__doc__)
     kanji = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     radk = Path(sys.argv[2]).read_bytes().decode("euc_jp")
-    out = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parent.parent / "core/src/main/resources/io/github/kvth/hiroi/japanese"
+    out = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parent.parent / "core/src/main/resources/de/niposch/yomitori/japanese"
 
     radicals = []  # (glyph, strokes, kanji)
     for line in radk.splitlines():

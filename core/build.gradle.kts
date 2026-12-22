@@ -44,7 +44,7 @@ dependencies {
 // -Pout=<empty folder> -Pdictionaries=<file listing the zips, a path a line, in their order>
 tasks.register<JavaExec>("importDictionaries") {
     classpath = tools.runtimeClasspath
-    mainClass.set("io.github.kvth.hiroi.tools.ImportDictionariesKt")
+    mainClass.set("de.niposch.yomitori.tools.ImportDictionariesKt")
     maxHeapSize = "4g"
     val out = providers.gradleProperty("out")
     val list = providers.gradleProperty("dictionaries")
@@ -56,8 +56,8 @@ tasks.register<JavaExec>("importDictionaries") {
 // The OCR models (the root build.gradle.kts), for PaddleOcrModelsTest
 tasks.test {
     dependsOn(":ocrModels", ":sudachiDictionary")
-    systemProperty("hiroi.sudachi", rootProject.layout.buildDirectory.file("sudachi/system_small.dic").get().asFile.absolutePath)
-    systemProperty("hiroi.ocrModels", rootProject.layout.buildDirectory.dir("ocr-models/ocr").get().asFile.absolutePath)
+    systemProperty("yomitori.sudachi", rootProject.layout.buildDirectory.file("sudachi/system_small.dic").get().asFile.absolutePath)
+    systemProperty("yomitori.ocrModels", rootProject.layout.buildDirectory.dir("ocr-models/ocr").get().asFile.absolutePath)
     // The models and the screenshots they read take more than Gradle's default 512 MB
     maxHeapSize = "2g"
 }

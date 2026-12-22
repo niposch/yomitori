@@ -1,4 +1,4 @@
-// Hiroi's Slimt (translation/Slimt.kt): Firefox's translation models run by slimt. Texts go in and
+// Yomitori's Slimt (translation/Slimt.kt): Firefox's translation models run by slimt. Texts go in and
 // out as UTF-8 bytes, as Java's own "modified UTF-8" would garble characters outside the BMP (𠮷).
 
 #include <jni.h>
@@ -55,11 +55,11 @@ void count_layers(const std::string &path, size_t &encoder, size_t &decoder) {
 
 extern "C" {
 
-JNIEXPORT jlong JNICALL Java_io_github_kvth_hiroi_translation_Slimt_newService(JNIEnv *env, jobject) {
+JNIEXPORT jlong JNICALL Java_de_niposch_yomitori_translation_Slimt_newService(JNIEnv *env, jobject) {
   try {
     slimt::Config config;
     config.workers = 1;
-    config.cache_size = 0;  // Hiroi keeps translations itself
+    config.cache_size = 0;  // Yomitori keeps translations itself
     return reinterpret_cast<jlong>(new Blocking(config));
   } catch (const std::exception &e) {
     throw_java(env, e.what());
@@ -67,11 +67,11 @@ JNIEXPORT jlong JNICALL Java_io_github_kvth_hiroi_translation_Slimt_newService(J
   }
 }
 
-JNIEXPORT void JNICALL Java_io_github_kvth_hiroi_translation_Slimt_freeService(JNIEnv *, jobject, jlong service) {
+JNIEXPORT void JNICALL Java_de_niposch_yomitori_translation_Slimt_freeService(JNIEnv *, jobject, jlong service) {
   delete reinterpret_cast<Blocking *>(service);
 }
 
-JNIEXPORT jlong JNICALL Java_io_github_kvth_hiroi_translation_Slimt_newModel(
+JNIEXPORT jlong JNICALL Java_de_niposch_yomitori_translation_Slimt_newModel(
     JNIEnv *env, jobject, jstring model, jstring vocabulary, jstring target_vocabulary, jstring shortlist) {
   try {
     slimt::Package<std::string> package{
@@ -94,12 +94,12 @@ JNIEXPORT jlong JNICALL Java_io_github_kvth_hiroi_translation_Slimt_newModel(
   }
 }
 
-JNIEXPORT void JNICALL Java_io_github_kvth_hiroi_translation_Slimt_freeModel(JNIEnv *, jobject, jlong model) {
+JNIEXPORT void JNICALL Java_de_niposch_yomitori_translation_Slimt_freeModel(JNIEnv *, jobject, jlong model) {
   delete reinterpret_cast<std::shared_ptr<Model> *>(model);
 }
 
 // Each of texts by model, or by model and then pivot (Japanese → English → German) when pivot isn't 0
-JNIEXPORT jobjectArray JNICALL Java_io_github_kvth_hiroi_translation_Slimt_translate(
+JNIEXPORT jobjectArray JNICALL Java_de_niposch_yomitori_translation_Slimt_translate(
     JNIEnv *env, jobject, jlong service, jlong model, jlong pivot, jobjectArray texts) {
   try {
     jsize count = env->GetArrayLength(texts);

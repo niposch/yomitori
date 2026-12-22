@@ -48,7 +48,7 @@
             android:layout_marginTop="8dp"
             android:orientation="vertical" />
 
-        <!-- Those Hiroi offers to download, while one isn't there -->
+        <!-- Those Yomitori offers to download, while one isn't there -->
         <Button
             android:id="@+id/download_starters"
             android:layout_width="wrap_content"

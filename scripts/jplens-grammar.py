@@ -2,7 +2,7 @@
 
     git clone https://github.com/charlie-1206/jplens
     git -C jplens checkout 3b5b394e94bad76eb4326751bd9f7db63bb1481e
-    python scripts/jplens-grammar.py jplens/jplens/jlearn core/src/main/resources/io/github/kvth/hiroi/japanese/jplens-grammar.json
+    python scripts/jplens-grammar.py jplens/jplens/jlearn core/src/main/resources/de/niposch/yomitori/japanese/jplens-grammar.json
 
 The rules' Python is read, not run.
 """
@@ -48,7 +48,7 @@ for r in rules:
     r['name']=re.sub('（(?:[ぁ-ゟ]+|[^（）]* / [^（）]*)）','',r['name'])
     assert r['id'] and r['name'] and r['meaning'] and r['seqs'] and r['examples'],r
 assert len({r['id'] for r in rules})==len(rules)
-# What Hiroi changes in them, as they were wrong on real sentences
+# What Yomitori changes in them, as they were wrong on real sentences
 def change(id,**new):
     r=next(r for r in rules if r['id']==id)
     for k,v in new.items(): r[k]=v

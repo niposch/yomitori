@@ -12,7 +12,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-TITLE = "Hiroi example dictionary"
+TITLE = "Yomitori example dictionary"
 
 # Every word in the example sentences (res/values/strings.xml, example_sentences)
 EXAMPLE_WORDS = [
@@ -64,7 +64,7 @@ def main():
         "title": TITLE,
         "revision": jitendex["revision"],
         "format": 3,
-        "description": "The words of Hiroi's example sentences. Definitions from " + jitendex["title"]
+        "description": "The words of Yomitori's example sentences. Definitions from " + jitendex["title"]
         + "; pitch, frequency and kanji are small hand-written samples.",
         "attribution": jitendex["attribution"],
         "url": jitendex["url"],

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds the Hiroi debug APK inside podman, so the Android SDK never touches
+# Builds the Yomitori debug APK inside podman, so the Android SDK never touches
 # the host system. See Containerfile.android.
 #
 # Usage:
@@ -10,10 +10,10 @@
 #                its model (230 MB, downloaded once into Gradle's cache) and llama.cpp
 #
 # Output, named after the version (CHANGELOG.md's newest heading): build/outputs/
-# hiroi-<version>-debug.apk, hiroi-<version>-release.apk (not debuggable, signed with the
-# same debug key, so either installs over the other), and hiroi-<version>-debug-androidTest.apk
+# yomitori-<version>-debug.apk, yomitori-<version>-release.apk (not debuggable, signed with the
+# same debug key, so either installs over the other), and yomitori-<version>-debug-androidTest.apk
 # with the instrumented tests (scripts/emulator.sh ocr-test); "-no-lfm2" after the version
-# without LFM2. hiroi-debug.apk, hiroi-release.apk and hiroi-debug-androidTest.apk link to the
+# without LFM2. yomitori-debug.apk, yomitori-release.apk and yomitori-debug-androidTest.apk link to the
 # newest. The release APKs with LFM2 are kept for every version, the others only for this one.
 
 set -euo pipefail
@@ -53,7 +53,7 @@ if [ -z "$VERSION" ]; then
   echo "error: CHANGELOG.md has no version (## X.Y.Z)" >&2
   exit 1
 fi
-NAME="hiroi-$VERSION$($LFM2 || echo -no-lfm2)"
+NAME="yomitori-$VERSION$($LFM2 || echo -no-lfm2)"
 
 echo "==> Building $VERSION's APKs inside podman (toolchain layers are cached after the first run), commit $GIT_COMMIT$($LFM2 || echo ", without LFM2")"
 # Exported apart first, as the names it exports are links to the last build's APKs
@@ -71,25 +71,25 @@ podman build \
   -o type=local,dest="$EXPORT_DIR" \
   .
 
-if [ ! -f "$EXPORT_DIR/hiroi-debug.apk" ]; then
-  echo "==> Build finished but no APK was exported (hiroi-debug.apk)" >&2
+if [ ! -f "$EXPORT_DIR/yomitori-debug.apk" ]; then
+  echo "==> Build finished but no APK was exported (yomitori-debug.apk)" >&2
   exit 1
 fi
 # Another version's debug and test APKs, and its release without LFM2, go: a build always
 # replaced them. Release APKs with LFM2 stay, one for each version.
-for old in "$OUT_DIR"/hiroi-*.apk; do
+for old in "$OUT_DIR"/yomitori-*.apk; do
   base="$(basename "$old")"
-  if [[ "$base" =~ ^hiroi-[0-9]+\.[0-9]+\.[0-9]+(-no-lfm2)?-(debug|debug-androidTest|release)\.apk$ ]] \
-    && [[ "$base" != "hiroi-$VERSION"-* ]] \
-    && ! [[ "$base" =~ ^hiroi-[0-9]+\.[0-9]+\.[0-9]+-release\.apk$ ]]; then
+  if [[ "$base" =~ ^yomitori-[0-9]+\.[0-9]+\.[0-9]+(-no-lfm2)?-(debug|debug-androidTest|release)\.apk$ ]] \
+    && [[ "$base" != "yomitori-$VERSION"-* ]] \
+    && ! [[ "$base" =~ ^yomitori-[0-9]+\.[0-9]+\.[0-9]+-release\.apk$ ]]; then
     rm -f "$old"
   fi
 done
 for kind in debug release debug-androidTest; do
-  [ -f "$EXPORT_DIR/hiroi-$kind.apk" ] || continue
-  mv -f "$EXPORT_DIR/hiroi-$kind.apk" "$OUT_DIR/$NAME-$kind.apk"
+  [ -f "$EXPORT_DIR/yomitori-$kind.apk" ] || continue
+  mv -f "$EXPORT_DIR/yomitori-$kind.apk" "$OUT_DIR/$NAME-$kind.apk"
   # The unversioned name, for scripts/emulator.sh and --install: the newest build
-  ln -sfn "$NAME-$kind.apk" "$OUT_DIR/hiroi-$kind.apk"
+  ln -sfn "$NAME-$kind.apk" "$OUT_DIR/yomitori-$kind.apk"
 done
 
 APK_PATH="$OUT_DIR/$NAME-debug.apk"

@@ -1,4 +1,4 @@
-# Builds the Hiroi APK without installing the Android SDK on the host.
+# Builds the Yomitori APK without installing the Android SDK on the host.
 # Driven by podman-build-apk.sh, which runs
 #   podman build --target out -o type=local,dest=<dir> ...
 # so the APK is exported straight to the host with no `podman run`.
@@ -73,11 +73,11 @@ RUN --mount=type=cache,target=/root/.gradle \
     --mount=type=cache,target=/root/.android \
     --mount=type=cache,target=/root/.ccache \
     set -eux; \
-    ./gradlew --no-daemon -Phiroi.lfm2="${LFM2}" :core:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease; \
+    ./gradlew --no-daemon -Pyomitori.lfm2="${LFM2}" :core:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease; \
     mkdir /out; \
-    cp app/build/outputs/apk/debug/app-debug.apk /out/hiroi-debug.apk; \
-    cp app/build/outputs/apk/release/app-release.apk /out/hiroi-release.apk; \
-    cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /out/hiroi-debug-androidTest.apk
+    cp app/build/outputs/apk/debug/app-debug.apk /out/yomitori-debug.apk; \
+    cp app/build/outputs/apk/release/app-release.apk /out/yomitori-release.apk; \
+    cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /out/yomitori-debug-androidTest.apk
 
 FROM scratch AS out
 COPY --from=build /out/ /

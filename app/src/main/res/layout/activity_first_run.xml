@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Setting Hiroi up: three steps, one shown at a time (FirstRunActivity) -->
+<!-- Setting Yomitori up: three steps, one shown at a time (FirstRunActivity) -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -101,7 +101,7 @@
 
             <Button
                 android:id="@+id/first_download"
-                style="@style/Hiroi.Button.Main"
+                style="@style/Yomitori.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp" />
@@ -143,7 +143,7 @@
 
             <Button
                 android:id="@+id/first_open_accessibility"
-                style="@style/Hiroi.Button.Main"
+                style="@style/Yomitori.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp" />
@@ -210,7 +210,7 @@
 
             <Button
                 android:id="@+id/first_done"
-                style="@style/Hiroi.Button.Main"
+                style="@style/Yomitori.Button.Main"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"

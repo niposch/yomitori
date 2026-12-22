@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own colours, the icon's; written by scripts/make-icon.py -->
 <resources>
-    <color name="ic_launcher_background">#1E3A5F</color>
+    <color name="brand_yellow">#FFC43D</color>
+    <color name="brand_red">#C8321F</color>
+    <color name="brand_ink">#2B2118</color>
+    <color name="brand_cream">#FFF6E0</color>
+    <color name="ic_launcher_background">@color/brand_yellow</color>
 </resources>

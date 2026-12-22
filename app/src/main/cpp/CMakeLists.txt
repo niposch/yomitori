@@ -1,11 +1,11 @@
-# Hiroi's on-device translation: slimt (GPL-2.0-or-later), which runs Firefox's translation models,
-# with SentencePiece and ruy (Apache-2.0), and its JNI glue (slimt_jni.cpp, hiroi_translation);
-# with HIROI_LFM2 (unless -Phiroi.lfm2=false), llama.cpp (MIT), which runs LFM2, and its JNI glue
-# (llm_jni.cpp, hiroi_llm). The sources are downloaded by app/build.gradle.kts's nativeSources task
+# Yomitori's on-device translation: slimt (GPL-2.0-or-later), which runs Firefox's translation models,
+# with SentencePiece and ruy (Apache-2.0), and its JNI glue (slimt_jni.cpp, yomitori_translation);
+# with YOMITORI_LFM2 (unless -Pyomitori.lfm2=false), llama.cpp (MIT), which runs LFM2, and its JNI glue
+# (llm_jni.cpp, yomitori_llm). The sources are downloaded by app/build.gradle.kts's nativeSources task
 # at fixed commits and passed in as SLIMT_SOURCE_DIR and LLAMA_SOURCE_DIR.
 cmake_minimum_required(VERSION 3.22.1)
 
-project(hiroi_translation CXX C)
+project(yomitori_translation CXX C)
 
 # Optimized also in debug builds: unoptimized, translating takes seconds instead of milliseconds.
 set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
@@ -30,13 +30,13 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffunction-sections -fdata-sections -fvi
 include_directories(${SLIMT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/slimt)
 add_subdirectory(${SLIMT_SOURCE_DIR} slimt EXCLUDE_FROM_ALL)
 
-add_library(hiroi_translation SHARED slimt_jni.cpp)
-target_include_directories(hiroi_translation PRIVATE ${SLIMT_SOURCE_DIR})
-target_link_libraries(hiroi_translation PRIVATE slimt-static log)
-target_link_options(hiroi_translation PRIVATE -Wl,--gc-sections)
+add_library(yomitori_translation SHARED slimt_jni.cpp)
+target_include_directories(yomitori_translation PRIVATE ${SLIMT_SOURCE_DIR})
+target_link_libraries(yomitori_translation PRIVATE slimt-static log)
+target_link_options(yomitori_translation PRIVATE -Wl,--gc-sections)
 
-if(HIROI_LFM2)
-  # llama.cpp, for the CPU only, built into hiroi_llm. On phones for ARMv8.2 with dot products
+if(YOMITORI_LFM2)
+  # llama.cpp, for the CPU only, built into yomitori_llm. On phones for ARMv8.2 with dot products
   # (2018's Cortex-A55/A75 on), which Lfm2Translation checks for before loading it; on the emulator
   # with AVX and F16C, which its virtual processor has (not AVX2 or FMA).
   set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
@@ -55,7 +55,7 @@ if(HIROI_LFM2)
   endif()
   add_subdirectory(${LLAMA_SOURCE_DIR} llama EXCLUDE_FROM_ALL)
 
-  add_library(hiroi_llm SHARED llm_jni.cpp)
-  target_link_libraries(hiroi_llm PRIVATE llama log)
-  target_link_options(hiroi_llm PRIVATE -Wl,--gc-sections)
+  add_library(yomitori_llm SHARED llm_jni.cpp)
+  target_link_libraries(yomitori_llm PRIVATE llama log)
+  target_link_options(yomitori_llm PRIVATE -Wl,--gc-sections)
 endif()
