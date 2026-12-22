@@ -203,9 +203,14 @@ class LookupActivity : Activity() {
     private var picked: Pair<Int, Int>? = null // what the highlight's handles were dragged to, in the panel's text ([dragHandle]), or Select all
     private var handleDragging = false
 
-    // A finger sliding over a box ([slideOver]): the character it's on, the one to look up once the
-    // lookup under way is back, and whether the word last found counts as looked up when that is
-    private var slideAt: Int? = null
+    /** A finger sliding over [block]'s text from character [from]: what it has crossed so far ([slideOver]) */
+    private class Slide(val block: TextBlock, val from: Int) {
+        var range: Pair<Int, Int>? = null
+    }
+    private var slide: Slide? = null
+
+    // While a handle is dragged ([dragHandle]): the word to look up once the lookup under way is
+    // back, and whether the word last found counts as looked up when that is
     private var slideWanted: Pair<Int, Int>? = null // where, and how far a word may reach
     private var slideLooking = false
     private var slideCounts = false
@@ -300,6 +305,8 @@ class LookupActivity : Activity() {
             showTabsButton()
         }
         setContentView(buildContent())
+        // The phone turned under the overlay: what it shows is no longer where it was
+        if (screenTurned()) return finish()
         shownScreenshot = CaptureStore.screenshot
         newScreen()
         showScreen()
@@ -338,6 +345,14 @@ class LookupActivity : Activity() {
         if (!showSelection() && !showCursorWord()) showHint()
         refreshMarks()
         KnownWords.syncIfDue(this)
+    }
+
+    /** Whether the live screen the overlay is on was read upright and is on its side now, or the other way round */
+    private fun screenTurned(): Boolean {
+        if (CaptureStore.notLive) return false
+        val picture = CaptureStore.screenshot ?: return false
+        val screen = windowManager.maximumWindowMetrics.bounds
+        return (picture.width > picture.height) != (screen.width() > screen.height())
     }
 
     /** Another screen in the overlay: not saved yet, read as set for its app, with its own OCR */
@@ -844,18 +859,26 @@ class LookupActivity : Activity() {
         showHint()
     }
 
-    /** [quiet]: the results shown stay until the new ones are there, instead of "Looking up…" */
-    private fun lookUpAt(offset: Int, quiet: Boolean = false) {
+    /**
+     * [quiet]: the results shown stay until the new ones are there, instead of "Looking up…".
+     * [selected]: what a finger slid over ([slideEnded]) stays selected, and the word ends in it.
+     */
+    private fun lookUpAt(offset: Int, quiet: Boolean = false, selected: Pair<Int, Int>? = null) {
         if (!hasText) return
         // A slide's lookup it replaces won't be back
         slideLooking = false
         slideWanted = null
         slideCounts = false
         steppedTo = null
-        picked = null
+        picked = selected
+        selected?.let { (start, end) ->
+            textView.requestFocus()
+            Selection.setSelection(textView.text as Spannable, start, end)
+            highlightOnScreen(start, end)
+        }
         if (!quiet) showResultsText(getString(R.string.looking_up))
         // A word counts once per screen in the lookup history; one a web page wrote furigana over is read as it says
-        lookup.lookUp(textView.text.toString(), offset, screen = captureGeneration, page = shownBlock?.pageMarkup() ?: PageMarkup(), onResult = ::showLookup)
+        lookup.lookUp(textView.text.toString(), offset, screen = captureGeneration, page = shownBlock?.pageMarkup() ?: PageMarkup(), until = selected?.second ?: textView.text.length, onResult = ::showLookup)
     }
 
     /**
@@ -884,39 +907,42 @@ class LookupActivity : Activity() {
     }
 
     /**
-     * A finger sliding over [block] at screen point ([x], [y]): the word under it looked up as a
-     * tap there would, as it moves; while one lookup is under way, the character it's on when
-     * that's back. They don't count as looked up ([slideEnded]): only the one it stops on does.
+     * A finger sliding over [block]'s text at screen point ([x], [y]): the characters it has
+     * crossed are highlighted on the picture. Nothing else changes until it's lifted
+     * ([slideEnded]), so the sheet doesn't come up over the text being selected.
      */
     private fun slideOver(block: TextBlock, x: Int, y: Int) {
-        // Joining takes taps only; over a translation there's no Japanese under the finger to look up
-        if (joining) return
-        if (translatedOver(block)) {
-            if (block !== shownBlock) showBlock(block, null)
-            return
+        // Joining takes taps only; over a translation there's no Japanese under the finger
+        if (joining || translatedOver(block)) return
+        val under = slide ?: Slide(block, CharacterLocator.characterAt(block, x, y) ?: return).also {
+            slide = it
+            overlay.handles = false
         }
-        // A new slide: a lookup the last one waited for may have been replaced (a word tapped in the results)
-        if (slideAt == null) {
-            slideLooking = false
-            slideWanted = null
-            slideCounts = false
-            picked = null
-            // Not the word shown again, from where it was tapped
-            if (block === shownBlock) slideAt = lookedUp?.first
-            setCompact(true)
+        val range = CharacterLocator.sweptTo(block, under.from, x, y) ?: return
+        if (range == under.range) return
+        under.range = range
+        overlay.highlight = OverlayView.Highlight(block.lineRects(range.first, range.second), block.isVertical())
+        overlay.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
+    }
+
+    /**
+     * The finger [lifted]: what it crossed is selected in the box's sheet, and the word it starts
+     * with looked up, no longer than what's selected. On one character only, it was a tap.
+     * Given up instead, the highlight is the word's looked up before.
+     */
+    private fun slideEnded(lifted: Boolean) {
+        val ended = slide
+        slide = null
+        val range = ended?.range
+        when {
+            range == null -> {}
+            !lifted -> (picked ?: lookedUp)?.let { highlightOnScreen(it.first, it.second) } ?: run { overlay.highlight = null }
+            range.second - range.first == 1 -> showBlock(ended.block, range.first)
+            else -> {
+                showBlock(ended.block, null)
+                textView.post { if (shownBlock === ended.block) lookUpAt(range.first, selected = range) }
+            }
         }
-        val offset = CharacterLocator.characterAt(block, x, y)
-        if (block !== shownBlock) {
-            // A box without character positions opens in the panel, for a tap on the word there
-            showBlock(block, null)
-            slideAt = offset ?: return
-            slideLooking = true
-            textView.post { if (shownBlock === block) slideLookUp(offset) }
-            return
-        }
-        if (offset == null || offset == slideAt) return
-        slideAt = offset
-        if (slideLooking) slideWanted = offset to textView.text.length else slideLookUp(offset)
     }
 
     /** [until]: the word found ends there at the latest, for the handles' selection ([dragHandle]) */
@@ -941,10 +967,8 @@ class LookupActivity : Activity() {
     }
 
     /** The finger lifted: the word it stopped on counts as looked up, once its lookup is back */
-    private fun slideEnded() {
-        // A slide that looked nothing up (joining, or over a translation) has nothing to count
+    private fun briefEnded() {
         if (!compact) return
-        slideAt = null
         if (slideLooking) slideCounts = true else countShown()
         // The lookup under way shows in full when it's back
         setCompact(false, showBrief = !slideLooking)
@@ -2281,11 +2305,11 @@ class LookupActivity : Activity() {
         if (slideLooking) slideWanted = range else slideLookUp(range.first, range.second)
     }
 
-    /** The handle let go: the word it chose counts as looked up, shown in full, as a slide's ([slideEnded]) */
+    /** The handle let go: the word it chose counts as looked up, shown in full ([briefEnded]) */
     private fun handleLetGo() {
         if (!handleDragging) return
         handleDragging = false
-        slideEnded()
+        briefEnded()
         placeSheet()
     }
 
@@ -2580,7 +2604,7 @@ class LookupActivity : Activity() {
         steppedTo = null
         picked = null
         // The lookup a slide waited for is cancelled
-        slideAt = null
+        slide = null
         slideWanted = null
         slideLooking = false
         slideCounts = false
@@ -2671,7 +2695,7 @@ class LookupActivity : Activity() {
 
     /**
      * The screen frozen (or the picture), with the picture's bigger copy to zoom into, dimmed if
-     * that's on, and its boxes as the setting says, hidden ones flashed so it shows where they are
+     * that's on, and its boxes as the setting says
      */
     private fun showScreen() {
         val prefs = profilePreferences(PREFS)
@@ -2679,7 +2703,6 @@ class LookupActivity : Activity() {
         overlay.boxStyle = OverlayView.BoxStyle.of(prefs.getString(KEY_BOXES, null))
         overlay.frozen = frozenScreen()
         overlay.detail = CaptureStore.pictureDetail.takeIf { overlay.frozen != null }
-        overlay.flashBoxes()
     }
 
     /**
@@ -2775,8 +2798,6 @@ class LookupActivity : Activity() {
         val changed = scan.newLines.isNotEmpty() || scan.appText != readBlocks
         readBlocks = scan.appText + scan.newLines
         overlay.showBlocks(fixes.applied(readBlocks))
-        // Where the boxes OCR found are, if they're hidden
-        if (scan.newLines.isNotEmpty()) overlay.flashBoxes()
         correctAsSaved()
         if (changed) editedAll = null
         if (changed) refreshMarks()
@@ -3542,8 +3563,12 @@ class LookupActivity : Activity() {
         var showing = false
             private set
 
+        /**
+         * Opens the overlay. Without telling the app below that the user is leaving it
+         * (onUserLeaveHint), on which a video app shrinks its video to picture-in-picture.
+         */
         fun intent(context: Context): Intent =
-            Intent(context, LookupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(context, LookupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
 
         /** The overlay on a picture ([CaptureStore.showPicture]): OCR reads it, and with [translate] each box is translated over it */
         fun showPicture(context: Context, translate: Boolean) {

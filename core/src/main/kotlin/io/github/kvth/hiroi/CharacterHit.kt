@@ -58,6 +58,17 @@ object CharacterHit {
     }
 
     /**
+     * What a finger selects that came down on character [from] of [characters] and is at ([x],
+     * [y]) now, as the first character and the one after the last: every character from the one
+     * to the other, either way, both included. Past the text, up to its nearest place ([boundaryAt]).
+     */
+    fun swept(characters: List<BoxF?>, from: Int, x: Float, y: Float, vertical: Boolean): Pair<Int, Int> {
+        at(characters, x, y)?.let { return minOf(from, it) to maxOf(from, it) + 1 }
+        val boundary = boundaryAt(characters, x, y, vertical) ?: from
+        return if (boundary <= from) boundary to from + 1 else from to boundary
+    }
+
+    /**
      * [characters] without the boxes that hold other characters' (their middles): Chrome's
      * answer for a character it can't place (the space where a line wraps, a <br>, one it hasn't
      * loaded) is the whole element's box, which a tap anywhere in it would find first (the 29

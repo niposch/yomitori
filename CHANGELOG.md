@@ -9,6 +9,13 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.6.0
+
+- **The picture stays as it is.** Boxes are hidden by default, and OCR's text is no longer drawn over the original, not even over the box you tapped; only the word you look up is highlighted. *Boxes* in the setup screen brings the outlines back.
+- **Swipe across characters to select exactly those**, instead of looking up each word the finger passes. The sheet opens once you lift it. A tap still finds the whole word.
+- **Opening Hiroi no longer tells a video app you're leaving it**, which could shrink a fullscreen video to picture-in-picture.
+- **Turning the phone closes the overlay**, rather than leaving its boxes where the text was before.
+
 ## 5.5.0
 
 - **The dictionaries' tabs in the sheet are a small icon** among the box's icons, instead of a line over the results: 📚 and how many results there are, or the tab you chose (🇺🇸 5). Tap it for the tabs, each with its count, and pick one; it stays chosen for the next words, as before.

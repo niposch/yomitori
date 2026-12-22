@@ -45,6 +45,24 @@ class CharacterHitTest {
     }
 
     @Test
+    fun aFingerSelectsTheCharactersItCrosses() {
+        val characters = line("認知負荷", 0f, 0f) + line("理論です", 0f, 10f)
+        // Still on the character it came down on
+        assertEquals(1 to 2, CharacterHit.swept(characters, 1, 18f, 5f, vertical = false))
+        // To the right, the character it has just got to included; and back the other way
+        assertEquals(1 to 4, CharacterHit.swept(characters, 1, 31f, 5f, vertical = false))
+        assertEquals(0 to 3, CharacterHit.swept(characters, 2, 9f, 5f, vertical = false))
+        // On to the next line
+        assertEquals(2 to 6, CharacterHit.swept(characters, 2, 15f, 15f, vertical = false))
+        // Far past the text: to its end, or its start, with the character it came down on
+        assertEquals(5 to 8, CharacterHit.swept(characters, 5, 200f, 15f, vertical = false))
+        assertEquals(0 to 6, CharacterHit.swept(characters, 5, -50f, -50f, vertical = false))
+        // Down a column
+        val column = "吾輩は".indices.map { BoxF(0f, it * 10f, 10f, (it + 1) * 10f) }
+        assertEquals(0 to 2, CharacterHit.swept(column, 0, 5f, 12f, vertical = true))
+    }
+
+    @Test
     fun aCharacterInTheWholeBoxIsntWhereTheTapIs() {
         // 吾輩は<br>猫である: Chrome can't place the line break, and gives the paragraph's box
         val characters = line("吾輩は", 0f, 0f) + BoxF(0f, 0f, 50f, 20f) + line("猫である", 0f, 10f)

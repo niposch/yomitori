@@ -54,10 +54,10 @@ class OverlayView(
     private val onArea: (Rect) -> Unit = {},
     /** Two taps outside the boxes, which zoom the frozen screen: the first wasn't meant as a tap of its own */
     private val onDoubleTap: () -> Unit = {},
-    /** A finger that came down on a box sliding over the boxes: the box it's over (the last one, between them) and its screen coordinates */
+    /** A finger sliding over the text of a box, the one it came to first: that box and the finger's screen coordinates */
     private val onSlide: (TextBlock, Int, Int) -> Unit = { _, _, _ -> },
-    /** That finger lifted */
-    private val onSlideEnd: () -> Unit = {},
+    /** That finger lifted, or ([lifted] false) the slide given up: a second finger, or the system took the touch */
+    private val onSlideEnd: (lifted: Boolean) -> Unit = {},
     /**
      * A [handles] handle dragged: the start's or the end's, and the screen point it points at,
      * moved with the finger from where it took it
@@ -155,7 +155,7 @@ class OverlayView(
 
     /** The lines OCR has found and not read yet, outlined faintly ([sweep]) */
     private fun drawSweep(canvas: Canvas) {
-        if (sweep == null) return
+        if (sweep == null || boxStyle == BoxStyle.HIDDEN) return
         val radius = 4 * dp
         for (line in found) {
             rect.set(line)
@@ -198,47 +198,24 @@ class OverlayView(
             invalidate()
         }
 
-    /** How the boxes show on the screen ([LookupActivity.KEY_BOXES]); the [selected] one always does, filled */
-    var boxStyle = BoxStyle.OUTLINE
+    /** How the boxes show on the screen ([LookupActivity.KEY_BOXES]) */
+    var boxStyle = BoxStyle.HIDDEN
         set(value) {
             field = value
             invalidate()
         }
 
-    /** How the boxes show: [FILLED] and outlined, [OUTLINE]d only, or [HIDDEN] but the one tapped, with OCR's text drawn only over that */
+    /** How the boxes show: [FILLED] and outlined, [OUTLINE]d only, or [HIDDEN]: the screen as it is, without OCR's text drawn over it either */
     enum class BoxStyle(val key: String) {
         FILLED("filled"), OUTLINE("outline"), HIDDEN("hidden");
 
         companion object {
-            fun of(key: String?) = entries.firstOrNull { it.key == key } ?: OUTLINE
+            fun of(key: String?) = entries.firstOrNull { it.key == key } ?: HIDDEN
         }
-    }
-
-    /** How much hidden boxes' outlines show while they flash ([flashBoxes]): 1 all, 0 not at all */
-    private var flash = 0f
-    private var flashAnimation: ValueAnimator? = null
-
-    /** With [BoxStyle.HIDDEN], shows where the boxes are for a moment, then fades them out */
-    fun flashBoxes() {
-        flashAnimation?.cancel()
-        flash = 0f
-        if (boxStyle != BoxStyle.HIDDEN || blocks.isEmpty()) return
-        flash = 1f
-        flashAnimation = ValueAnimator.ofFloat(1f, 0f).apply {
-            startDelay = FLASH_SHOWN_MS
-            duration = FLASH_FADE_MS
-            addUpdateListener {
-                flash = it.animatedValue as Float
-                invalidate()
-            }
-            start()
-        }
-        invalidate()
     }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        flashAnimation?.cancel()
         stopFling()
     }
 
@@ -535,7 +512,7 @@ class OverlayView(
         val radius = 4 * dp
         // OCR's text taken out of the picture first, so no box's covers another's text drawn over it; not under a translation, which has its own
         for (block in blocks) {
-            if (translationOf(block) != null || !showsText(block)) continue
+            if (translationOf(block) != null || !showsText) continue
             for (part in block.parts.ifEmpty { listOf(block) }) if (part.ocr) drawRecognizedText(canvas, part, background = true)
         }
         for (block in blocks) {
@@ -549,7 +526,7 @@ class OverlayView(
             rect.toView()
             if (translation != null) drawTranslated(canvas, translation)
             else if (isPending(block)) drawPending(canvas, rect)
-            else if (block.ocr && showsText(block)) drawRecognizedText(canvas, block, background = false)
+            else if (block.ocr && showsText) drawRecognizedText(canvas, block, background = false)
             // Text OCR read at a slant: its box turned as it is; else around its lines, where it says where they are
             val turned = if (translation == null) turnedBox(block) else null
             val lines = if (translation == null && turned == null) linesShape(block) else null
@@ -629,7 +606,7 @@ class OverlayView(
         val boxes = parts.map { shownAt(block, it).toView() }
         if (translation != null) drawTranslated(canvas, translation)
         else if (isPending(block)) for (box in boxes) drawPending(canvas, box)
-        else if (showsText(block)) for (part in parts) if (part.ocr) drawRecognizedText(canvas, part, background = false)
+        else if (showsText) for (part in parts) if (part.ocr) drawRecognizedText(canvas, part, background = false)
         val shown = boxShown(block)
         if (shown <= 0f) return
         val gap = JOIN_GAP * dp
@@ -684,19 +661,19 @@ class OverlayView(
     }
 
     /**
-     * How much [block]'s box shows, as [boxStyle] says: all of the one tapped, and with the box
-     * style hidden, the others only while they flash ([flashBoxes]), a finger peeks, or boxes
-     * are being joined. Otherwise none while a finger peeks.
+     * How much [block]'s box shows, as [boxStyle] says. With the box style hidden, only while a
+     * finger peeks or boxes are being joined, and the one tapped where the app doesn't say where
+     * its characters are, so no word can be highlighted in it. Otherwise none while a finger peeks.
      */
     private fun boxShown(block: TextBlock): Float = when {
         joining -> 1f
-        peeking -> if (boxStyle == BoxStyle.HIDDEN) 1f else 0f
-        block === selected || boxStyle != BoxStyle.HIDDEN -> 1f
-        else -> flash
+        boxStyle != BoxStyle.HIDDEN -> if (peeking) 0f else 1f
+        peeking || block === selected && block.characters == null -> 1f
+        else -> 0f
     }
 
-    /** Whether OCR's text is drawn over [block]: not over hidden boxes, so the picture shows as it is */
-    private fun showsText(block: TextBlock) = boxStyle != BoxStyle.HIDDEN || block === selected
+    /** Whether OCR's text is drawn over the boxes: not with hidden boxes, so the picture shows as it is */
+    private val showsText get() = boxStyle != BoxStyle.HIDDEN
 
     /**
      * [block]'s box drawn by [shape]: filled (the one tapped, else as [boxStyle] says) and outlined
@@ -1017,7 +994,7 @@ class OverlayView(
         val x = line.centerX().toInt()
         val y = line.centerY().toInt()
         for (block in blocks) {
-            if (!showsText(block)) continue
+            if (!showsText) continue
             for (part in block.parts.ifEmpty { listOf(block) }) if (part.ocr && part.bounds.contains(x, y)) return recognized[part]
         }
         return null
@@ -1191,7 +1168,7 @@ class OverlayView(
      * ([onBlockHold]), or outside the boxes shows the picture without OCR's text while held; held and then dragged, it marks an
      * area for OCR to read ([onArea]), as a drag does after Read area ([markingArea]); a drag moves
      * the frozen screen about while it's zoomed in, gliding on if let go moving ([fling]), else
-     * from a box it slides over the text ([onSlide]), whose words are looked up as it goes. A drag
+     * it slides over a box's text ([onSlide]), selecting the characters it crosses. A drag
      * with two fingers scrolls the app below:
      * the screen follows the fingers, and the drag is handed on ([onScroll]) when they're lifted.
      * Two fingers pinching zoom the frozen screen instead, and move it about while it's zoomed
@@ -1257,14 +1234,15 @@ class OverlayView(
                 if (!dragging) return true
                 if (zoomBefore[0] > 1f) setZoom(zoomBefore[0], zoomBefore[1] + event.x - downView.x, zoomBefore[2] + event.y - downView.y)
                 else if (slidFrom == null && maxLift > 0f) lift = (liftBefore - (event.y - downView.y)).coerceIn(0f, maxLift)
-                else slidFrom?.let { from ->
-                    // From the word it came down on, which it has moved off by the time it counts as a slide
-                    if (!sliding) onSlide(from, downX, downY)
-                    sliding = true
-                    // Between boxes (a line's gap, from one speech bubble to the next), the one it was over
-                    val over = blockAt(x, y) ?: from
-                    slidFrom = over
-                    onSlide(over, x, y)
+                else {
+                    // Come down just beside the text: from the first box it gets to
+                    if (slidFrom == null) slidFrom = blockAt(x, y)
+                    slidFrom?.let { block ->
+                        // From the character it came down on, which it may have moved off by the time it counts as a slide
+                        if (!sliding) onSlide(block, downX, downY)
+                        sliding = true
+                        onSlide(block, x, y)
+                    }
                 }
             }
             MotionEvent.ACTION_UP -> {
@@ -1272,7 +1250,7 @@ class OverlayView(
                 markingArea = false
                 if (sliding) {
                     sliding = false
-                    onSlideEnd()
+                    onSlideEnd(true)
                 } else if (marking) {
                     marking = false
                     longPressed = false
@@ -1306,7 +1284,7 @@ class OverlayView(
             }
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPress)
-                if (sliding) onSlideEnd()
+                if (sliding) onSlideEnd(false)
                 sliding = false
                 if (marking) invalidate()
                 marking = false
@@ -1367,7 +1345,7 @@ class OverlayView(
             // The second finger: it's no long press, and the first's drag (or slide, or area) is over
             dragging = false
             removeCallbacks(longPress)
-            if (sliding) onSlideEnd()
+            if (sliding) onSlideEnd(false)
             sliding = false
             slidFrom = null
             if (marking) invalidate()
@@ -1562,10 +1540,6 @@ class OverlayView(
 
         /** How far a double tap zooms the frozen screen in */
         const val DOUBLE_TAP_ZOOM = 2.5f
-
-        /** Hidden boxes flashed ([flashBoxes]) show this long, then fade out over [FLASH_FADE_MS] */
-        const val FLASH_SHOWN_MS = 800L
-        const val FLASH_FADE_MS = 600L
 
         /** What the overlay dims the screen with, if that's on ([LookupActivity.KEY_DIM]) */
         const val DIM = 0x33000000

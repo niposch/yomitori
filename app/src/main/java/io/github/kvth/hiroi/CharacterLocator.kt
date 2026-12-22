@@ -19,9 +19,14 @@ object CharacterLocator {
      * The place between two characters of [block]'s text nearest to screen point ([x], [y]), 0
      * to its length ([CharacterHit.boundaryAt]), for a selection's handle dragged there.
      */
-    fun boundaryAt(block: TextBlock, x: Int, y: Int): Int? {
-        val characters = block.characters ?: return null
-        val own = block.text.indices.map { characters.getOrNull(block.textOffset + it)?.boxF() }
-        return CharacterHit.boundaryAt(own, x.toFloat(), y.toFloat(), block.isVertical())
-    }
+    fun boundaryAt(block: TextBlock, x: Int, y: Int): Int? =
+        ownCharacters(block)?.let { CharacterHit.boundaryAt(it, x.toFloat(), y.toFloat(), block.isVertical()) }
+
+    /** What a finger that came down on character [from] of [block]'s text selects at screen point ([x], [y]) ([CharacterHit.swept]) */
+    fun sweptTo(block: TextBlock, from: Int, x: Int, y: Int): Pair<Int, Int>? =
+        ownCharacters(block)?.let { CharacterHit.swept(it, from, x.toFloat(), y.toFloat(), block.isVertical()) }
+
+    /** Where each character of [block]'s own text is */
+    private fun ownCharacters(block: TextBlock): List<BoxF?>? =
+        block.characters?.let { characters -> block.text.indices.map { characters.getOrNull(block.textOffset + it)?.boxF() } }
 }
