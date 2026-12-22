@@ -857,7 +857,7 @@ class LookupActivity : Activity() {
     }
 
     /**
-     * A plain tap on a character looks up the word starting there; long-press still selects text.
+     * A plain tap on a character looks up the word it's in ([lookUpTapped]); long-press still selects text.
      * A quick swipe sideways goes to the next word (to the left) or the one before ([stepWord]).
      */
     @SuppressLint("ClickableViewAccessibility")
@@ -870,7 +870,7 @@ class LookupActivity : Activity() {
                 }
                 val offset = textView.characterAt(e.x, e.y)
                 // Run after the TextView has handled the tap, which would clear our selection.
-                if (offset >= 0) textView.post { lookUpAt(offset) }
+                if (offset >= 0) textView.post { lookUpTapped(offset) }
                 return false
             }
         })
@@ -910,6 +910,7 @@ class LookupActivity : Activity() {
      */
     private fun lookUpAt(offset: Int, quiet: Boolean = false, selected: Pair<Int, Int>? = null) {
         if (!hasText) return
+        tapped = null
         // A slide's lookup it replaces won't be back
         slideLooking = false
         slideWanted = null
@@ -930,6 +931,17 @@ class LookupActivity : Activity() {
         // A word counts once per screen in the lookup history; one a web page wrote furigana over is read as it says
         lookup.lookUp(textView.text.toString(), offset, screen = captureGeneration, page = shownBlock?.pageMarkup() ?: PageMarkup(), until = selected?.second ?: textView.text.length, onResult = ::showLookup)
     }
+
+    /** The word the tapped character at [offset] is in, looked up; swiping, or the handles, choose a part of it */
+    private fun lookUpTapped(offset: Int) {
+        val tap = Any()
+        tapped = tap
+        if (offset < textView.length()) Selection.setSelection(textView.text as Spannable, offset, offset + 1)
+        lookup.wordStart(textView.text.toString(), offset) { start -> if (tapped === tap && !isDestroyed) lookUpAt(start) }
+    }
+
+    /** The last tap, while its word is being found; null once something else is looked up or shown */
+    private var tapped: Any? = null
 
     private val lookingUp = Runnable { if (hasText && resultsShown == null) showResultsText(getString(R.string.looking_up)) }
 
@@ -1043,7 +1055,7 @@ class LookupActivity : Activity() {
         when {
             range == null -> {}
             !lifted -> (picked ?: lookedUp)?.let { highlightOnScreen(it.first, it.second) } ?: run { overlay.highlight = null }
-            range.second - range.first == 1 && ended.word == null -> showBlock(ended.block, range.first)
+            range.second - range.first == 1 && ended.word == null -> showBlock(ended.block, range.first, tap = true)
             else -> {
                 showBlock(ended.block, null, lookupFollows = true)
                 textView.post { if (shownBlock === ended.block) lookUpAt(range.first, selected = range) }
@@ -2413,7 +2425,7 @@ class LookupActivity : Activity() {
         // Look the tapped word up right away when the app reported where its characters are.
         val offset = CharacterLocator.characterAt(block, x, y)
         Log.d(TAG, "Tapped character $offset in a box")
-        if (offset == null) showBlockText(block) else showBlock(block, offset)
+        if (offset == null) showBlockText(block) else showBlock(block, offset, tap = true)
     }
 
     /** [block]'s text in the sheet pulled up, to tap a word in: none is known from the screen, so there's nothing in short */
@@ -2425,8 +2437,8 @@ class LookupActivity : Activity() {
         showPreviewMessage(getString(R.string.preview_all))
     }
 
-    /** [block] in the panel, and the word at [offset] in its text looked up; the results shown stay until those are there ([lookupFollows]) */
-    private fun showBlock(block: TextBlock, offset: Int?, lookupFollows: Boolean = offset != null) {
+    /** [block] in the panel, and the word from [offset] in its text looked up, or with [tap] the one [offset] is in; the results shown stay until those are there ([lookupFollows]) */
+    private fun showBlock(block: TextBlock, offset: Int?, tap: Boolean = false, lookupFollows: Boolean = offset != null) {
         translateInBackground(first = block.text)
         overlay.selected = block
         setPanelText(block.text, isText = true, keepResults = lookupFollows)
@@ -2438,7 +2450,7 @@ class LookupActivity : Activity() {
             overlay.highlight = OverlayView.Highlight(block.lineRects(offset, offset + 1), block.isVertical())
         }
         // After the TextView has its text, which the selection needs.
-        if (offset != null) textView.post { lookUpAt(offset) }
+        if (offset != null) textView.post { if (tap) lookUpTapped(offset) else lookUpAt(offset) }
     }
 
     /** Whether [block] shows its translation over it (Translate, or held), now or once it's back */
@@ -2885,6 +2897,7 @@ class LookupActivity : Activity() {
         overlay.highlight = null
         overlay.handles = false
         textView.removeCallbacks(lookingUp)
+        tapped = null
         allShown = false
         sheetMax = false
         if (!keepResults) showResults(null)

@@ -125,6 +125,14 @@ class DictionaryLookup(
 
     fun parse(text: String, onResult: (List<List<Furigana.Segment>>) -> Unit) = session.parse(text, onResult)
 
+    /** Where the word at [at] in [text] starts, as the dictionaries split the text: a tap anywhere on a word is for all of it. [at] itself if it's in none. */
+    fun wordStart(text: String, at: Int, onResult: (Int) -> Unit) {
+        val around = FieldCursor.stretch(text, at)
+        // Without dictionaries nothing is split, and the lookup says so
+        if (at == around.first || around.isEmpty() || DictionaryDb.get(activity).enabledDictionaries().isEmpty()) return onResult(at)
+        parse(text.substring(around)) { segments -> onResult(around.first + FieldCursor.wordStart(ScreenWords.of(segments).words, at - around.first)) }
+    }
+
     fun lookUpWildcard(wildcard: Wildcard, onResult: (Lookup) -> Unit) = session.lookUpWildcard(wildcard, onResult)
 
     fun lookUpCompleting(text: String, offset: Int, onResult: (Lookup) -> Unit) = session.lookUpCompleting(text, offset, onResult)

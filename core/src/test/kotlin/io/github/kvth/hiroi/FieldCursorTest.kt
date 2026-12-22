@@ -21,6 +21,15 @@ class FieldCursorTest {
     }
 
     @Test
+    fun theStretchAroundIt() {
+        assertEquals(3..8, FieldCursor.stretch("昨日、寿司を食べた。", 6))
+        assertEquals(0..4, FieldCursor.stretch("ストレージ", 2))
+        assertEquals(0..1, FieldCursor.stretch("設定\n検索", 0))
+        assertEquals(IntRange.EMPTY, FieldCursor.stretch("昨日、寿司", 2))
+        assertEquals(IntRange.EMPTY, FieldCursor.stretch("寿司", 2))
+    }
+
+    @Test
     fun theWordItsIn() {
         // 昨日、寿司を食べた
         val words = listOf(0..1, 3..4, 5..5, 6..8)

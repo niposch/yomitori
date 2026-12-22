@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.9.1
+
+- **A tap picks the whole word**, wherever on it you tap: ト in ストレージ used to look up トレー. Swipe across characters, or drag the handles, for a part of it.
+
 ## 5.9.0
 
 - **All the text on the screen opens in a larger pane**, and ⤢ or another pull up makes it, or any word's results, fill the screen.

@@ -312,9 +312,14 @@ class SearchActivity : Activity() {
                 if (offset >= 0) {
                     hideKeyboard()
                     rememberNow = true
-                    steps.show(step(at = offset), lookup.scrollY)
-                    returnScroll = null
-                    lookUpAt(offset)
+                    // The word it's in, unless the text changed meanwhile
+                    val text = queryView.text.toString()
+                    lookup.wordStart(text, offset) { start ->
+                        if (isDestroyed || queryView.text.toString() != text) return@wordStart
+                        steps.show(step(at = start), lookup.scrollY)
+                        returnScroll = null
+                        lookUpAt(start)
+                    }
                 }
                 return true
             }
