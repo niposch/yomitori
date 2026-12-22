@@ -6,6 +6,7 @@ import io.github.kvth.hiroi.R
 import io.github.kvth.hiroi.dictionary.DictionaryDb
 import io.github.kvth.hiroi.dictionary.DictionarySettings
 import io.github.kvth.hiroi.dictionary.Translator
+import io.github.kvth.hiroi.dictionary.WordSplitter
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.japanese.Japanese
 import io.github.kvth.hiroi.japanese.KanjiParts
@@ -31,9 +32,7 @@ object FieldPreview {
         val term = (if (start < 0) null else translator.lookUp(text, start))?.terms?.firstOrNull() ?: return null
         val data = CardData(
             term, text, start, start + term.source.length, documentTitle = context.getString(R.string.app_name),
-            parse = { sentence ->
-                Furigana.forText(sentence) { t, i -> translator.lookUp(t, i, definitions = false)?.terms?.firstOrNull()?.let { Furigana.TermGroupLike(it.source, it.expression, it.reading) } }
-            },
+            parse = WordSplitter(translator)::split,
             frequencySort = settings.frequencySort(db),
             kanjiParts = KanjiParts.get(),
             kanjiStrokes = KanjiStrokes.get(),

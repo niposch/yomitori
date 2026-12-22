@@ -1095,7 +1095,7 @@ class OverlayView(
      * column), [knob] the round end a finger takes, hanging below the line (left of a column),
      * outward; [point] where in the text it is.
      */
-    private class Handle(val edge: RectF, val knob: PointF, val point: PointF)
+    private class Handle(val edge: RectF, val knob: PointF, val point: PointF, val radius: Float)
 
     private fun handle(start: Boolean): Handle? {
         val highlight = highlight?.takeIf { handles } ?: return null
@@ -1103,18 +1103,22 @@ class OverlayView(
         if (underTranslation(line)) return null
         val box = RectF(line).also { it.toView() }
         val stem = HANDLE_STEM * dp / 2
-        val r = HANDLE_KNOB * dp
+        // No bigger than the text, whose neighbours it would hide (a manga's columns)
+        val r = ((if (highlight.vertical) box.width() else box.height()) * HANDLE_OF_LINE).coerceIn(HANDLE_KNOB_LEAST * dp, HANDLE_KNOB * dp)
         val out = r * 0.7f * (if (start) -1 else 1)
         return if (highlight.vertical) {
             val y = if (start) box.top else box.bottom
-            Handle(RectF(box.left, y - stem, box.right, y + stem), PointF(box.left - r, y + out), PointF(box.centerX(), y - out / 4))
+            Handle(RectF(box.left, y - stem, box.right, y + stem), PointF(box.left - r * 0.7f, y + out), PointF(box.centerX(), y - out / 4), r)
         } else {
             val x = if (start) box.left else box.right
-            Handle(RectF(x - stem, box.top, x + stem, box.bottom), PointF(x + out, box.bottom + r), PointF(x - out / 4, box.centerY()))
+            Handle(RectF(x - stem, box.top, x + stem, box.bottom), PointF(x + out, box.bottom + r), PointF(x - out / 4, box.centerY()), r)
         }
     }
 
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HANDLE }
+
+    /** The text under a knob shows through */
+    private val knobPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HANDLE and 0xFFFFFF or (0xB0 shl 24) }
 
     private fun drawHandle(canvas: Canvas, handle: Handle) {
         canvas.drawRect(handle.edge, handlePaint)
@@ -1122,18 +1126,27 @@ class OverlayView(
         val edge = handle.edge
         if (edge.width() < edge.height()) canvas.drawRect(edge.left, edge.bottom - 1, edge.right, handle.knob.y, handlePaint)
         else canvas.drawRect(handle.knob.x, edge.top, edge.left + 1, edge.bottom, handlePaint)
-        canvas.drawCircle(handle.knob.x, handle.knob.y, HANDLE_KNOB * dp, handlePaint)
+        canvas.drawCircle(handle.knob.x, handle.knob.y, handle.radius, knobPaint)
     }
 
-    /** The handle a finger at ([x], [y]) in the view takes: whether the start's; null if it's on neither */
+    /**
+     * The handle a finger at ([x], [y]) in the view takes: whether the start's; null if it's on
+     * neither. Beside the knob a character is for a tap or a swipe of its own (a manga's next column).
+     */
     private fun handleAt(x: Float, y: Float): Boolean? = listOf(true, false)
-        .mapNotNull { start -> handle(start)?.let { start to hypot(it.knob.x - x, it.knob.y - y) } }
+        .mapNotNull { start -> handle(start)?.let { start to hypot(it.knob.x - x, it.knob.y - y) - it.radius } }
         .filter { it.second <= HANDLE_HIT * dp }
-        .minByOrNull { it.second }?.first
+        .minByOrNull { it.second }
+        ?.takeIf { it.second <= 0 || !onCharacter(x, y) }?.first
+
+    private fun onCharacter(x: Float, y: Float) = blocks.any { block ->
+        block.captured().any { part -> part.characters.orEmpty().any { it != null && RectF(it).apply { toView() }.contains(x, y) } }
+    }
 
     /** The handle being dragged (whether the start's), and how far its point is from the finger */
     private var draggedHandle: Boolean? = null
     private val handleOffset = PointF()
+    private var handleMoved = false
     private val magnifier by lazy { android.widget.Magnifier.Builder(this).build() }
 
     private val dragSlop = ViewConfiguration.get(context).scaledTouchSlop * 2
@@ -1328,17 +1341,29 @@ class OverlayView(
             val point = handle(start)!!.point
             draggedHandle = start
             handleOffset.set(point.x - event.x, point.y - event.y)
+            downView.set(event.x, event.y)
+            handleMoved = false
             return true
         }
         val start = draggedHandle ?: return false
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
+                if (!handleMoved && hypot(event.x - downView.x, event.y - downView.y) < dragSlop / 2) return true
+                handleMoved = true
                 val x = event.x + handleOffset.x
                 val y = event.y + handleOffset.y
                 magnifier.show(x, y)
                 onHandle(start, ((x - zoomX) / zoomScale).toInt() + screenOffset[0], ((y - shownY) / zoomScale).toInt() + screenOffset[1])
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endHandle()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                endHandle()
+                // Not dragged: a tap on the text beside it
+                if (!handleMoved && event.actionMasked == MotionEvent.ACTION_UP) {
+                    val x = ((event.x - zoomX) / zoomScale).toInt() + screenOffset[0]
+                    val y = ((event.y - shownY) / zoomScale).toInt() + screenOffset[1]
+                    blockAt(x, y)?.let { onBlockTap(it, x, y) }
+                }
+            }
         }
         return true
     }
@@ -1549,10 +1574,12 @@ class OverlayView(
         const val MAX_ZOOM = 5f
         const val MIN_ZOOM = 1.1f
 
-        /** A [handles] handle: its round knob's radius, its line's thickness, how near (dp) a finger takes it, and its colour, the highlight's */
+        /** A [handles] handle: its round knob's radius (at most, at least, and of the line's height), its line's thickness, how near its knob (dp) a finger takes it, and its colour, the highlight's */
         const val HANDLE_KNOB = 9f
+        const val HANDLE_KNOB_LEAST = 4.5f
+        const val HANDLE_OF_LINE = 0.4f
         const val HANDLE_STEM = 2.5f
-        const val HANDLE_HIT = 28f
+        const val HANDLE_HIT = 10f
         const val HANDLE = 0xFFFF8F00.toInt()
 
         /** How far a double tap zooms the frozen screen in */

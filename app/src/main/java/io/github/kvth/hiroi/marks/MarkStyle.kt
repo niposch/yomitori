@@ -1,11 +1,16 @@
 package io.github.kvth.hiroi.marks
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.RectF
+import android.text.Selection
+import android.text.Spannable
 import android.text.TextPaint
+import android.view.MotionEvent
 import android.widget.TextView
 import kotlin.math.ceil
 
@@ -45,6 +50,70 @@ class MarkedTextView(context: Context) : TextView(context) {
             field = value
             invalidate()
         }
+
+    /** Told what's selected, whenever that changes: also as the finger that selects it still moves */
+    var onSelection: ((start: Int, end: Int) -> Unit)? = null
+
+    override fun onSelectionChanged(selStart: Int, selEnd: Int) {
+        super.onSelectionChanged(selStart, selEnd)
+        onSelection?.invoke(selStart, selEnd)
+    }
+
+    /** The word a character is in, for holding on it to select; null for Android's own idea of words, which the text isn't split by */
+    var wordAt: ((Int) -> IntRange?)? = null
+
+    /** What a finger held on the text selected, while it's down: the character it was held on, and then the selection */
+    private var heldAt = -1
+    private var held: IntRange? = null
+    private var dragged = false
+    private val down = PointF()
+
+    override fun performLongClick(): Boolean {
+        val handled = super.performLongClick()
+        if (handled && isTextSelectable) {
+            heldAt = characterAt(down.x, down.y)
+            if (heldAt >= 0) select(wordAt?.invoke(heldAt) ?: (heldAt..heldAt))
+        }
+        return handled
+    }
+
+    private fun select(range: IntRange) {
+        if (range.last >= text.length) return
+        held = range
+        (text as? Spannable)?.let { Selection.setSelection(it, range.first, range.last + 1) }
+    }
+
+    /** Held and then dragged, exactly the characters from there to the finger are selected; Android would take whole words, by its own idea of them */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            down.set(event.x, event.y)
+            held = null
+            dragged = false
+        }
+        val range = held ?: return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val at = characterAt(event.x, event.y)
+                if (at >= 0 && (dragged || at != heldAt)) {
+                    dragged = true
+                    select(minOf(at, heldAt)..maxOf(at, heldAt))
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                // Lifted where it was held, for Android: it would select its words up to here. Then its handles and menu show, for our selection.
+                val there = MotionEvent.obtain(event).apply { setLocation(down.x, down.y) }
+                super.onTouchEvent(there)
+                there.recycle()
+                select(range)
+            }
+            else -> super.onTouchEvent(event)
+        }
+        held = null
+        return true
+    }
 
     var markStyle = MarkStyle()
 

@@ -33,8 +33,8 @@ class FieldCursorTest {
     fun theWordItsIn() {
         // 昨日、寿司を食べた
         val words = listOf(0..1, 3..4, 5..5, 6..8)
-        assertEquals(6, FieldCursor.wordStart(words, 8))
-        assertEquals(0, FieldCursor.wordStart(words, 1))
-        assertEquals(2, FieldCursor.wordStart(words, 2))
+        assertEquals(6..8, FieldCursor.word(words, 8))
+        assertEquals(0..1, FieldCursor.word(words, 1))
+        assertNull(FieldCursor.word(words, 2))
     }
 }

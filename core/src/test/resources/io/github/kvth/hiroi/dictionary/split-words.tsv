@@ -1,0 +1,1913 @@
+# From Jitendex (https://jitendex.org, CC BY-SA 4.0, from JMdict) and JMnedict (EDRDG, CC BY-SA 4.0), by SplitFixture; frequencies counted in the Tanaka Corpus (EDRDG, sentences from Tatoeba, CC BY 2.0 FR) by scripts/split-fixture-frequencies.py; under CC BY-SA 4.0
+あ	あ		97	0	[{"value":3486,"displayValue":"3486㋕"}]
+あの	あの		0	1	[{"value":70,"displayValue":"70㋕"}]
+あの	あの		200	0	[{"value":70,"displayValue":"70㋕"}]
+あの人	あのひと		200	0	[{"value":953,"displayValue":"953"}]
+あり	あり		-104	0	[{"value":1289,"displayValue":"1289㋕"}]
+あり	あり		0	1	[{"value":1289,"displayValue":"1289㋕"}]
+い	い		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+い	い		0	1	[{"value":15565,"displayValue":"15565㋕"}]
+いい	いい		200	0	[{"value":61,"displayValue":"61㋕"}]
+いいか	いいか		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+いいよ	いいよ		0	0	
+いく	いく		0	1	[{"value":492,"displayValue":"492㋕"}]
+いだ	いだ		-6	0	
+いつ	いつ		0	1	[{"value":240,"displayValue":"240㋕"}]
+いつ	いつ		200	0	[{"value":240,"displayValue":"240㋕"}]
+いつか	いつか		0	1	[{"value":1253,"displayValue":"1253㋕"}]
+いつも	いつも		0	1	[{"value":92,"displayValue":"92㋕"}]
+いで	いで		-1	0	
+いで	いで		0	0	
+いと	いと		0	0	
+いと	いと		0	1	
+いの	いの		0	1	
+いや	いや		0	0	[{"value":1082,"displayValue":"1082㋕"}]
+いや	いや		200	0	[{"value":1082,"displayValue":"1082㋕"}]
+いよ	いよ		0	1	
+いる	いる	v1	200	0	[{"value":31,"displayValue":"31㋕"}]
+う	う		-1	0	
+う	う		0	0	
+え	え		200	0	[{"value":5411,"displayValue":"5411㋕"}]
+えば	えば		0	1	
+お	お		0	0	[{"value":80,"displayValue":"80㋕"}]
+お前	おまい		98	0	[{"value":859,"displayValue":"859"}] [{"value":1630,"displayValue":"1630㋕"}]
+お前	おまえ		200	0	[{"value":859,"displayValue":"859"}] [{"value":1630,"displayValue":"1630㋕"}]
+お腹	おなか		200	0	[{"value":3687,"displayValue":"3687"}] [{"value":6400,"displayValue":"6400㋕"}]
+お腹すく	お腹すく	v5	-103	0	
+か	か		200	0	[{"value":14,"displayValue":"14㋕"}]
+かっ	かっ		0	0	
+かつ	かつ		0	1	[{"value":4937,"displayValue":"4937㋕"}]
+かつ	かつ		99	0	[{"value":4937,"displayValue":"4937㋕"}]
+かつて	かつて		200	0	[{"value":1187,"displayValue":"1187㋕"}]
+かな	かな		0	1	[{"value":883,"displayValue":"883㋕"}]
+かな	かな		200	0	[{"value":883,"displayValue":"883㋕"}]
+から	から		200	0	[{"value":20,"displayValue":"20㋕"}]
+かわい	かわい		0	1	
+が	が		0	0	[{"value":5,"displayValue":"5㋕"}]
+が	が		200	0	[{"value":5,"displayValue":"5㋕"}]
+があ	があ		-102	0	
+き	き		0	0	
+け	け		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+けど	けど		200	0	[{"value":187,"displayValue":"187㋕"}]
+こ	こ		0	0	[{"value":8739,"displayValue":"8739㋕"}]
+ここ	ここ		0	1	[{"value":68,"displayValue":"68㋕"}]
+ここ	ここ		200	0	[{"value":68,"displayValue":"68㋕"}]
+こと	こと		0	0	[{"value":15,"displayValue":"15㋕"}]
+こと	こと		0	1	[{"value":15,"displayValue":"15㋕"}]
+ころ	ころ		0	0	[{"value":1103,"displayValue":"1103㋕"}]
+こん	こん		0	0	
+こん	こん		97	0	
+こんな	こんな		200	0	[{"value":480,"displayValue":"480㋕"}]
+ごん	ごん		0	0	
+さ	さ		200	0	[{"value":160,"displayValue":"160㋕"}]
+さい	さい		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+さい	さい		0	1	[{"value":15565,"displayValue":"15565㋕"}]
+し	し		0	0	[{"value":937,"displayValue":"937㋕"}]
+し	し		200	0	[{"value":937,"displayValue":"937㋕"}]
+して	して		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+しな	しな		0	0	
+しな	しな		0	1	
+じ	じ		0	0	
+じゃ	じゃ		0	0	[{"value":1996,"displayValue":"1996㋕"}]
+じゃ	じゃ		199	0	[{"value":1996,"displayValue":"1996㋕"}]
+じゃない	じゃない	adj-i	200	0	[{"value":2594,"displayValue":"2594㋕"}]
+じゃん	じゃん		-2	0	[{"value":6006,"displayValue":"6006㋕"}]
+じゃん	じゃん		0	0	[{"value":6006,"displayValue":"6006㋕"}]
+す	す		-1	0	
+すい	すい		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+すい	すい		0	1	[{"value":15565,"displayValue":"15565㋕"}]
+すか	すか		0	0	
+する	する	vs	200	0	[{"value":7,"displayValue":"7㋕"}]
+せ	せ		0	0	
+せい	せい		200	0	[{"value":1608,"displayValue":"1608㋕"}]
+そ	そ		-1	0	[{"value":12682,"displayValue":"12682㋕"}]
+その	その		0	1	[{"value":12,"displayValue":"12㋕"}]
+その	その		200	0	[{"value":12,"displayValue":"12㋕"}]
+それ	それ		0	0	[{"value":33,"displayValue":"33㋕"}]
+それ	それ		200	0	[{"value":33,"displayValue":"33㋕"}]
+それじゃ	それじゃ		200	0	[{"value":6400,"displayValue":"6400㋕"}]
+それは	それは		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+そん	そん		98	0	
+そんな	そんな		200	0	[{"value":147,"displayValue":"147㋕"}]
+ぞ	ぞ		200	0	[{"value":558,"displayValue":"558㋕"}]
+た	た		-1	0	
+た	た		0	0	
+たい	たい	adj-i	200	0	[{"value":57,"displayValue":"57㋕"}]
+たか	たか		0	1	
+たから	たから		0	1	
+たく	たく		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+ただ	ただ		200	0	[{"value":572,"displayValue":"572㋕"}]
+たでる	たでる	v1	0	0	
+ため	ため		0	0	[{"value":43,"displayValue":"43㋕"}]
+ため	ため		0	1	[{"value":43,"displayValue":"43㋕"}]
+たん	たん		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+だ	だ		-1	0	[{"value":9,"displayValue":"9㋕"}]
+だ	だ		200	0	[{"value":9,"displayValue":"9㋕"}]
+だい	だい		200	0	[{"value":1787,"displayValue":"1787㋕"}]
+だけど	だけど		200	0	[{"value":3807,"displayValue":"3807㋕"}]
+だった	だった		200	0	[{"value":3076,"displayValue":"3076㋕"}]
+だって	だって		200	0	[{"value":2056,"displayValue":"2056㋕"}]
+だる	だる	v5	-1	0	
+だろ	だろ		199	0	[{"value":21448,"displayValue":"21448㋕"}]
+ちゃ	ちゃ		-1	0	
+ちゃう	ちゃう		0	1	[{"value":12682,"displayValue":"12682㋕"}]
+ちゃう	ちゃう		200	0	[{"value":12682,"displayValue":"12682㋕"}]
+ちゃう	ちゃう	v5	200	0	[{"value":12682,"displayValue":"12682㋕"}]
+ちょ	ちょ		-1	0	
+ちょ	ちょ		0	0	
+ちょっ	ちょっ		-1	0	
+ちょっと	ちょっと		200	0	[{"value":312,"displayValue":"312㋕"}]
+ちょと	ちょと		97	0	
+ちよ	ちよ		0	1	
+ったい	ったい	adj-i	-101	0	
+ったく	ったく		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+っち	っち		0	0	
+って	って		200	0	[{"value":192,"displayValue":"192㋕"}]
+ってよ	ってよ		-2	0	
+つ	つ		-104	0	
+つ	つ		0	0	
+つか	つか		-3	0	[{"value":15565,"displayValue":"15565㋕"}]
+つた	つた		0	1	[{"value":15565,"displayValue":"15565㋕"}]
+つと	つと		0	0	
+て	て		0	0	[{"value":6006,"displayValue":"6006㋕"}]
+て	て		199	0	[{"value":6006,"displayValue":"6006㋕"}]
+てく	てく	v5	0	0	
+てって	てって		0	0	
+てつ	てつ		0	1	
+ても	ても		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+ても良い	てもいい		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+てよ	てよ		0	0	
+てる	てる		0	1	[{"value":10921,"displayValue":"10921㋕"}]
+てる	てる	v1	200	0	[{"value":10921,"displayValue":"10921㋕"}]
+てるの	てるの		0	1	
+てん	てん		0	1	
+で	で		-1	0	[{"value":10,"displayValue":"10㋕"}]
+で	で		0	0	[{"value":10,"displayValue":"10㋕"}]
+で	で		200	0	[{"value":10,"displayValue":"10㋕"}]
+でしょ	でしょ		199	0	[{"value":15565,"displayValue":"15565㋕"}]
+です	です		200	0	[{"value":16,"displayValue":"16㋕"}]
+ですか	ですか		200	0	[{"value":39,"displayValue":"39㋕"}]
+では	では		200	0	[{"value":1882,"displayValue":"1882㋕"}]
+でも	でも		200	0	[{"value":146,"displayValue":"146㋕"}]
+でる	でる	v1	199	0	[{"value":6006,"displayValue":"6006㋕"}]
+と	と		0	0	[{"value":11,"displayValue":"11㋕"}]
+と	と		200	0	[{"value":11,"displayValue":"11㋕"}]
+とこ	とこ		0	1	[{"value":10921,"displayValue":"10921㋕"}]
+と言われる	といわれる	v1	0	0	[{"value":1449,"displayValue":"1449"}] [{"value":3076,"displayValue":"3076㋕"}]
+ど	ど		0	0	
+どっち	どっち		198	0	[{"value":12682,"displayValue":"12682㋕"}]
+どら	どら		-1	0	
+どら	どら		0	0	
+な	な		-108	0	[{"value":87,"displayValue":"87㋕"}]
+な	な		200	0	[{"value":87,"displayValue":"87㋕"}]
+ない	ない		0	1	[{"value":48,"displayValue":"48㋕"}]
+ない	ない		200	0	[{"value":48,"displayValue":"48㋕"}]
+ない	ない	adj-i	0	0	[{"value":48,"displayValue":"48㋕"}]
+ないで	ないで		0	0	
+ないと	ないと		0	0	[{"value":3580,"displayValue":"3580㋕"}]
+なう	なう	v5	0	0	[{"value":21448,"displayValue":"21448㋕"}]
+なか	なか		0	1	[{"value":2860,"displayValue":"2860㋕"}]
+なすの	なすの		0	1	
+なんだ	なんだ		199	0	[{"value":2752,"displayValue":"2752㋕"}]
+なんて	なんて		200	0	[{"value":178,"displayValue":"178㋕"}]
+なんで	なんで		-1	0	[{"value":2694,"displayValue":"2694㋕"}]
+に	に		200	0	[{"value":4,"displayValue":"4㋕"}]
+の	の		200	0	[{"value":3,"displayValue":"3㋕"}]
+は	は		-2	0	[{"value":1,"displayValue":"1㋕"}]
+は	は		200	0	[{"value":1,"displayValue":"1㋕"}]
+はな	はな		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+はなす	はなす		0	1	[{"value":12682,"displayValue":"12682㋕"}]
+ば	ば		200	0	[{"value":6400,"displayValue":"6400㋕"}]
+ばい	ばい		0	0	
+びる	びる	v1	0	0	
+べ	べ		0	0	[{"value":10921,"displayValue":"10921㋕"}]
+べた	べた		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+ま	ま		97	0	
+まう	まう	v5	0	0	
+ます	ます		0	0	[{"value":10921,"displayValue":"10921㋕"}]
+ます	ます		0	1	[{"value":10921,"displayValue":"10921㋕"}]
+また	また		200	0	[{"value":231,"displayValue":"231㋕"}]
+まつ	まつ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+む	む		-101	0	
+む	む		0	0	
+め	め		-1	0	[{"value":7971,"displayValue":"7971㋕"}]
+も	も		200	0	[{"value":19,"displayValue":"19㋕"}]
+もい	もい		0	1	
+もう	もう		200	0	[{"value":85,"displayValue":"85㋕"}]
+もの	もの		200	0	[{"value":36,"displayValue":"36㋕"}]
+や	や		200	0	[{"value":195,"displayValue":"195㋕"}]
+やり	やり		-2	0	[{"value":925,"displayValue":"925㋕"}]
+やり方	やりかた		200	0	[{"value":1494,"displayValue":"1494"}]
+やる	やる	v5	200	0	[{"value":508,"displayValue":"508㋕"}]
+やる気	やるき		200	0	[{"value":15565,"displayValue":"15565"}]
+やん	やん		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+よ	よ		200	0	[{"value":22,"displayValue":"22㋕"}]
+よう	よう		-1	0	[{"value":171,"displayValue":"171㋕"}]
+よう	よう		0	0	[{"value":171,"displayValue":"171㋕"}]
+よう	よう		0	1	[{"value":171,"displayValue":"171㋕"}]
+よつ	よつ		0	1	
+ら	ら		-1	0	[{"value":2812,"displayValue":"2812㋕"}]
+らな	らな		0	1	
+り	り		-1	0	
+りま	りま		0	1	
+る	る		0	0	
+れる	れる	v1	0	0	
+ろ	ろ		-2	0	
+ろ	ろ		0	0	
+わ	わ		0	1	[{"value":389,"displayValue":"389㋕"}]
+わ	わ		200	0	[{"value":389,"displayValue":"389㋕"}]
+わい	わい		0	0	[{"value":12682,"displayValue":"12682㋕"}]
+わか	わか		0	1	
+を	を		200	0	[{"value":2,"displayValue":"2㋕"}]
+ん	ん		-1	0	[{"value":176,"displayValue":"176㋕"}]
+ん	ん		-2	0	[{"value":176,"displayValue":"176㋕"}]
+ん	ん		0	0	[{"value":176,"displayValue":"176㋕"}]
+んだ	んだ		0	0	[{"value":10921,"displayValue":"10921㋕"}]
+んだ	んだ		199	0	[{"value":10921,"displayValue":"10921㋕"}]
+んで	んで		0	0	
+んで	んで		99	0	
+んな	んな		0	0	
+アリ	アリ		0	1	[{"value":6006,"displayValue":"6006㋕"}]
+アリ	アリ		99	0	[{"value":6006,"displayValue":"6006㋕"}]
+アリマ	アリマ		0	1	
+イイ	イイ		0	0	
+イカ	イカ		0	1	[{"value":12682,"displayValue":"12682㋕"}]
+イカ	イカ		200	0	[{"value":12682,"displayValue":"12682㋕"}]
+イク	イク		0	1	
+イク	イク	v5	-104	0	
+イジ	イジ		0	1	
+イタ	イタ		0	1	
+イダ	イダ		0	1	
+イツ	イツ		0	1	
+イツカ	イツカ		0	1	
+イデ	イデ		0	1	
+イデス	イデス		0	1	
+イト	イト		0	1	
+イナ	イナ		0	1	
+イノ	イノ		0	1	
+イヤ	イヤ		-1	0	[{"value":12682,"displayValue":"12682㋕"}]
+イヤ	イヤ		0	0	[{"value":12682,"displayValue":"12682㋕"}]
+イヤ	イヤ		196	0	[{"value":12682,"displayValue":"12682㋕"}]
+イヨ	イヨ		0	1	
+イン	イン		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+イン	イン		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+イン	イン		200	0	[{"value":21448,"displayValue":"21448㋕"}]
+ウ	ウ		-1	0	
+ウ	ウ		0	0	
+ウル	ウル		0	1	
+ウルサイ	ウルサイ	adj-i	-103	0	
+エバ	エバ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+エバ	エバ		99	0	[{"value":21448,"displayValue":"21448㋕"}]
+カ	カ		-3	0	
+カ	カ		99	0	
+カタ	カタ		-1	1	
+カタ	カタ		0	1	
+カツ	カツ		-1	1	
+カツ	カツ		0	1	
+カツ	カツ		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+カナ	カナ		-1	1	
+カナ	カナ		0	1	
+カマ	カマ		0	1	
+カラ	カラ		0	1	
+カラ	カラ		98	0	
+ガ	ガ		-1	0	
+ガ	ガ		-2	0	
+ガイ	ガイ		-1	1	
+ガイ	ガイ		0	1	
+ガイ	ガイ		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+キジ	キジ		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+キジ	キジ		0	1	[{"value":15565,"displayValue":"15565㋕"}]
+クシ	クシ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+クシ	クシ		99	0	[{"value":21448,"displayValue":"21448㋕"}]
+ケ	ケ		-102	0	
+ケ	ケ		-104	0	
+コ	コ		98	0	
+ココ	ココ		0	1	
+コト	コト		0	1	
+コロ	コロ		0	1	
+コン	コン		0	1	
+サイ	サイ		-1	0	[{"value":15565,"displayValue":"15565㋕"}]
+サイ	サイ		-1	1	[{"value":15565,"displayValue":"15565㋕"}]
+サイ	サイ		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+サイ	サイ		0	1	[{"value":15565,"displayValue":"15565㋕"}]
+シ	シ		0	0	
+シテ	シテ		-101	0	
+シナ	シナ		-1	0	
+シナ	シナ		0	1	
+シナイト	シナイト		0	1	
+シヨ	シヨ		0	1	
+ジ	ジ		-1	0	
+ジャン	ジャン		-3	0	[{"value":21448,"displayValue":"21448㋕"}]
+ジャン	ジャン		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+スイ	スイ		-1	0	
+スイ	スイ		0	1	
+スカ	スカ		0	0	
+セイ	セイ		0	0	
+セイ	セイ		0	1	
+ソ	ソ		0	0	
+ソノ	ソノ		0	1	
+ソン	ソン		0	1	
+タカ	タカ		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+タカ	タカ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+タカ	タカ		99	0	[{"value":21448,"displayValue":"21448㋕"}]
+タカラ	タカラ		0	1	
+タク	タク		0	0	
+タク	タク		0	1	
+タクナ	タクナ		0	1	
+タダ	タダ		195	0	[{"value":15565,"displayValue":"15565㋕"}]
+タデ	タデ		-1	0	
+タメ	タメ		-1	0	[{"value":21448,"displayValue":"21448㋕"}]
+タメ	タメ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+タン	タン		0	0	
+タン	タン		0	1	
+タン	タン		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+タンダ	タンダ		0	1	
+ダイ	ダイ		0	1	
+ダケ	ダケ		0	1	
+ダツ	ダツ		-1	0	
+ダテ	ダテ		99	0	
+チ	チ		0	1	
+チャウ	チャウ		0	1	
+チョ	チョ		0	1	
+チョット	チョット		94	0	
+チヨ	チヨ		0	1	
+ツカ	ツカ		0	1	
+ツタ	ツタ		-1	0	[{"value":21448,"displayValue":"21448㋕"}]
+ツテ	ツテ		-2	0	
+ツノ	ツノ		99	0	
+ツモ	ツモ		0	1	
+テ	テ		0	1	
+テイ	テイ		0	1	
+テツ	テツ		0	1	
+テテ	テテ		0	1	
+テル	テル		0	0	
+テル	テル		0	1	
+テルジャン	テルジャン		0	1	
+テン	テン		-2	0	
+テン	テン		0	1	
+テン	テン		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+デ	デ		0	1	
+デイ	デイ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+デイ	デイ		199	0	[{"value":21448,"displayValue":"21448㋕"}]
+デイル	デイル		0	1	
+デコ	デコ		-1	1	
+デコ	デコ		0	0	
+デコ	デコ		0	1	
+デシ	デシ		0	1	
+デシ	デシ		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+デス	デス		0	0	
+デス	デス		0	1	
+デモ	デモ		200	0	[{"value":4070,"displayValue":"4070㋕"}]
+ト	ト		0	0	
+トコ	トコ		0	1	
+トコロ	トコロ		-2	0	
+ド	ド		-1	0	
+ド	ド		0	0	
+ドラ	ドラ		-4	0	[{"value":21448,"displayValue":"21448㋕"}]
+ドラ	ドラ		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+ドラ	ドラ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+ドラゴ	ドラゴ		0	1	
+ドラゴン	ドラゴン		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+ドラゴン	ドラゴン		200	0	[{"value":21448,"displayValue":"21448㋕"}]
+ナイ	ナイ		0	1	
+ナイト	ナイト		0	0	[{"value":12682,"displayValue":"12682㋕"}]
+ナイト	ナイト		0	1	[{"value":12682,"displayValue":"12682㋕"}]
+ナイト	ナイト		200	0	[{"value":12682,"displayValue":"12682㋕"}]
+ナカ	ナカ		0	0	
+ナカ	ナカ		0	1	
+ナコ	ナコ		0	1	
+ナス	ナス		0	1	
+ナス	ナス		96	0	
+ナン	ナン		0	0	
+ナン	ナン		0	1	
+ナンダ	ナンダ		0	1	
+ニ	ニ		0	0	
+ニ	ニ		0	1	
+ニイ	ニイ		0	1	
+ノヤ	ノヤ		0	1	
+ハ	ハ		0	0	
+ハ	ハ		0	1	
+ハナ	ハナ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+ハヤ	ハヤ		0	1	
+バイ	バイ		0	0	
+バイ	バイ		0	1	
+バイイ	バイイ		0	1	
+バイイン	バイイン		0	0	
+ベ	ベ		0	1	
+ベタ	ベタ		-1	0	
+ベタ	ベタ		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+マ	マ		0	0	
+マ	マ		0	1	
+マス	マス		-1	0	[{"value":12682,"displayValue":"12682㋕"}]
+マス	マス		0	0	[{"value":12682,"displayValue":"12682㋕"}]
+マス	マス		0	1	[{"value":12682,"displayValue":"12682㋕"}]
+マス	マス		200	0	[{"value":12682,"displayValue":"12682㋕"}]
+マス	マス		96	0	[{"value":12682,"displayValue":"12682㋕"}]
+マッタ	マッタ		0	1	
+マツ	マツ		0	1	
+マツ	マツ		99	0	
+メロ	メロ		0	0	
+メロ	メロ		0	1	
+モイ	モイ		0	0	
+モイ	モイ		0	1	
+モウ	モウ		0	1	
+モノ	モノ		0	1	
+モノ	モノ		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+モノ	モノ		98	0	
+ヤツ	ヤツ		0	1	[{"value":21448,"displayValue":"21448㋕"}]
+ヤツ	ヤツ		99	0	[{"value":21448,"displayValue":"21448㋕"}]
+ヤメ	ヤメ		0	1	
+ヤン	ヤン		0	1	
+ヨ	ヨ		0	0	
+ヨウ	ヨウ		0	1	
+ラ	ラ		0	0	
+ラ	ラ		0	1	
+ラナ	ラナ		0	1	
+ラナイ	ラナイ		0	0	
+リマ	リマ		-1	1	
+リマ	リマ		0	1	
+リマ	リマ		200	0	[{"value":36909,"displayValue":"36909㋕"}]
+レ	レ		0	0	
+レ	レ		0	1	
+レジ	レジ		0	1	[{"value":5712,"displayValue":"5712㋕"}]
+レジ	レジ		200	0	[{"value":5712,"displayValue":"5712㋕"}]
+ロ	ロ		-2	0	
+ロ	ロ		0	0	
+ロ	ロ		0	1	
+ロッテ	ロッテ		0	1	
+ロニ	ロニ		0	1	
+ワイ	ワイ		-101	0	
+ワイ	ワイ		0	1	
+ワカ	ワカ		0	1	
+ン	ン		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+一	いち		200	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	いっち		0	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	いつ		0	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	ひ		99	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	ひい		98	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	ひと		200	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	ひとつ		-102	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	イー		0	0	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一	一		0	1	[{"value":1996,"displayValue":"1996"}] [{"value":7386,"displayValue":"7386㋕"}]
+一寸	ちょっと		-101	0	[{"value":21448,"displayValue":"21448"}] [{"value":312,"displayValue":"312㋕"}]
+一寸	ちょと		-104	0	[{"value":21448,"displayValue":"21448"}] [{"value":312,"displayValue":"312㋕"}]
+一手	いって		200	0	[{"value":36909,"displayValue":"36909"}]
+一緒	いっしょ		200	0	[{"value":2230,"displayValue":"2230"}] [{"value":1090,"displayValue":"1090㋕"}]
+一緒	一緒		0	1	[{"value":2230,"displayValue":"2230"}] [{"value":1090,"displayValue":"1090㋕"}]
+丁	てい		0	0	[{"value":15565,"displayValue":"15565"}]
+丈	だけ		200	0	[{"value":10921,"displayValue":"10921"}] [{"value":147,"displayValue":"147㋕"}]
+下	か		0	0	[{"value":648,"displayValue":"648"}] [{"value":5712,"displayValue":"5712㋕"}]
+下	した		200	0	[{"value":648,"displayValue":"648"}] [{"value":5712,"displayValue":"5712㋕"}]
+与	むた		0	0	
+且	かつ		99	0	
+且つ	かつ		200	0	[{"value":4937,"displayValue":"4937㋕"}]
+世	せい		0	0	[{"value":3076,"displayValue":"3076"}]
+世	よ		200	0	[{"value":3076,"displayValue":"3076"}]
+个	か		-102	0	
+中	なか		200	0	[{"value":59,"displayValue":"59"}] [{"value":2412,"displayValue":"2412㋕"}]
+串	くし		0	0	[{"value":21448,"displayValue":"21448"}]
+丹	たん		0	0	
+丹	に		0	0	
+主	す		0	0	[{"value":2130,"displayValue":"2130"}] [{"value":12682,"displayValue":"12682㋕"}]
+乗す	のす	v5	0	0	
+乗せる	のせる	v1	200	0	[{"value":1653,"displayValue":"1653"}] [{"value":5165,"displayValue":"5165㋕"}]
+九	く		197	0	[{"value":7971,"displayValue":"7971"}] [{"value":21448,"displayValue":"21448㋕"}]
+九	ここ		88	0	[{"value":7971,"displayValue":"7971"}] [{"value":21448,"displayValue":"21448㋕"}]
+乳	ち		99	0	[{"value":5712,"displayValue":"5712"}]
+亀茲	きじ		0	1	
+予	よ		0	0	
+事	こと		200	0	[{"value":79,"displayValue":"79"}] [{"value":16,"displayValue":"16㋕"}]
+事	じ		0	0	[{"value":79,"displayValue":"79"}] [{"value":16,"displayValue":"16㋕"}]
+二	に		200	0	[{"value":734,"displayValue":"734"}] [{"value":21448,"displayValue":"21448㋕"}]
+二位	にい		0	0	[{"value":10921,"displayValue":"10921"}]
+二尉	にい		0	0	
+云う	いう	v5	-101	0	
+五	い		94	0	[{"value":1253,"displayValue":"1253"}]
+五	いつ		97	0	[{"value":1253,"displayValue":"1253"}]
+五	ご		200	0	[{"value":1253,"displayValue":"1253"}]
+五	ウー		0	0	[{"value":1253,"displayValue":"1253"}]
+五	五		0	1	[{"value":1253,"displayValue":"1253"}]
+五〇	い		-108	0	
+五つ	いつつ		200	0	[{"value":3486,"displayValue":"3486"}]
+五つ	五つ		0	1	[{"value":3486,"displayValue":"3486"}]
+五十	い		-107	0	[{"value":10921,"displayValue":"10921"}]
+五十日	いか		0	0	
+五日	いつか		199	0	[{"value":2230,"displayValue":"2230"}]
+五月蝿い	うるさい	adj-i	99	0	[{"value":21448,"displayValue":"21448"}] [{"value":1882,"displayValue":"1882㋕"}]
+五月蠅い	うるさい	adj-i	-102	0	[{"value":21448,"displayValue":"21448㋕"}]
+井	い		0	0	[{"value":21448,"displayValue":"21448"}]
+井	せい		0	0	[{"value":21448,"displayValue":"21448"}]
+亜	あ		0	0	
+亡い	ない	adj-i	0	0	
+交う	かう	v5	0	0	
+亥	い		200	0	[{"value":36909,"displayValue":"36909"}]
+亦	また		-102	0	
+京	きょう		200	0	[{"value":36909,"displayValue":"36909"}]
+京	けい		99	0	
+京	みやこ		99	0	
+京	京		0	1	
+京都	きょうと		0	1	[{"value":697,"displayValue":"697"}]
+京都	きょうと		200	0	[{"value":697,"displayValue":"697"}]
+京都	京都		0	1	[{"value":697,"displayValue":"697"}]
+亭	てい		0	0	
+人	じん		200	0	[{"value":30,"displayValue":"30"}] [{"value":4383,"displayValue":"4383㋕"}]
+人	と		0	0	[{"value":30,"displayValue":"30"}] [{"value":4383,"displayValue":"4383㋕"}]
+人	にん		200	0	[{"value":30,"displayValue":"30"}] [{"value":4383,"displayValue":"4383㋕"}]
+人	ひと		200	0	[{"value":30,"displayValue":"30"}] [{"value":4383,"displayValue":"4383㋕"}]
+人	人		0	1	[{"value":30,"displayValue":"30"}] [{"value":4383,"displayValue":"4383㋕"}]
+今	いま		200	0	[{"value":103,"displayValue":"103"}] [{"value":1959,"displayValue":"1959㋕"}]
+今	こん		0	0	[{"value":103,"displayValue":"103"}] [{"value":1959,"displayValue":"1959㋕"}]
+今	今		0	1	[{"value":103,"displayValue":"103"}] [{"value":1959,"displayValue":"1959㋕"}]
+今日	きょう		200	0	[{"value":86,"displayValue":"86"}] [{"value":3392,"displayValue":"3392㋕"}]
+今日	こんじつ		97	0	[{"value":86,"displayValue":"86"}] [{"value":3392,"displayValue":"3392㋕"}]
+今日	こんち		98	0	[{"value":86,"displayValue":"86"}] [{"value":3392,"displayValue":"3392㋕"}]
+今日	こんにち		199	0	[{"value":86,"displayValue":"86"}] [{"value":3392,"displayValue":"3392㋕"}]
+今日	今日		0	1	[{"value":86,"displayValue":"86"}] [{"value":3392,"displayValue":"3392㋕"}]
+仔	こ		0	0	
+仕	し		0	0	
+仕手	して		200	0	[{"value":36909,"displayValue":"36909"}]
+仕様	しよう		200	0	[{"value":8739,"displayValue":"8739"}]
+仕樣	しよう		-101	0	
+他	た		200	0	[{"value":341,"displayValue":"341"}] [{"value":942,"displayValue":"942㋕"}]
+代	だい		0	0	[{"value":1674,"displayValue":"1674"}]
+代	よ		99	0	[{"value":1674,"displayValue":"1674"}]
+以下	いか		200	0	[{"value":2192,"displayValue":"2192"}]
+仮	け		0	0	[{"value":12682,"displayValue":"12682"}]
+仮名	かな		200	0	[{"value":21448,"displayValue":"21448"}]
+仮字	かな		-101	0	
+仲	なか		200	0	[{"value":3807,"displayValue":"3807"}]
+伊	い		200	0	[{"value":36909,"displayValue":"36909"}]
+伊予	いよ		0	0	
+伊達	だて		200	0	[{"value":36909,"displayValue":"36909"}]
+伍	い		92	0	
+伍	いつ		95	0	
+伍	ご		0	0	
+伍	ご		98	0	
+会	え		0	0	[{"value":1014,"displayValue":"1014"}] [{"value":21448,"displayValue":"21448㋕"}]
+伝	つて		0	0	
+伝	でん		0	0	
+伝	伝		0	1	
+伝う	つたう	v5	200	0	[{"value":6400,"displayValue":"6400"}]
+伝手	つて		-1	0	
+伝言	つてこと		0	0	[{"value":2500,"displayValue":"2500"}]
+伸す	のす	v5	0	0	
+似	に		0	0	[{"value":7386,"displayValue":"7386"}]
+似る	にる	v1	200	0	[{"value":553,"displayValue":"553"}] [{"value":8739,"displayValue":"8739㋕"}]
+伽羅	から		-1	0	
+伽羅	から		-1	1	
+佃	てん		99	0	
+但	ただ		-104	0	
+位	い		200	0	[{"value":8739,"displayValue":"8739"}]
+位次	いじ		0	0	
+低	てい		0	0	
+低位	ていい		0	0	
+住	じゅう		200	0	[{"value":36909,"displayValue":"36909"}]
+住	住		0	1	
+住む	すむ	v5	200	0	[{"value":134,"displayValue":"134"}] [{"value":4725,"displayValue":"4725㋕"}]
+体	てい		0	0	[{"value":422,"displayValue":"422"}] [{"value":5712,"displayValue":"5712㋕"}]
+何	なに		200	0	[{"value":65,"displayValue":"65"}] [{"value":1387,"displayValue":"1387㋕"}]
+何	なん		200	0	[{"value":65,"displayValue":"65"}] [{"value":1387,"displayValue":"1387㋕"}]
+何	何		0	1	[{"value":65,"displayValue":"65"}] [{"value":1387,"displayValue":"1387㋕"}]
+何だ	なんだ		0	0	[{"value":9661,"displayValue":"9661㋕"}]
+何だって	なんだって		0	0	[{"value":12682,"displayValue":"12682"}] [{"value":21448,"displayValue":"21448㋕"}]
+何て	なんて		200	0	[{"value":2812,"displayValue":"2812"}] [{"value":651,"displayValue":"651㋕"}]
+何で	なんで		200	0	[{"value":6006,"displayValue":"6006"}] [{"value":2694,"displayValue":"2694㋕"}]
+何処	どこ		200	0	[{"value":2650,"displayValue":"2650"}] [{"value":140,"displayValue":"140㋕"}]
+何所	どこ		99	0	
+何方	どっち		-103	0	[{"value":310,"displayValue":"310㋕"}]
+何時	いつ		-101	0	[{"value":624,"displayValue":"624"}] [{"value":240,"displayValue":"240㋕"}]
+何時か	いつか		0	0	[{"value":1253,"displayValue":"1253㋕"}]
+何時も	いつも		200	0	[{"value":12682,"displayValue":"12682"}] [{"value":92,"displayValue":"92㋕"}]
+何處	どこ		-102	0	
+余	よ		0	0	[{"value":21448,"displayValue":"21448"}]
+佚	いつ		0	0	
+作す	なす	v5	0	0	
+佳	か		0	0	
+佳い	よい	adj-i	-103	0	
+佳話	かわ		0	0	
+使	し		0	0	
+使用	しよう		200	0	[{"value":1787,"displayValue":"1787"}]
+依々	いい		0	0	
+依依	いい		-1	0	
+価	か		0	0	
+俎	そ		0	0	
+俑	よう		0	0	
+俟つ	まつ	v5	-101	0	
+俺	うら		-4	0	[{"value":644,"displayValue":"644"}] [{"value":3152,"displayValue":"3152㋕"}]
+俺	おら		-1	0	[{"value":644,"displayValue":"644"}] [{"value":3152,"displayValue":"3152㋕"}]
+俺	おらあ		-103	0	[{"value":644,"displayValue":"644"}] [{"value":3152,"displayValue":"3152㋕"}]
+俺	おり		-104	0	[{"value":644,"displayValue":"644"}] [{"value":3152,"displayValue":"3152㋕"}]
+俺	おれ		200	0	[{"value":644,"displayValue":"644"}] [{"value":3152,"displayValue":"3152㋕"}]
+俺	俺		0	1	[{"value":644,"displayValue":"644"}] [{"value":3152,"displayValue":"3152㋕"}]
+個	か		-101	0	[{"value":1750,"displayValue":"1750"}] [{"value":12682,"displayValue":"12682㋕"}]
+個	こ		200	0	[{"value":1750,"displayValue":"1750"}] [{"value":12682,"displayValue":"12682㋕"}]
+個	つ		-102	0	[{"value":1750,"displayValue":"1750"}] [{"value":12682,"displayValue":"12682㋕"}]
+個々	ここ		200	0	[{"value":10921,"displayValue":"10921"}]
+個個	ここ		99	0	
+倍	ばい		200	0	[{"value":2500,"displayValue":"2500"}]
+候	す		-3	0	
+借る	かる	v5	0	0	
+値	ち		0	0	[{"value":3940,"displayValue":"3940"}]
+倭	わ		99	0	
+倭歌	わか		-101	0	
+假名	かな		-102	0	
+偉	い		0	0	
+做す	なす	v5	-1	0	
+側	かわ		99	0	[{"value":1494,"displayValue":"1494"}] [{"value":1471,"displayValue":"1471㋕"}]
+債	さい		200	0	[{"value":36909,"displayValue":"36909"}]
+傷む	いたむ	v5	199	0	[{"value":36909,"displayValue":"36909"}]
+儺	な		0	0	
+兄	にい		0	0	[{"value":436,"displayValue":"436"}]
+兄矢	はや		-1	0	
+先	さき		200	0	[{"value":996,"displayValue":"996"}] [{"value":5712,"displayValue":"5712㋕"}]
+先	さっき		-101	0	[{"value":996,"displayValue":"996"}] [{"value":5712,"displayValue":"5712㋕"}]
+先	せん		0	0	[{"value":996,"displayValue":"996"}] [{"value":5712,"displayValue":"5712㋕"}]
+先	先		0	1	[{"value":996,"displayValue":"996"}] [{"value":5712,"displayValue":"5712㋕"}]
+先に	さきに		200	0	[{"value":6006,"displayValue":"6006"}]
+先に	せんに		0	0	[{"value":6006,"displayValue":"6006"}]
+克つ	かつ	v5	-101	0	
+兌	だ		0	0	
+兎	う		-104	0	[{"value":15565,"displayValue":"15565"}] [{"value":1959,"displayValue":"1959㋕"}]
+児	こ		99	0	
+児	じ		0	0	
+入	いり		-101	0	
+入	しお		0	0	
+入	入		0	1	
+入る	いる	v5	200	0	[{"value":130,"displayValue":"130"}] [{"value":2192,"displayValue":"2192㋕"}]
+入る	はいる	v5	200	0	[{"value":130,"displayValue":"130"}] [{"value":2192,"displayValue":"2192㋕"}]
+全い	またい	adj-i	-101	0	
+全い	まったい	adj-i	0	0	
+全く	まったく		200	0	[{"value":275,"displayValue":"275"}] [{"value":382,"displayValue":"382㋕"}]
+八	や		97	0	[{"value":3152,"displayValue":"3152"}]
+八つ	やつ		98	0	[{"value":7971,"displayValue":"7971"}]
+六	む		97	0	[{"value":2752,"displayValue":"2752"}]
+六	むう		94	0	[{"value":2752,"displayValue":"2752"}]
+六	ろく		200	0	[{"value":2752,"displayValue":"2752"}]
+六	リィウ		-1	0	[{"value":2752,"displayValue":"2752"}]
+六	リウ		-2	0	[{"value":2752,"displayValue":"2752"}]
+六	リュー		0	0	[{"value":2752,"displayValue":"2752"}]
+六	六		0	1	[{"value":2752,"displayValue":"2752"}]
+六つ	むっつ		200	0	[{"value":7386,"displayValue":"7386"}]
+六つ	むつ		98	0	[{"value":7386,"displayValue":"7386"}]
+共	むた		-1	0	[{"value":21448,"displayValue":"21448"}] [{"value":3940,"displayValue":"3940㋕"}]
+其	し		0	0	
+其	そ		0	0	
+其の	その		-101	0	[{"value":12682,"displayValue":"12682"}] [{"value":12,"displayValue":"12㋕"}]
+其れ	それ		-101	0	[{"value":33,"displayValue":"33㋕"}]
+典	てん		0	0	
+内	ない		200	0	[{"value":1559,"displayValue":"1559"}] [{"value":335,"displayValue":"335㋕"}]
+再	さい		200	0	[{"value":7971,"displayValue":"7971"}]
+冢	つか		99	0	
+冱つ	いつ		-1	0	
+冱てる	いてる	v1	-1	0	
+冶	や		0	0	
+凍つ	いつ		0	0	
+凍てる	いてる	v1	0	0	
+凝る	こる	v5	200	0	[{"value":5712,"displayValue":"5712"}] [{"value":21448,"displayValue":"21448㋕"}]
+几	き		-1	0	
+処	ところ		99	0	
+凧	いか		-2	0	[{"value":9661,"displayValue":"9661"}] [{"value":9661,"displayValue":"9661㋕"}]
+凪ぐ	なぐ	v5	0	0	[{"value":21448,"displayValue":"21448"}]
+凸	でこ		0	0	
+出	で		200	0	[{"value":5165,"displayValue":"5165"}]
+出でる	いでる	v1	0	0	
+出る	でる	v1	200	0	[{"value":124,"displayValue":"124"}] [{"value":1302,"displayValue":"1302㋕"}]
+出居	でい		-1	0	
+出州	です		-3	0	
+出洲	です		-2	0	
+出端	では		0	0	
+出端	ではな		-3	0	
+出鼻	ではな		-2	0	
+刃	は		200	0	[{"value":7971,"displayValue":"7971"}] [{"value":21448,"displayValue":"21448㋕"}]
+分かつ	わかつ	v5	200	0	[{"value":21448,"displayValue":"21448"}]
+分かる	わかる	v5	200	0	[{"value":180,"displayValue":"180"}] [{"value":104,"displayValue":"104㋕"}]
+分つ	わかつ	v5	99	0	
+分る	わかる	v5	97	0	
+刈る	かる	v5	200	0	[{"value":2500,"displayValue":"2500"}] [{"value":21448,"displayValue":"21448㋕"}]
+判る	わかる	v5	198	0	[{"value":36909,"displayValue":"36909"}]
+別つ	わかつ	v5	98	0	
+利	り		200	0	[{"value":8739,"displayValue":"8739"}]
+制	せい		200	0	[{"value":6858,"displayValue":"6858"}]
+刺	し		0	0	
+剃る	そる	v5	200	0	[{"value":8739,"displayValue":"8739"}] [{"value":6006,"displayValue":"6006㋕"}]
+前	さき		99	0	[{"value":74,"displayValue":"74"}] [{"value":7386,"displayValue":"7386㋕"}]
+前	ぜん		200	0	[{"value":74,"displayValue":"74"}] [{"value":7386,"displayValue":"7386㋕"}]
+前	まえ		200	0	[{"value":74,"displayValue":"74"}] [{"value":7386,"displayValue":"7386㋕"}]
+前	前		0	1	[{"value":74,"displayValue":"74"}] [{"value":7386,"displayValue":"7386㋕"}]
+割る	わる	v5	200	0	[{"value":1471,"displayValue":"1471"}] [{"value":12682,"displayValue":"12682㋕"}]
+割れ	われ		0	0	
+割れる	われる	v1	200	0	[{"value":2694,"displayValue":"2694"}]
+加	か		200	0	[{"value":36909,"displayValue":"36909"}]
+加羅	から		-1	1	
+加羅	から		0	0	
+努	ど		0	0	
+勝つ	かつ	v5	200	0	[{"value":429,"displayValue":"429"}] [{"value":21448,"displayValue":"21448㋕"}]
+勝つる	かつる	v1 v5	0	0	
+勢	せい		0	0	
+匍う	はう	v5	-101	0	
+化	か		0	0	[{"value":3392,"displayValue":"3392"}]
+匹	き		98	0	[{"value":1559,"displayValue":"1559"}]
+区	く		200	0	[{"value":7386,"displayValue":"7386"}]
+医	い		200	0	[{"value":15565,"displayValue":"15565"}]
+医事	いじ		0	0	
+医員	いいん		0	0	
+医家	いか		0	0	
+医科	いか		200	0	[{"value":36909,"displayValue":"36909"}]
+医院	いいん		200	0	[{"value":15565,"displayValue":"15565"}]
+十	と		93	0	[{"value":1158,"displayValue":"1158"}]
+千	ち		97	0	[{"value":2130,"displayValue":"2130"}]
+千世	ちよ		99	0	
+千代	ちよ		-1	1	
+千代	ちよ		200	0	[{"value":36909,"displayValue":"36909"}]
+千夜	ちよ		0	0	
+升	ます		200	0	[{"value":36909,"displayValue":"36909"}]
+卓	たく		200	0	[{"value":36909,"displayValue":"36909"}]
+南	なん		0	0	[{"value":2650,"displayValue":"2650"}]
+南	ナン		0	0	[{"value":2650,"displayValue":"2650"}]
+南無	なも		-1	0	
+単	たん		200	0	[{"value":21448,"displayValue":"21448"}]
+単打	たんだ		0	0	
+単皮	たび		-101	0	
+卦	け		0	0	
+卮	し		-1	0	
+卯	う		200	0	[{"value":36909,"displayValue":"36909"}]
+印	いん		200	0	[{"value":4383,"displayValue":"4383"}] [{"value":4543,"displayValue":"4543㋕"}]
+危	き		0	0	
+厘	り		-101	0	[{"value":15565,"displayValue":"15565"}]
+厭	いや		-101	0	
+厭	や		-103	0	
+去ぬ	いぬ	v5	-1	0	
+又	また		99	0	[{"value":8739,"displayValue":"8739"}] [{"value":233,"displayValue":"233㋕"}]
+叉	また		99	0	
+友	とも		200	0	[{"value":2412,"displayValue":"2412"}]
+友	ゆう		0	0	[{"value":2412,"displayValue":"2412"}]
+友	友		0	1	[{"value":2412,"displayValue":"2412"}]
+友達	ともだち		200	0	[{"value":233,"displayValue":"233"}] [{"value":21448,"displayValue":"21448㋕"}]
+反	たん		0	0	[{"value":15565,"displayValue":"15565"}]
+反る	そる	v5	200	0	[{"value":36909,"displayValue":"36909"}]
+口	く		0	0	[{"value":888,"displayValue":"888"}] [{"value":15565,"displayValue":"15565㋕"}]
+古画	こが		0	0	
+古都	こと		200	0	[{"value":15565,"displayValue":"15565"}]
+古雅	こが		0	0	
+句	く		200	0	[{"value":8739,"displayValue":"8739"}]
+只	ただ		-101	0	[{"value":5411,"displayValue":"5411㋕"}]
+可	か		200	0	[{"value":10921,"displayValue":"10921"}]
+可愛	かわい		0	0	
+可愛い	かわいい	adj-i	200	0	[{"value":4216,"displayValue":"4216"}] [{"value":1147,"displayValue":"1147㋕"}]
+台	だい		200	0	[{"value":1630,"displayValue":"1630"}]
+史	し		200	0	[{"value":5165,"displayValue":"5165"}]
+史要	しよう		0	0	
+右手	めて		-1	0	[{"value":4543,"displayValue":"4543"}]
+司	し		0	0	
+吉い	よい	adj-i	-104	0	
+名	な		200	0	[{"value":759,"displayValue":"759"}]
+吏	り		0	0	
+否	いな		200	0	[{"value":15565,"displayValue":"15565"}] [{"value":2230,"displayValue":"2230㋕"}]
+否	いや		99	0	[{"value":15565,"displayValue":"15565"}] [{"value":2230,"displayValue":"2230㋕"}]
+否む	いなむ	v5	0	0	[{"value":21448,"displayValue":"21448"}]
+吸う	すう	v5	200	0	[{"value":1959,"displayValue":"1959"}] [{"value":8739,"displayValue":"8739㋕"}]
+吾	あ		-107	0	
+吾	わ		-103	0	
+吾	われ		99	0	
+呉	ご		-1	1	
+呉	ご		-2	0	
+呉	ご		0	0	
+呱々	ここ		0	0	
+呱呱	ここ		-1	0	
+咄す	はなす	v5	-101	0	
+和	わ		200	0	[{"value":10921,"displayValue":"10921"}]
+和ぐ	なぐ	v5	0	0	
+和伊	わい		0	0	
+和歌	わか		200	0	[{"value":36909,"displayValue":"36909"}]
+咫	た		-2	0	
+品	しな		200	0	[{"value":2279,"displayValue":"2279"}]
+哉	かな		0	0	
+員	いん		200	0	[{"value":7386,"displayValue":"7386"}]
+哭く	なく	v5	0	0	
+哲	てつ		0	0	
+唐	から		0	0	
+唖	あ		-2	0	
+唯	ただ		-102	0	[{"value":21448,"displayValue":"21448"}] [{"value":610,"displayValue":"610㋕"}]
+唯々	いい		0	0	
+唯唯	いい		-1	0	
+啄	たく		0	0	
+啞	あ		-3	0	
+啼く	なく	v5	99	0	
+善い	よい	adj-i	98	0	
+善う	よう		-102	0	
+喉	こん		0	0	[{"value":3940,"displayValue":"3940"}] [{"value":4725,"displayValue":"4725㋕"}]
+喝	かつ		0	0	
+喪	も		200	0	[{"value":36909,"displayValue":"36909"}]
+喫う	すう	v5	-101	0	
+嗣	し		0	0	
+嘆	たん		0	0	
+嘖む	さいなむ	v5	-101	0	
+嘗て	かつて		-101	0	[{"value":1147,"displayValue":"1147㋕"}]
+器	き		0	0	[{"value":12682,"displayValue":"12682"}]
+四	し		200	0	[{"value":3004,"displayValue":"3004"}]
+四	よ		96	0	[{"value":3004,"displayValue":"3004"}]
+四つ	よつ		98	0	[{"value":3311,"displayValue":"3311"}]
+因	いん		200	0	[{"value":36909,"displayValue":"36909"}]
+困る	こまる	v5	200	0	[{"value":619,"displayValue":"619"}] [{"value":9661,"displayValue":"9661㋕"}]
+園	その		200	0	[{"value":15565,"displayValue":"15565"}]
+土	と		-1	0	[{"value":5411,"displayValue":"5411"}]
+土	ど		0	0	[{"value":5411,"displayValue":"5411"}]
+土	に		0	0	[{"value":5411,"displayValue":"5411"}]
+土地	どち		-103	0	[{"value":1014,"displayValue":"1014"}]
+在す	ます		-2	0	
+在り	あり		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+在る	ある	v5	199	0	[{"value":36909,"displayValue":"36909"}]
+地	じ		0	0	[{"value":5712,"displayValue":"5712"}]
+地	ち		200	0	[{"value":5712,"displayValue":"5712"}]
+地震	ない		0	0	[{"value":883,"displayValue":"883"}]
+坐す	ます		-3	0	
+坤	こん		0	0	
+型	かた		200	0	[{"value":2546,"displayValue":"2546"}]
+垓	がい		0	0	
+垢	く		0	0	[{"value":15565,"displayValue":"15565㋕"}]
+城	き		-1	0	[{"value":1540,"displayValue":"1540"}]
+埜	の		-101	0	
+埜	や		-101	0	
+基	き		-1	1	[{"value":3486,"displayValue":"3486"}] [{"value":1699,"displayValue":"1699㋕"}]
+基	き		0	0	[{"value":3486,"displayValue":"3486"}] [{"value":1699,"displayValue":"1699㋕"}]
+堰	い		-103	0	
+場	ば		200	0	[{"value":4216,"displayValue":"4216"}]
+堵	と		0	0	
+塚	つか		200	0	[{"value":36909,"displayValue":"36909"}]
+増す	ます	v5	200	0	[{"value":3076,"displayValue":"3076"}] [{"value":21448,"displayValue":"21448㋕"}]
+士	し		200	0	[{"value":36909,"displayValue":"36909"}]
+売る	うる	v5	200	0	[{"value":644,"displayValue":"644"}]
+売淫	ばいいん		0	0	
+壷	こ		-1	0	[{"value":10921,"displayValue":"10921"}] [{"value":8739,"displayValue":"8739㋕"}]
+壺	こ		0	0	[{"value":15565,"displayValue":"15565"}]
+夏	か		0	0	[{"value":429,"displayValue":"429"}]
+外	がい		200	0	[{"value":534,"displayValue":"534"}] [{"value":12682,"displayValue":"12682㋕"}]
+外	と		-101	0	[{"value":534,"displayValue":"534"}] [{"value":12682,"displayValue":"12682㋕"}]
+外囲	がいい		0	0	
+外衣	がいい		0	0	
+多	た		200	0	[{"value":36909,"displayValue":"36909"}]
+多価	たか		0	0	
+多大	ただい		200	0	[{"value":3940,"displayValue":"3940"}]
+多寡	たか		200	0	[{"value":36909,"displayValue":"36909"}]
+夜	や		0	0	[{"value":416,"displayValue":"416"}] [{"value":15565,"displayValue":"15565㋕"}]
+夜	よ		99	0	[{"value":416,"displayValue":"416"}] [{"value":15565,"displayValue":"15565㋕"}]
+夜天	やてん		0	0	
+夥多	かた		0	0	
+大	だい		200	0	[{"value":1032,"displayValue":"1032"}]
+天	てん		200	0	[{"value":4216,"displayValue":"4216"}]
+夫	お		-2	0	[{"value":636,"displayValue":"636"}] [{"value":21448,"displayValue":"21448㋕"}]
+夫	そ		-1	0	[{"value":636,"displayValue":"636"}] [{"value":21448,"displayValue":"21448㋕"}]
+夷	い		0	0	
+奇	き		0	0	
+女	め		-1	0	[{"value":953,"displayValue":"953"}] [{"value":21448,"displayValue":"21448㋕"}]
+奴	め		0	0	[{"value":1674,"displayValue":"1674"}] [{"value":1524,"displayValue":"1524㋕"}]
+奴	やつ		200	0	[{"value":1674,"displayValue":"1674"}] [{"value":1524,"displayValue":"1524㋕"}]
+好	こう		0	0	[{"value":21448,"displayValue":"21448"}]
+好	よしび		-6	0	[{"value":21448,"displayValue":"21448"}]
+好	よしみ		-2	0	[{"value":21448,"displayValue":"21448"}]
+好	好		0	1	[{"value":21448,"displayValue":"21448"}]
+好い	えい	adj-i	-107	0	
+好い	よい	adj-i	99	0	
+好き	すき		200	0	[{"value":60,"displayValue":"60"}] [{"value":3940,"displayValue":"3940㋕"}]
+好き	ずき		0	0	[{"value":60,"displayValue":"60"}] [{"value":3940,"displayValue":"3940㋕"}]
+好く	すく	v5	0	0	[{"value":2446,"displayValue":"2446"}]
+如す	なす		0	0	
+如何な	いかな		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+妻	さい		0	0	[{"value":407,"displayValue":"407"}]
+妻	め		-2	0	[{"value":407,"displayValue":"407"}]
+姉	し		0	0	[{"value":596,"displayValue":"596"}]
+姓	せい		200	0	[{"value":7971,"displayValue":"7971"}]
+委員	いいん		200	0	[{"value":4070,"displayValue":"4070"}]
+委蛇	いい		0	0	
+委蛇	いだ		-3	0	
+姦る	やる	v5	-1	0	
+姿	すがた		200	0	[{"value":1241,"displayValue":"1241"}]
+姿	姿		0	1	[{"value":1241,"displayValue":"1241"}]
+姿容	しよう		0	0	
+威	い		0	0	
+娘	こ		99	0	[{"value":426,"displayValue":"426"}]
+婚	こん		0	0	
+婬	いん		-1	0	
+嫌	いや		200	0	[{"value":2130,"displayValue":"2130"}] [{"value":1559,"displayValue":"1559㋕"}]
+嫌	や		98	0	[{"value":2130,"displayValue":"2130"}] [{"value":1559,"displayValue":"1559㋕"}]
+嬴	イン		-10000	1	
+子	こ		200	0	[{"value":315,"displayValue":"315"}] [{"value":12682,"displayValue":"12682㋕"}]
+子	し		0	0	[{"value":315,"displayValue":"315"}] [{"value":12682,"displayValue":"12682㋕"}]
+子	す		-1	0	[{"value":315,"displayValue":"315"}] [{"value":12682,"displayValue":"12682㋕"}]
+子葉	しよう		0	0	
+子飼い	こがい		0	0	
+字	じ		200	0	[{"value":3152,"displayValue":"3152"}]
+季	き		0	0	
+孤	こ		0	0	
+学	がく		200	0	[{"value":10921,"displayValue":"10921"}]
+学	学		0	1	[{"value":10921,"displayValue":"10921"}]
+学生	がくしょう		0	0	[{"value":215,"displayValue":"215"}]
+学生	がくせい		200	0	[{"value":215,"displayValue":"215"}]
+学生	がくそう		-1	0	[{"value":215,"displayValue":"215"}]
+学生	学生		0	1	[{"value":215,"displayValue":"215"}]
+孫	そん		0	0	[{"value":5712,"displayValue":"5712"}]
+宅	たく		200	0	[{"value":12682,"displayValue":"12682"}]
+宇	う		-102	0	
+宇	う		0	0	
+定位	ていい		0	0	
+宜い	よい	adj-i	-105	0	
+宝	たから		200	0	[{"value":4216,"displayValue":"4216"}]
+害	がい		200	0	[{"value":2500,"displayValue":"2500"}]
+害意	がいい		0	0	
+家	か		0	0	[{"value":42,"displayValue":"42"}] [{"value":878,"displayValue":"878㋕"}]
+家	け		200	0	[{"value":42,"displayValue":"42"}] [{"value":878,"displayValue":"878㋕"}]
+家	ち		0	0	[{"value":42,"displayValue":"42"}] [{"value":878,"displayValue":"878㋕"}]
+家	や		-1	0	[{"value":42,"displayValue":"42"}] [{"value":878,"displayValue":"878㋕"}]
+寝	い		-102	0	[{"value":15565,"displayValue":"15565"}]
+寡	か		0	0	
+寳	たから		97	0	
+寶	たから		-104	0	
+寺	じ		0	0	[{"value":3311,"displayValue":"3311"}]
+射る	いる	v1	200	0	[{"value":7386,"displayValue":"7386"}]
+射手	いて		0	0	
+将る	いる	v1	-1	0	
+尊	そん		0	0	
+小	お		0	0	[{"value":21448,"displayValue":"21448"}]
+小	こ		200	0	[{"value":21448,"displayValue":"21448"}]
+小	さ		-1	0	[{"value":21448,"displayValue":"21448"}]
+小貝	こがい		0	0	
+小買い	こがい		0	0	
+尸	し		-105	0	
+尹	いん		0	0	
+尼	に		0	0	
+尾	お		200	0	[{"value":3807,"displayValue":"3807"}]
+尾	び		0	0	[{"value":3807,"displayValue":"3807"}]
+居	い		0	0	
+居る	いる	v1	-101	0	[{"value":2056,"displayValue":"2056"}] [{"value":31,"displayValue":"31㋕"}]
+屈す	くす	vs	-1	0	
+屋	や		0	0	[{"value":6858,"displayValue":"6858"}]
+屍	し		-4	0	
+展	てん		0	0	[{"value":21448,"displayValue":"21448"}]
+岳	だけ		98	0	[{"value":21448,"displayValue":"21448"}]
+嶽	だけ		-103	0	
+川	かわ		200	0	[{"value":246,"displayValue":"246"}]
+州	す		0	0	[{"value":1787,"displayValue":"1787"}]
+巣	す		200	0	[{"value":3392,"displayValue":"3392"}]
+左	さ		0	0	[{"value":1933,"displayValue":"1933"}]
+差	さ		200	0	[{"value":3687,"displayValue":"3687"}]
+差異	さい		200	0	[{"value":12682,"displayValue":"12682"}]
+差違	さい		-101	0	
+己	き		0	0	[{"value":5712,"displayValue":"5712"}] [{"value":9661,"displayValue":"9661㋕"}]
+己	な		0	0	[{"value":5712,"displayValue":"5712"}] [{"value":9661,"displayValue":"9661㋕"}]
+已む	やむ	v5	-101	0	
+已める	やめる	v1	99	0	
+已下	いか		-101	0	
+巳	し		99	0	
+巵	し		0	0	
+巽	そん		0	0	
+市	し		200	0	[{"value":841,"displayValue":"841"}]
+市内	しない		200	0	[{"value":3076,"displayValue":"3076"}]
+布	の		-1	0	[{"value":2928,"displayValue":"2928"}]
+希	き		0	0	
+帝位	ていい		0	0	
+帝威	ていい		0	0	
+師	し		0	0	[{"value":7971,"displayValue":"7971"}]
+帰	帰		0	1	
+帰る	かえる	v5	200	0	[{"value":212,"displayValue":"212"}] [{"value":8739,"displayValue":"8739㋕"}]
+常	とこ		0	0	[{"value":4216,"displayValue":"4216"}]
+幅	の		0	0	[{"value":4383,"displayValue":"4383"}]
+幹	から		0	0	[{"value":21448,"displayValue":"21448"}]
+幼	いと		0	0	
+幼	よう		0	0	
+幾	いく		200	0	[{"value":15565,"displayValue":"15565"}] [{"value":21448,"displayValue":"21448㋕"}]
+床	とこ		200	0	[{"value":1147,"displayValue":"1147"}] [{"value":21448,"displayValue":"21448㋕"}]
+底	てい		0	0	[{"value":3940,"displayValue":"3940"}] [{"value":21448,"displayValue":"21448㋕"}]
+店	てん		200	0	[{"value":285,"displayValue":"285"}]
+度	たび		200	0	[{"value":2230,"displayValue":"2230"}] [{"value":10921,"displayValue":"10921㋕"}]
+度	ど		200	0	[{"value":2230,"displayValue":"2230"}] [{"value":10921,"displayValue":"10921㋕"}]
+度に	たびに		200	0	[{"value":6858,"displayValue":"6858"}] [{"value":1959,"displayValue":"1959㋕"}]
+庸	よう		0	0	
+廃める	やめる	v1	98	0	
+廬	ろ		0	0	
+延う	はう	v5	-102	0	
+建て	だて		0	0	
+弍	に		97	0	
+弐	に		98	0	
+弟	てい		99	0	[{"value":572,"displayValue":"572"}] [{"value":21448,"displayValue":"21448㋕"}]
+弟子	でし		200	0	[{"value":6400,"displayValue":"6400"}]
+弥	いや		0	0	
+弥	いよ		-1	0	
+弥	よ		-2	0	
+弧	こ		0	0	[{"value":21448,"displayValue":"21448"}]
+弩	ど		0	0	
+強	きょう		0	0	
+強	強		0	1	
+強い	こわい	adj-i	0	0	[{"value":363,"displayValue":"363"}]
+強い	つよい	adj-i	200	0	[{"value":363,"displayValue":"363"}]
+強いる	しいる	v1	200	0	[{"value":9661,"displayValue":"9661"}]
+彙	い		0	0	
+形	かた		0	0	[{"value":1750,"displayValue":"1750"}] [{"value":8739,"displayValue":"8739㋕"}]
+彼	あれ		-101	0	[{"value":6,"displayValue":"6"}] [{"value":737,"displayValue":"737㋕"}]
+彼	かの		-1	0	[{"value":6,"displayValue":"6"}] [{"value":737,"displayValue":"737㋕"}]
+彼	かれ		200	0	[{"value":6,"displayValue":"6"}] [{"value":737,"displayValue":"737㋕"}]
+彼	彼		0	1	[{"value":6,"displayValue":"6"}] [{"value":737,"displayValue":"737㋕"}]
+彼の	あの		-101	0	[{"value":70,"displayValue":"70㋕"}]
+往く	いく	v5	-101	0	
+往ぬ	いぬ	v5	0	0	
+待った	まった		0	0	
+待つ	まつ	v5	200	0	[{"value":171,"displayValue":"171"}] [{"value":5411,"displayValue":"5411㋕"}]
+後	ご		200	0	[{"value":237,"displayValue":"237"}] [{"value":859,"displayValue":"859㋕"}]
+徒	ただ		-103	0	
+徒	と		0	0	
+得	う		0	0	[{"value":5712,"displayValue":"5712"}]
+得る	うる		200	0	[{"value":407,"displayValue":"407"}] [{"value":3486,"displayValue":"3486㋕"}]
+得る	える	v1	200	0	[{"value":407,"displayValue":"407"}] [{"value":3486,"displayValue":"3486㋕"}]
+御	お		200	0	[{"value":1314,"displayValue":"1314"}] [{"value":56,"displayValue":"56㋕"}]
+御	ご		200	0	[{"value":1314,"displayValue":"1314"}] [{"value":56,"displayValue":"56㋕"}]
+復	また		-103	0	
+微	び		0	0	
+徴	ち		0	0	
+忌	き		0	0	
+忌む	いむ	v5	0	0	
+思	思		0	1	
+思い	おもい		200	0	[{"value":2025,"displayValue":"2025"}] [{"value":21448,"displayValue":"21448㋕"}]
+思いやり	おもいやり		200	0	[{"value":3236,"displayValue":"3236"}]
+思いやる	おもいやる	v5	200	0	[{"value":12682,"displayValue":"12682"}]
+思う	おもう	v5	200	0	[{"value":34,"displayValue":"34"}] [{"value":2446,"displayValue":"2446㋕"}]
+怡々	いい		0	0	
+怡怡	いい		-1	0	
+性	せい		200	0	[{"value":2928,"displayValue":"2928"}]
+恬	てん		0	0	
+恵	え		0	0	
+悌	てい		0	0	
+悼む	いたむ	v5	200	0	[{"value":21448,"displayValue":"21448"}]
+意	い		0	0	[{"value":3940,"displayValue":"3940"}] [{"value":21448,"displayValue":"21448㋕"}]
+意図	いと		200	0	[{"value":3486,"displayValue":"3486"}]
+意地	いじ		200	0	[{"value":8739,"displayValue":"8739"}]
+意字	いじ		0	0	
+態	てい		-1	0	
+慧	え		-1	0	
+戈	か		0	0	
+成す	なす	v5	200	0	[{"value":5712,"displayValue":"5712"}] [{"value":3311,"displayValue":"3311㋕"}]
+我	あ		-106	0	[{"value":8739,"displayValue":"8739"}] [{"value":21448,"displayValue":"21448㋕"}]
+我	が		0	0	[{"value":8739,"displayValue":"8739"}] [{"value":21448,"displayValue":"21448㋕"}]
+我	わ		-102	0	[{"value":8739,"displayValue":"8739"}] [{"value":21448,"displayValue":"21448㋕"}]
+我	われ		200	0	[{"value":8739,"displayValue":"8739"}] [{"value":21448,"displayValue":"21448㋕"}]
+我意	がい		0	0	
+戴く	いただく	v5	-101	0	
+戸	こ		0	0	[{"value":1630,"displayValue":"1630"}]
+戸	と		200	0	[{"value":1630,"displayValue":"1630"}]
+戸々	ここ		-1	0	
+戸外	こがい		200	0	[{"value":6400,"displayValue":"6400"}]
+戸戸	ここ		0	0	
+所	しょ		0	0	[{"value":536,"displayValue":"536"}] [{"value":97,"displayValue":"97㋕"}]
+所	とこ		98	0	[{"value":536,"displayValue":"536"}] [{"value":97,"displayValue":"97㋕"}]
+所	ところ		200	0	[{"value":536,"displayValue":"536"}] [{"value":97,"displayValue":"97㋕"}]
+所為	せい		-101	0	[{"value":21448,"displayValue":"21448"}] [{"value":1608,"displayValue":"1608㋕"}]
+手	て		200	0	[{"value":288,"displayValue":"288"}]
+手	手		0	1	[{"value":288,"displayValue":"288"}]
+手々	てて		0	0	
+手伝う	てつだう	v5	200	0	[{"value":318,"displayValue":"318"}]
+手手	てて		-1	0	
+才	さい		199	0	[{"value":1818,"displayValue":"1818"}]
+才	さい		200	0	[{"value":1818,"displayValue":"1818"}]
+打	だ		0	0	[{"value":4216,"displayValue":"4216㋕"}]
+抄く	すく	v5	-1	0	
+把	ば		99	0	
+把	わ		200	0	[{"value":36909,"displayValue":"36909"}]
+択	たく		0	0	
+抱く	だく	v5	200	0	[{"value":1494,"displayValue":"1494"}] [{"value":6400,"displayValue":"6400㋕"}]
+持	じ		0	0	
+捌	や		95	0	
+掛絡	から		0	0	
+掛羅	から		-2	0	
+掛落	から		-1	0	
+揆	き		0	0	
+損	そん		200	0	[{"value":3486,"displayValue":"3486"}]
+摩多	また		0	0	
+撓う	しなう	v5	0	0	[{"value":15565,"displayValue":"15565㋕"}]
+撓める	ためる	v1	0	0	
+支	し		0	0	
+支う	かう	v5	0	0	
+支那	しな		0	0	
+放す	はなす	v5	200	0	[{"value":3152,"displayValue":"3152"}]
+放る	まる		0	0	[{"value":12682,"displayValue":"12682"}]
+政	せい		99	0	
+故	こ		0	0	[{"value":7386,"displayValue":"7386㋕"}]
+斉	せい		0	0	
+斎む	いむ	v5	-1	0	
+斗	と		200	0	[{"value":36909,"displayValue":"36909"}]
+斗	ます		97	0	
+新	にい		-3	0	[{"value":1432,"displayValue":"1432"}]
+新浪	シナ		0	1	
+方	かた		200	0	[{"value":173,"displayValue":"173"}] [{"value":461,"displayValue":"461㋕"}]
+方	がた		0	0	[{"value":173,"displayValue":"173"}] [{"value":461,"displayValue":"461㋕"}]
+方	さま		-101	0	[{"value":173,"displayValue":"173"}] [{"value":461,"displayValue":"461㋕"}]
+方	へ		-1	0	[{"value":173,"displayValue":"173"}] [{"value":461,"displayValue":"461㋕"}]
+方	ほう		200	0	[{"value":173,"displayValue":"173"}] [{"value":461,"displayValue":"461㋕"}]
+方	方		0	1	[{"value":173,"displayValue":"173"}] [{"value":461,"displayValue":"461㋕"}]
+施与	しよ		-1	0	
+旅	たび		200	0	[{"value":1053,"displayValue":"1053"}] [{"value":15565,"displayValue":"15565㋕"}]
+旌	せい		0	0	
+无	む		-101	0	
+日	か		0	0	[{"value":157,"displayValue":"157"}]
+日	ち		-1	0	[{"value":157,"displayValue":"157"}]
+日	にち		200	0	[{"value":157,"displayValue":"157"}]
+日	ひ		200	0	[{"value":157,"displayValue":"157"}]
+日	んち		0	0	[{"value":157,"displayValue":"157"}]
+日	日		0	1	[{"value":157,"displayValue":"157"}]
+日友	日友		0	1	
+早	はや		200	0	[{"value":10921,"displayValue":"10921"}]
+早	はよ		-1	0	[{"value":10921,"displayValue":"10921"}]
+早	早		0	1	[{"value":10921,"displayValue":"10921"}]
+早い	はやい	adj-i	200	0	[{"value":294,"displayValue":"294"}] [{"value":6858,"displayValue":"6858㋕"}]
+早く	はやく		200	0	[{"value":242,"displayValue":"242"}] [{"value":5712,"displayValue":"5712㋕"}]
+早め	はやめ		0	0	[{"value":21448,"displayValue":"21448"}]
+早める	はやめる	v1	200	0	[{"value":6858,"displayValue":"6858"}]
+早目	はやめ		-2	0	
+早矢	はや		-2	0	
+易	い		0	0	
+易々	いい		0	0	[{"value":21448,"displayValue":"21448"}] [{"value":6858,"displayValue":"6858㋕"}]
+易化	いか		0	0	
+易易	いい		-1	0	
+星	せい		0	0	[{"value":1103,"displayValue":"1103"}]
+映	映		0	1	
+映画	えいが		200	0	[{"value":288,"displayValue":"288"}]
+昨	さく		0	0	[{"value":10921,"displayValue":"10921"}]
+昨日	きのう		200	0	[{"value":119,"displayValue":"119"}] [{"value":1371,"displayValue":"1371㋕"}]
+昨日	さくじつ		199	0	[{"value":119,"displayValue":"119"}] [{"value":1371,"displayValue":"1371㋕"}]
+是	ここ		-103	0	
+時	じ		200	0	[{"value":49,"displayValue":"49"}] [{"value":94,"displayValue":"94㋕"}]
+智	ち		-1	0	
+暑	しょ		0	0	
+書	しょ		0	0	[{"value":8739,"displayValue":"8739"}]
+曽て	かつて		-102	0	
+最	さい		0	0	[{"value":4725,"displayValue":"4725"}]
+有	あり		-2	0	[{"value":12682,"displayValue":"12682"}]
+有	う		0	0	[{"value":12682,"displayValue":"12682"}]
+有り	あり		-1	0	[{"value":15565,"displayValue":"15565㋕"}]
+有る	ある	v5	200	0	[{"value":2412,"displayValue":"2412"}] [{"value":18,"displayValue":"18㋕"}]
+期	き		0	0	[{"value":10921,"displayValue":"10921"}]
+期	ご		0	0	[{"value":10921,"displayValue":"10921"}]
+木	き		200	0	[{"value":301,"displayValue":"301"}]
+木地	きじ		0	0	
+末	まつ		200	0	[{"value":3687,"displayValue":"3687"}]
+朶	だ		0	0	
+村	そん		99	0	[{"value":663,"displayValue":"663"}] [{"value":21448,"displayValue":"21448㋕"}]
+束	つか		0	0	[{"value":10921,"displayValue":"10921"}] [{"value":21448,"displayValue":"21448㋕"}]
+来	らい		200	0	[{"value":10921,"displayValue":"10921"}]
+来	来		0	1	[{"value":10921,"displayValue":"10921"}]
+来た	きた		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+来る	くる	vk	200	0	[{"value":56,"displayValue":"56"}] [{"value":55,"displayValue":"55㋕"}]
+東	あずま		0	0	[{"value":3311,"displayValue":"3311"}]
+東	あづま		-103	0	[{"value":3311,"displayValue":"3311"}]
+東	とう		0	0	[{"value":3311,"displayValue":"3311"}]
+東	ひがし		200	0	[{"value":3311,"displayValue":"3311"}]
+東	ひむかし		-101	0	[{"value":3311,"displayValue":"3311"}]
+東	ひんがし		-102	0	[{"value":3311,"displayValue":"3311"}]
+東	トン		0	0	[{"value":3311,"displayValue":"3311"}]
+東	東		0	1	[{"value":3311,"displayValue":"3311"}]
+東京	とうきょう		200	0	[{"value":249,"displayValue":"249"}]
+東京	とうけい		-102	0	[{"value":249,"displayValue":"249"}]
+東京	とうけい		0	1	[{"value":249,"displayValue":"249"}]
+東京	トンキン		0	1	[{"value":249,"displayValue":"249"}]
+東京	東京		0	1	[{"value":249,"displayValue":"249"}]
+東京都	とうきょうと		0	0	
+東京都	東京都		0	1	
+杳	よう		0	0	
+杵	しょ		0	0	
+松	まつ		200	0	[{"value":21448,"displayValue":"21448"}]
+板	いた		200	0	[{"value":3940,"displayValue":"3940"}]
+果	か		0	0	
+枝	し		0	0	[{"value":2860,"displayValue":"2860"}]
+枝葉	しよう		99	0	
+枡	ます		99	0	[{"value":21448,"displayValue":"21448"}] [{"value":21448,"displayValue":"21448㋕"}]
+架	か		0	0	
+柄	え		200	0	[{"value":12682,"displayValue":"12682"}]
+柄	から		-1	0	[{"value":12682,"displayValue":"12682"}]
+柄	つか		0	0	[{"value":12682,"displayValue":"12682"}]
+柝	き		0	0	
+柝	たく		-1	0	
+柱	じ		-1	0	[{"value":4543,"displayValue":"4543"}]
+柵	き		0	0	[{"value":6858,"displayValue":"6858"}] [{"value":21448,"displayValue":"21448㋕"}]
+栖	す		99	0	
+栲	たく		0	0	
+根	こん		0	0	[{"value":4216,"displayValue":"4216"}]
+桝	ます		98	0	
+梓	し		-1	0	
+梱る	こる	v5	-1	0	
+梳く	すく	v5	0	0	[{"value":21448,"displayValue":"21448"}]
+棄児	きじ		94	0	
+棊	ご		99	0	
+棋	ご		98	0	
+棍	こん		0	0	
+楊	やん		0	1	
+楚	そ		-10000	1	
+概	がい		0	0	
+槍	やり		200	0	[{"value":15565,"displayValue":"15565"}] [{"value":21448,"displayValue":"21448㋕"}]
+様	よう		200	0	[{"value":1841,"displayValue":"1841"}] [{"value":171,"displayValue":"171㋕"}]
+樹	き		99	0	
+機	き		200	0	[{"value":3152,"displayValue":"3152"}] [{"value":21448,"displayValue":"21448㋕"}]
+櫓	ろ		0	0	
+櫛	くし		200	0	[{"value":21448,"displayValue":"21448"}] [{"value":8739,"displayValue":"8739㋕"}]
+次	じ		0	0	[{"value":280,"displayValue":"280"}]
+歇む	やむ	v5	-104	0	
+歎	たん		-1	0	
+止む	やむ	v5	200	0	[{"value":2594,"displayValue":"2594"}] [{"value":1959,"displayValue":"1959㋕"}]
+止める	やめる	v1	200	0	[{"value":702,"displayValue":"702"}] [{"value":336,"displayValue":"336㋕"}]
+止揚	しよう		0	0	
+正	せい		200	0	[{"value":36909,"displayValue":"36909"}]
+此	こん		0	0	
+此ん	こん		-1	0	
+此処	ここ		-101	0	[{"value":21448,"displayValue":"21448"}] [{"value":68,"displayValue":"68㋕"}]
+此所	ここ		-102	0	
+歯	し		0	0	[{"value":1593,"displayValue":"1593"}]
+歯	は		200	0	[{"value":1593,"displayValue":"1593"}]
+歳	さい		200	0	[{"value":306,"displayValue":"306"}]
+死	し		200	0	[{"value":687,"displayValue":"687"}]
+殊	け		-3	0	
+殊	こと		-1	0	
+段	たん		-1	0	[{"value":8739,"displayValue":"8739"}]
+殷	いん		0	0	
+殺る	やる	v5	0	0	[{"value":21448,"displayValue":"21448"}]
+殻	から		200	0	[{"value":12682,"displayValue":"12682"}]
+比	ころ		99	0	[{"value":12682,"displayValue":"12682"}]
+毛	け		200	0	[{"value":4543,"displayValue":"4543"}]
+毛	もう		0	0	[{"value":4543,"displayValue":"4543"}]
+氏	し		200	0	[{"value":536,"displayValue":"536"}]
+氐	てい		0	0	
+気	き		200	0	[{"value":1082,"displayValue":"1082"}] [{"value":6858,"displayValue":"6858㋕"}]
+気	ぎ		0	0	[{"value":1082,"displayValue":"1082"}] [{"value":6858,"displayValue":"6858㋕"}]
+気	け		0	0	[{"value":1082,"displayValue":"1082"}] [{"value":6858,"displayValue":"6858㋕"}]
+気	げ		0	0	[{"value":1082,"displayValue":"1082"}] [{"value":6858,"displayValue":"6858㋕"}]
+気	気		0	1	[{"value":1082,"displayValue":"1082"}] [{"value":6858,"displayValue":"6858㋕"}]
+気がある	きがある	v5	0	0	
+氣	き		-101	0	
+水	すい		0	0	[{"value":185,"displayValue":"185"}]
+汝	い		0	0	[{"value":8739,"displayValue":"8739"}] [{"value":15565,"displayValue":"15565㋕"}]
+汝	し		-1	0	[{"value":8739,"displayValue":"8739"}] [{"value":15565,"displayValue":"15565㋕"}]
+汝	な		-1	0	[{"value":8739,"displayValue":"8739"}] [{"value":15565,"displayValue":"15565㋕"}]
+江	え		200	0	[{"value":36909,"displayValue":"36909"}]
+沃る	いる	v1	0	0	
+沙	さ		-1	0	
+没る	いる	v5	0	0	
+沢	たく		0	0	
+河	かわ		-1	0	
+河	かわ		199	0	[{"value":36909,"displayValue":"36909"}]
+治	ち		0	0	
+波	は		0	0	[{"value":2279,"displayValue":"2279"}]
+泣く	なく	v5	200	0	[{"value":532,"displayValue":"532"}] [{"value":7971,"displayValue":"7971㋕"}]
+洋	よう		0	0	
+洟	はな		0	0	
+津	つ		0	0	
+洲	す		-1	0	
+活	かつ		0	0	[{"value":21448,"displayValue":"21448"}]
+活く	いく		-1	0	
+派	は		200	0	[{"value":6858,"displayValue":"6858"}]
+流	る		0	0	[{"value":21448,"displayValue":"21448"}]
+海鼠	こ		-102	0	
+涙	なんだ		-107	0	[{"value":1053,"displayValue":"1053"}]
+淫	いん		0	0	
+混	こん		0	0	
+渇	かつ		0	0	
+済す	なす	v5	0	0	
+湍	せ		99	0	
+湖	こ		0	0	[{"value":663,"displayValue":"663"}]
+湫	くて		-101	0	
+湯	タン		0	0	[{"value":6400,"displayValue":"6400"}]
+溜め	ため		0	0	
+溜める	ためる	v1	200	0	[{"value":10921,"displayValue":"10921"}] [{"value":10921,"displayValue":"10921㋕"}]
+滬	こ		0	0	
+漉く	すく	v5	0	0	
+演る	やる	v5	0	0	
+漢	から		-2	0	
+潟	かた		200	0	[{"value":36909,"displayValue":"36909"}]
+濃	こ		-1	0	
+瀬	せ		200	0	[{"value":21448,"displayValue":"21448"}]
+火	か		0	0	[{"value":780,"displayValue":"780"}]
+炉	ろ		0	0	
+炊く	たく	v5	200	0	[{"value":10921,"displayValue":"10921"}] [{"value":21448,"displayValue":"21448㋕"}]
+炒る	いる	v5	200	0	[{"value":21448,"displayValue":"21448㋕"}]
+炷く	たく	v5	-1	0	
+点	てん		200	0	[{"value":403,"displayValue":"403"}]
+為	い		0	0	[{"value":1471,"displayValue":"1471"}] [{"value":44,"displayValue":"44㋕"}]
+為	す	vs	0	0	[{"value":1471,"displayValue":"1471"}] [{"value":44,"displayValue":"44㋕"}]
+為	ため		200	0	[{"value":1471,"displayValue":"1471"}] [{"value":44,"displayValue":"44㋕"}]
+為す	なす	v5	200	0	[{"value":9661,"displayValue":"9661"}] [{"value":6006,"displayValue":"6006㋕"}]
+為に	ために		200	0	[{"value":36909,"displayValue":"36909"}]
+為め	ため		-102	0	[{"value":21448,"displayValue":"21448㋕"}]
+為る	する	vs	-101	0	[{"value":21448,"displayValue":"21448"}] [{"value":8,"displayValue":"8㋕"}]
+烏賊	いか		99	0	[{"value":12682,"displayValue":"12682㋕"}]
+烹る	にる	v1	-101	0	
+焚く	たく	v5	200	0	[{"value":21448,"displayValue":"21448"}] [{"value":15565,"displayValue":"15565㋕"}]
+無	む		200	0	[{"value":7971,"displayValue":"7971"}]
+無い	ない	adj-i	200	0	[{"value":577,"displayValue":"577"}] [{"value":35,"displayValue":"35㋕"}]
+然	さ		0	0	
+煎る	いる	v5	99	0	
+照る	てる	v5	200	0	[{"value":6858,"displayValue":"6858"}]
+煩い	うるさい	adj-i	200	0	[{"value":21448,"displayValue":"21448"}] [{"value":10921,"displayValue":"10921㋕"}]
+煮	に		0	0	
+煮る	にる	v1	200	0	[{"value":7971,"displayValue":"7971"}]
+熄む	やむ	v5	-103	0	
+熬る	いる	v5	-102	0	
+爰	ここ		-105	0	
+爲	ため		-101	0	
+爲に	ために		-101	0	
+父	てて		0	0	[{"value":98,"displayValue":"98"}]
+片	かた		0	0	[{"value":6400,"displayValue":"6400㋕"}]
+牙	き		-101	0	[{"value":15565,"displayValue":"15565"}]
+牝	め		-3	0	
+牡	お		-3	0	
+物	もの		200	0	[{"value":376,"displayValue":"376"}] [{"value":38,"displayValue":"38㋕"}]
+犀	さい		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+犯る	やる	v5	0	0	
+狩る	かる	v5	0	0	[{"value":9661,"displayValue":"9661"}]
+狭	さ		0	0	
+狭	せ		0	0	
+猛	もう		0	0	[{"value":21448,"displayValue":"21448"}]
+猟る	かる	v5	-1	0	
+猪	い		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+獲る	える	v1	99	0	[{"value":12682,"displayValue":"12682"}]
+獺	だつ		-5	0	
+率る	いる	v1	0	0	
+王	おう		200	0	[{"value":1723,"displayValue":"1723"}]
+王	おおきみ		-2	0	[{"value":1723,"displayValue":"1723"}]
+王	おおぎみ		-5	0	[{"value":1723,"displayValue":"1723"}]
+王	王		0	1	[{"value":1723,"displayValue":"1723"}]
+玖	く		95	0	
+玖	ここ		86	0	
+理	り		200	0	[{"value":15565,"displayValue":"15565"}]
+琴	こと		200	0	[{"value":21448,"displayValue":"21448"}]
+環	わ		99	0	
+璽	じ		0	0	
+生	いく		0	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	うぶ		-105	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	き		0	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	しょう		-1	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	せい		0	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	なま		200	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	なまり		-101	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	ふ		0	0	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生	生		0	1	[{"value":3486,"displayValue":"3486"}] [{"value":12682,"displayValue":"12682㋕"}]
+生く	いく		0	0	
+生す	なす	v5	0	0	
+生地	きじ		200	0	[{"value":4216,"displayValue":"4216"}]
+用	よう		200	0	[{"value":1202,"displayValue":"1202"}]
+田	た		200	0	[{"value":36909,"displayValue":"36909"}]
+甲斐	がい		0	0	[{"value":21448,"displayValue":"21448"}]
+甲矢	はや		0	0	
+男	お		-1	0	[{"value":139,"displayValue":"139"}] [{"value":15565,"displayValue":"15565㋕"}]
+男	なん		0	0	[{"value":139,"displayValue":"139"}] [{"value":15565,"displayValue":"15565㋕"}]
+画	え		99	0	[{"value":10921,"displayValue":"10921"}]
+画	かく		200	0	[{"value":10921,"displayValue":"10921"}]
+画	が		98	0	[{"value":10921,"displayValue":"10921"}]
+画	画		0	1	[{"value":10921,"displayValue":"10921"}]
+画意	がい		0	0	
+畏懼	いく		0	0	
+畝	せ		0	0	
+異	い		0	0	
+異	け		-2	0	
+異	こと		0	0	
+異な	いな		0	0	
+異化	いか		0	0	
+異図	いと		0	0	
+異字	いじ		0	0	
+異端	いたん		200	0	[{"value":21448,"displayValue":"21448"}]
+疋	き		97	0	
+疎	そ		0	0	
+疏	しょ		-1	0	
+疏	そ		0	0	
+疽	そ		0	0	
+病	いたずき		-2	0	[{"value":7386,"displayValue":"7386"}]
+病	いたつき		-5	0	[{"value":7386,"displayValue":"7386"}]
+病	いたづき		-8	0	[{"value":7386,"displayValue":"7386"}]
+病	びょう		0	0	[{"value":7386,"displayValue":"7386"}]
+病	やまい		200	0	[{"value":7386,"displayValue":"7386"}]
+病む	やむ	v5	200	0	[{"value":10921,"displayValue":"10921"}]
+病める	やめる	v1	0	0	
+病気	びょうき		200	0	[{"value":187,"displayValue":"187"}]
+病気	やまいけ		0	0	[{"value":187,"displayValue":"187"}]
+痔	じ		200	0	[{"value":15565,"displayValue":"15565"}]
+痕	こん		0	0	
+痛	いた		0	0	
+痛む	いたむ	v5	200	0	[{"value":1570,"displayValue":"1570"}] [{"value":9661,"displayValue":"9661㋕"}]
+痛める	やめる	v1	-1	0	[{"value":4070,"displayValue":"4070"}] [{"value":15565,"displayValue":"15565㋕"}]
+痢	り		0	0	
+痰	たん		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+痴	ち		0	0	
+癒る	いる	v1	0	0	
+癡	ち		-101	0	
+癰	よう		0	0	
+癸	き		0	0	
+皮	かわ		200	0	[{"value":3392,"displayValue":"3392"}]
+益	よう		98	0	[{"value":12682,"displayValue":"12682"}]
+益す	ます	v5	-101	0	
+目	め		200	0	[{"value":290,"displayValue":"290"}] [{"value":12682,"displayValue":"12682㋕"}]
+盲	もう		0	0	[{"value":21448,"displayValue":"21448"}] [{"value":21448,"displayValue":"21448㋕"}]
+直	ただ		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+真	ま		0	0	[{"value":5712,"displayValue":"5712"}]
+眩う	まう	v5	0	0	
+眼	め		199	0	[{"value":36909,"displayValue":"36909"}]
+着る	きる	v1	200	0	[{"value":344,"displayValue":"344"}] [{"value":21448,"displayValue":"21448㋕"}]
+矢	さ		-102	0	[{"value":4070,"displayValue":"4070"}]
+矢	や		200	0	[{"value":4070,"displayValue":"4070"}]
+知	ち		0	0	[{"value":21448,"displayValue":"21448"}]
+知	知		0	1	[{"value":21448,"displayValue":"21448"}]
+知らない	しらない	adj-i	0	0	[{"value":21448,"displayValue":"21448"}] [{"value":21448,"displayValue":"21448㋕"}]
+知る	しる	v5	200	0	[{"value":52,"displayValue":"52"}] [{"value":2594,"displayValue":"2594㋕"}]
+矩	く		0	0	
+短	たん		0	0	
+短打	たんだ		0	0	
+矮躯	わいく		0	0	
+矮軀	わいく		-1	0	
+矯める	ためる	v1	0	0	
+砥	と		0	0	
+破	は		0	0	
+破れる	われる	v1	99	0	[{"value":7386,"displayValue":"7386"}]
+碁	ご		200	0	[{"value":8739,"displayValue":"8739"}]
+磔	たく		0	0	
+祖	そ		200	0	[{"value":21448,"displayValue":"21448"}]
+祚	そ		0	0	
+禍	か		0	0	
+私	あたい		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	あたくし		99	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	あたし		200	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	あっし		-101	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	あて		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	し		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わい		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わし		-101	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わたい		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わたくし		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わたし		200	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わちき		-101	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わっし		-103	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わっち		-101	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わて		0	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	わらわ		-1	0	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私	私		0	1	[{"value":8,"displayValue":"8"}] [{"value":461,"displayValue":"461㋕"}]
+私用	しよう		200	0	[{"value":21448,"displayValue":"21448"}]
+科	か		200	0	[{"value":21448,"displayValue":"21448"}]
+科	しな		0	0	[{"value":21448,"displayValue":"21448"}]
+科	しな		99	0	[{"value":21448,"displayValue":"21448"}]
+租	そ		0	0	
+秭	し		0	0	
+稀	き		-1	0	[{"value":15565,"displayValue":"15565"}] [{"value":3004,"displayValue":"3004㋕"}]
+程頤	ていい		0	1	
+稚	わか		-1	0	
+空	から		200	0	[{"value":635,"displayValue":"635"}] [{"value":7386,"displayValue":"7386㋕"}]
+空く	すく	v5	200	0	[{"value":8739,"displayValue":"8739"}] [{"value":12682,"displayValue":"12682㋕"}]
+窯	かま		200	0	[{"value":36909,"displayValue":"36909"}]
+竃	かま		98	0	
+竈	かま		99	0	
+立て	だて		0	0	[{"value":15565,"displayValue":"15565"}] [{"value":10921,"displayValue":"10921㋕"}]
+端	たん		0	0	[{"value":4383,"displayValue":"4383"}] [{"value":21448,"displayValue":"21448㋕"}]
+端	はな		98	0	[{"value":4383,"displayValue":"4383"}] [{"value":21448,"displayValue":"21448㋕"}]
+竹刀	しない		200	0	[{"value":21448,"displayValue":"21448"}]
+竽	う		0	0	
+笞	ち		0	0	
+笥	け		0	0	
+第	だい		200	0	[{"value":1653,"displayValue":"1653"}]
+等	ら		200	0	[{"value":5165,"displayValue":"5165"}] [{"value":344,"displayValue":"344㋕"}]
+筝	こと		98	0	
+箆	の		0	0	
+箇	か		0	0	
+箇	こ		-101	0	
+箇	つ		-101	0	
+箇々	ここ		98	0	
+箇箇	ここ		97	0	
+箏	こと		99	0	
+箕	き		0	0	
+箭	さ		-103	0	
+箭	や		-101	0	
+節	よ		0	0	[{"value":8739,"displayValue":"8739"}] [{"value":21448,"displayValue":"21448㋕"}]
+篆	てん		0	0	
+篦	の		-1	0	
+簀	す		0	0	
+簧	した		0	0	
+簾	す		-102	0	
+粉	こ		99	0	[{"value":9661,"displayValue":"9661"}]
+粋	すい		0	0	[{"value":15565,"displayValue":"15565"}]
+粗	そ		0	0	[{"value":9661,"displayValue":"9661㋕"}]
+粳	うる		0	0	
+精	せい		200	0	[{"value":21448,"displayValue":"21448"}]
+糊塗	こと		0	0	
+糸	いと		200	0	[{"value":4070,"displayValue":"4070"}]
+糸	し		0	0	[{"value":4070,"displayValue":"4070"}]
+紀	き		0	0	
+紆余	うよ		0	0	
+紙	し		0	0	[{"value":1158,"displayValue":"1158"}]
+紙鳶	いか		-103	0	
+素	す		200	0	[{"value":12682,"displayValue":"12682"}]
+素	そ		0	0	[{"value":12682,"displayValue":"12682"}]
+素地	きじ		99	0	
+細	さい		0	0	
+紺	こん		200	0	[{"value":21448,"displayValue":"21448"}]
+結う	いう	v5	99	0	[{"value":10921,"displayValue":"10921"}]
+結く	すく	v5	0	0	
+絵	え		200	0	[{"value":338,"displayValue":"338"}] [{"value":21448,"displayValue":"21448㋕"}]
+絵羽	えば		0	0	
+絽	ろ		0	0	
+維持	いじ		200	0	[{"value":2928,"displayValue":"2928"}]
+維那	いな		0	0	
+維那	いの		-1	0	
+綯う	なう	v5	0	0	[{"value":21448,"displayValue":"21448㋕"}]
+網	もう		0	0	[{"value":4383,"displayValue":"4383"}] [{"value":15565,"displayValue":"15565㋕"}]
+綺	き		0	0	
+緒	いとぐち		99	0	[{"value":15565,"displayValue":"15565"}]
+緒	お		200	0	[{"value":15565,"displayValue":"15565"}]
+緒	しょ		0	0	[{"value":15565,"displayValue":"15565"}]
+緒	ちょ		-1	0	[{"value":15565,"displayValue":"15565"}]
+緒	緒		0	1	[{"value":15565,"displayValue":"15565"}]
+編く	すく	v5	-101	0	
+緯	い		-6	0	
+縁	え		-4	0	[{"value":7971,"displayValue":"7971"}] [{"value":8739,"displayValue":"8739㋕"}]
+縡	こと		99	0	
+缶	かま		0	0	[{"value":6006,"displayValue":"6006"}]
+罐	かま		-101	0	
+罫	け		-101	0	
+署	しょ		0	0	[{"value":21448,"displayValue":"21448"}]
+罷む	やむ	v5	-102	0	
+罷める	やめる	v1	99	0	
+羅	ら		-2	0	
+羅	ら		0	0	
+羅睺	らご		0	0	
+羅語	らご		0	0	
+羊蹄	し		-103	0	
+美	び		200	0	[{"value":2860,"displayValue":"2860"}]
+羽	う		0	0	[{"value":2101,"displayValue":"2101"}]
+羽	は		98	0	[{"value":2101,"displayValue":"2101"}]
+羽	ば		99	0	[{"value":2101,"displayValue":"2101"}]
+羽	わ		200	0	[{"value":2101,"displayValue":"2101"}]
+翳	は		-7	0	
+者	もの		200	0	[{"value":436,"displayValue":"436"}] [{"value":2056,"displayValue":"2056㋕"}]
+聖	せい		0	0	
+肆	し		98	0	
+股	また		200	0	[{"value":21448,"displayValue":"21448"}]
+肩	かた		200	0	[{"value":1524,"displayValue":"1524"}]
+胃	い		200	0	[{"value":2594,"displayValue":"2594"}]
+胆	い		0	0	
+胆	たん		98	0	
+背	せ		200	0	[{"value":3236,"displayValue":"3236"}]
+背	せい		200	0	[{"value":3236,"displayValue":"3236"}]
+胡	こ		0	0	
+胡盧	ころ		-2	0	
+胡芦	ころ		-4	0	
+胡蘆	ころ		-1	0	
+胯	また		-102	0	
+能う	よう		-103	0	
+脊	せ		-101	0	
+脊	せい		-101	0	
+脱	だつ		0	0	
+腰	よう		-1	0	[{"value":3580,"displayValue":"3580"}]
+腹	はら		200	0	[{"value":3687,"displayValue":"3687"}]
+腹水	ふくすい		0	0	
+膵	すい		0	0	
+臥位	がい		0	0	
+自	じ		0	0	
+自摸	ツモ		0	0	
+至	し		0	0	
+至要	しよう		0	0	
+舌	した		200	0	[{"value":3236,"displayValue":"3236"}]
+舞う	まう	v5	200	0	[{"value":10921,"displayValue":"10921"}]
+艇	てい		0	0	
+艪	ろ		-1	0	
+艫	ろ		0	0	
+艮	こん		-1	0	
+艮	ごん		0	0	
+良い	よい	adj-i	200	0	[{"value":153,"displayValue":"153"}] [{"value":70,"displayValue":"70㋕"}]
+良う	よう		-101	0	
+花	はな		200	0	[{"value":324,"displayValue":"324"}] [{"value":21448,"displayValue":"21448㋕"}]
+芽	め		200	0	[{"value":5712,"displayValue":"5712"}]
+苅る	かる	v5	-101	0	
+苑	その		99	0	
+苛む	さいなむ	v5	0	0	[{"value":21448,"displayValue":"21448"}] [{"value":15565,"displayValue":"15565㋕"}]
+苞	つと		0	0	
+苞苴	つと		-1	0	
+若	わか		0	0	
+苦	く		0	0	[{"value":6400,"displayValue":"6400"}]
+苧	お		-102	0	
+茄	なす		99	0	
+茄子	なす		200	0	[{"value":21448,"displayValue":"21448"}]
+茅	ち		-3	0	
+茲	ここ		-104	0	
+茶	ちゃ		200	0	[{"value":9661,"displayValue":"9661"}]
+荏	え		0	0	
+荷	か		0	0	[{"value":7386,"displayValue":"7386"}]
+荷	に		200	0	[{"value":7386,"displayValue":"7386"}]
+菓	か		0	0	
+菜	さい		0	0	
+菜	な		200	0	[{"value":36909,"displayValue":"36909"}]
+華	か		0	0	
+華	はな		99	0	
+葉	は		200	0	[{"value":2101,"displayValue":"2101"}]
+葉	よう		-1	1	[{"value":2101,"displayValue":"2101"}]
+葉	よう		0	0	[{"value":2101,"displayValue":"2101"}]
+著	ちょ		200	0	[{"value":12682,"displayValue":"12682"}]
+著る	きる	v1	-101	0	
+葫芦	ころ		-3	0	
+葫蘆	ころ		0	0	
+蒙	もう		0	0	
+蒙	もう		0	1	
+蒲	かま		-102	0	
+蓼	たで		0	0	
+蔡	さい		0	1	
+蔦	つた		0	0	[{"value":12682,"displayValue":"12682㋕"}]
+薗	その		-102	0	
+薙ぐ	なぐ	v5	0	0	
+薫く	たく	v5	0	0	
+薬	くすり		200	0	[{"value":555,"displayValue":"555"}] [{"value":21448,"displayValue":"21448㋕"}]
+薬	やく		0	0	[{"value":555,"displayValue":"555"}] [{"value":21448,"displayValue":"21448㋕"}]
+薬	薬		0	1	[{"value":555,"displayValue":"555"}] [{"value":21448,"displayValue":"21448㋕"}]
+藺	い		0	0	
+藻	も		200	0	[{"value":36909,"displayValue":"36909"}]
+蘇	そ		-1	0	
+蘇	そ		-102	0	
+虚	から		-101	0	
+蚊	か		200	0	[{"value":3940,"displayValue":"3940"}]
+蛇	じゃ		99	0	[{"value":3807,"displayValue":"3807"}] [{"value":3236,"displayValue":"3236㋕"}]
+蛾	が		0	0	[{"value":15565,"displayValue":"15565"}] [{"value":21448,"displayValue":"21448㋕"}]
+蝦蟆	かま		-113	0	
+蝦蟇	かま		-112	0	
+螺	ら		-2	0	
+蟇	かま		-111	0	
+蟻	あり		200	0	[{"value":10921,"displayValue":"10921"}] [{"value":5411,"displayValue":"5411㋕"}]
+血	ち		200	0	[{"value":1818,"displayValue":"1818"}]
+行	ぎょう		200	0	[{"value":3687,"displayValue":"3687"}]
+行	くだり		-2	0	[{"value":3687,"displayValue":"3687"}]
+行	こう		0	0	[{"value":3687,"displayValue":"3687"}]
+行	行		0	1	[{"value":3687,"displayValue":"3687"}]
+行う	おこなう	v5	200	0	[{"value":855,"displayValue":"855"}] [{"value":15565,"displayValue":"15565㋕"}]
+行く	いく	v5	200	0	[{"value":25,"displayValue":"25"}] [{"value":125,"displayValue":"125㋕"}]
+行く	ゆく	v5	198	0	[{"value":25,"displayValue":"25"}] [{"value":125,"displayValue":"125㋕"}]
+行る	行る	v5	-103	0	
+街	がい		200	0	[{"value":1289,"displayValue":"1289"}]
+衣	い		-1	0	[{"value":21448,"displayValue":"21448"}]
+衣架	いか		0	0	
+裁	さい		0	0	
+裏	り		0	0	[{"value":3580,"displayValue":"3580"}] [{"value":21448,"displayValue":"21448㋕"}]
+裡	り		-1	0	
+裳	も		0	0	
+製	せい		200	0	[{"value":3311,"displayValue":"3311"}]
+褐	かつ		-1	0	
+褻	け		0	0	
+西	せい		0	0	[{"value":2279,"displayValue":"2279"}]
+要	よう		0	0	
+要る	いる	v5	200	0	[{"value":4543,"displayValue":"4543"}] [{"value":2192,"displayValue":"2192㋕"}]
+覇	は		0	0	
+見	けん		0	0	
+見	み		0	0	
+見	見		0	1	
+見に行く	みにいく	v5	0	0	
+視	し		0	0	
+角	つの		200	0	[{"value":1699,"displayValue":"1699"}] [{"value":7971,"displayValue":"7971㋕"}]
+觜	し		0	0	
+解る	わかる	v5	199	0	[{"value":36909,"displayValue":"36909"}]
+言	げん		200	0	[{"value":12682,"displayValue":"12682"}]
+言	こと		99	0	[{"value":12682,"displayValue":"12682"}]
+言	言		0	1	[{"value":12682,"displayValue":"12682"}]
+言う	いう	v5	200	0	[{"value":29,"displayValue":"29"}] [{"value":89,"displayValue":"89㋕"}]
+言う	ゆう	v5	197	0	[{"value":29,"displayValue":"29"}] [{"value":89,"displayValue":"89㋕"}]
+言える	いえる	v1	0	0	[{"value":3940,"displayValue":"3940"}]
+記	き		0	0	[{"value":15565,"displayValue":"15565"}]
+記事	きじ		200	0	[{"value":1933,"displayValue":"1933"}]
+詞	し		0	0	
+試	し		0	0	
+試用	しよう		0	0	[{"value":21448,"displayValue":"21448"}]
+詩	し		200	0	[{"value":866,"displayValue":"866"}]
+詩余	しよ		0	0	
+話	わ		0	0	[{"value":112,"displayValue":"112"}]
+話す	はなす	v5	200	0	[{"value":67,"displayValue":"67"}] [{"value":7386,"displayValue":"7386㋕"}]
+該	がい		0	0	
+誌	し		200	0	[{"value":6858,"displayValue":"6858"}]
+語	ご		200	0	[{"value":1187,"displayValue":"1187"}]
+誤	ご		0	0	
+課	か		200	0	[{"value":4543,"displayValue":"4543"}]
+諡	し		0	0	
+諱む	いむ	v5	-2	0	
+諸	しょ		200	0	[{"value":6400,"displayValue":"6400"}]
+諾	う		-1	0	
+諾	お		0	0	
+諾	せ		-2	0	
+謂	いい		0	0	
+謂う	いう	v5	-102	0	
+謚	し		-1	0	
+譚	たん		0	0	
+豆汁	ご		0	0	
+豆油	ご		-1	0	
+豕	い		-2	0	
+豬	い		-1	0	
+貂	てん		0	0	
+貝	ばい		-1	0	[{"value":10921,"displayValue":"10921"}]
+貞	てい		0	0	
+財	たから		99	0	[{"value":9661,"displayValue":"9661"}]
+貨	たから		98	0	
+貪	たん		0	0	
+貮	に		95	0	
+貯める	ためる	v1	0	0	[{"value":9661,"displayValue":"9661"}] [{"value":3580,"displayValue":"3580㋕"}]
+貳	に		-104	0	
+貴	き		0	0	
+買う	かう	v5	200	0	[{"value":91,"displayValue":"91"}] [{"value":6400,"displayValue":"6400㋕"}]
+賀	が		0	0	
+賀意	がい		0	0	
+資	し		0	0	
+賜与	しよ		0	0	
+賽	さい		0	0	[{"value":21448,"displayValue":"21448"}] [{"value":21448,"displayValue":"21448㋕"}]
+贏つ	かつ	v5	-102	0	
+足袋	たび		200	0	[{"value":21448,"displayValue":"21448"}]
+路	じ		0	0	
+路	ち		0	0	
+躯	く		0	0	
+軌	き		0	0	
+軟	なん		0	0	
+転	てん		0	0	
+載	さい		0	0	
+載す	のす	v5	-1	0	
+載せる	のせる	v1	99	0	
+輪	わ		200	0	[{"value":6858,"displayValue":"6858"}]
+輻	や		0	0	
+轍	てつ		-1	0	
+辛	から		0	0	
+辞	じ		0	0	
+辞む	いなむ	v5	-101	0	
+辞める	やめる	v1	200	0	[{"value":2230,"displayValue":"2230"}] [{"value":3236,"displayValue":"3236㋕"}]
+迦羅	から		-2	0	
+迦羅	から		0	1	
+退める	やめる	v1	-102	0	
+透く	すく	v5	0	0	
+途	と		200	0	[{"value":36909,"displayValue":"36909"}]
+途	ど		-101	0	
+這う	はう	v5	200	0	[{"value":9661,"displayValue":"9661"}] [{"value":8739,"displayValue":"8739㋕"}]
+逝く	いく	v5	0	0	[{"value":15565,"displayValue":"15565"}]
+速め	はやめ		-1	0	
+速める	はやめる	v1	199	0	[{"value":36909,"displayValue":"36909"}]
+速目	はやめ		-3	0	
+逶迤	いい		-1	0	
+逶迤	いだ		-4	0	
+逶迱	いい		-2	0	
+逶迱	いだ		-5	0	
+逸れる	それる	v1	200	0	[{"value":4937,"displayValue":"4937㋕"}]
+遅	遅		0	1	
+遅れ	おくれ		200	0	[{"value":2650,"displayValue":"2650"}] [{"value":21448,"displayValue":"21448㋕"}]
+遅れる	おくれる	v1	200	0	[{"value":274,"displayValue":"274"}] [{"value":5712,"displayValue":"5712㋕"}]
+過	か		0	0	
+過多	かた		200	0	[{"value":36909,"displayValue":"36909"}]
+道	ち		-1	0	[{"value":265,"displayValue":"265"}] [{"value":21448,"displayValue":"21448㋕"}]
+達	たち		200	0	[{"value":293,"displayValue":"293"}] [{"value":118,"displayValue":"118㋕"}]
+達	達		0	1	[{"value":293,"displayValue":"293"}] [{"value":118,"displayValue":"118㋕"}]
+遣る	やる	v5	-101	0	[{"value":21448,"displayValue":"21448"}] [{"value":79,"displayValue":"79㋕"}]
+選	せん		200	0	[{"value":36909,"displayValue":"36909"}]
+選	選		0	1	
+選ぶ	えらぶ	v5	200	0	[{"value":354,"displayValue":"354"}] [{"value":15565,"displayValue":"15565㋕"}]
+遺事	いじ		0	0	
+遺児	いじ		200	0	[{"value":36909,"displayValue":"36909"}]
+邪	じゃ		0	0	[{"value":15565,"displayValue":"15565"}]
+邸	てい		0	0	
+部	べ		0	0	[{"value":1750,"displayValue":"1750"}]
+都	と		0	0	[{"value":6858,"displayValue":"6858"}]
+都	みやこ		200	0	[{"value":6858,"displayValue":"6858"}]
+都	都		0	1	[{"value":6858,"displayValue":"6858"}]
+都て	かつて		-103	0	
+酔う	よう	v5	200	0	[{"value":2650,"displayValue":"2650"}] [{"value":15565,"displayValue":"15565㋕"}]
+酢	す		200	0	[{"value":21448,"displayValue":"21448"}]
+酥	そ		0	0	
+酸	す		-102	0	[{"value":6858,"displayValue":"6858"}]
+酸い	すい	adj-i	0	0	
+醋	す		-101	0	
+采	さい		-101	0	
+采	さい		0	0	
+里	り		200	0	[{"value":15565,"displayValue":"15565"}]
+重	え		0	0	
+野	の		200	0	[{"value":6858,"displayValue":"6858"}]
+野	や		0	0	[{"value":6858,"displayValue":"6858"}]
+野老	ところ		0	0	
+釐	り		-102	0	
+金	かな		-101	0	[{"value":190,"displayValue":"190"}] [{"value":9661,"displayValue":"9661㋕"}]
+釜	かま		200	0	[{"value":36909,"displayValue":"36909"}]
+釵	さい		0	0	
+鈎	ち		-1	0	
+鈹	かわ		0	0	
+鉄	てつ		200	0	[{"value":3004,"displayValue":"3004"}]
+鉤	ち		0	0	[{"value":21448,"displayValue":"21448"}] [{"value":21448,"displayValue":"21448㋕"}]
+銅羅	どら		-1	0	
+銅鑼	どら		0	0	[{"value":21448,"displayValue":"21448㋕"}]
+鋤く	すく	v5	0	0	
+鋳る	いる	v1	200	0	[{"value":36909,"displayValue":"36909"}]
+錐	すい		0	0	
+錘	すい		0	0	
+鎌	かま		200	0	[{"value":21448,"displayValue":"21448"}]
+鎗	やり		-101	0	
+鐵	てつ		-101	0	
+鐸	たく		0	0	
+鑄る	いる	v1	-101	0	
+鑓	やり		-102	0	
+門	と		99	0	[{"value":1514,"displayValue":"1514"}]
+間	ま		200	0	[{"value":170,"displayValue":"170"}] [{"value":6400,"displayValue":"6400㋕"}]
+阿	あ		0	0	
+院	いん		0	0	
+陰	いん		0	0	[{"value":2860,"displayValue":"2860"}] [{"value":8739,"displayValue":"8739㋕"}]
+陸	む		95	0	[{"value":5712,"displayValue":"5712"}]
+陽	よう		200	0	[{"value":36909,"displayValue":"36909"}]
+階	しな		98	0	[{"value":1882,"displayValue":"1882"}]
+際	さい		200	0	[{"value":1608,"displayValue":"1608"}] [{"value":15565,"displayValue":"15565㋕"}]
+雄	お		0	0	[{"value":9661,"displayValue":"9661"}] [{"value":12682,"displayValue":"12682㋕"}]
+雅	が		0	0	
+雉	きじ		-1	0	[{"value":15565,"displayValue":"15565"}] [{"value":12682,"displayValue":"12682㋕"}]
+雉子	きじ		-102	0	
+雌	め		0	0	[{"value":6858,"displayValue":"6858"}] [{"value":15565,"displayValue":"15565㋕"}]
+離	り		0	0	
+離	離		0	1	
+離す	はなす	v5	200	0	[{"value":4725,"displayValue":"4725"}]
+難	なん		200	0	[{"value":36909,"displayValue":"36909"}]
+露	ろ		0	0	[{"value":7971,"displayValue":"7971"}]
+霾	ばい		0	0	
+静	せい		0	0	
+面	も		-102	0	[{"value":1862,"displayValue":"1862"}]
+革	かわ		200	0	[{"value":5411,"displayValue":"5411"}]
+韋陀	いだ		-107	0	
+韓	から		-1	0	
+韻	いん		200	0	[{"value":36909,"displayValue":"36909"}]
+頂く	いただく	v5	200	0	[{"value":2860,"displayValue":"2860"}] [{"value":692,"displayValue":"692㋕"}]
+頃	ころ		200	0	[{"value":866,"displayValue":"866"}] [{"value":1090,"displayValue":"1090㋕"}]
+顆	か		0	0	
+題	だい		200	0	[{"value":8739,"displayValue":"8739"}]
+食	し		-102	0	[{"value":10921,"displayValue":"10921"}]
+食	しょく		0	0	[{"value":10921,"displayValue":"10921"}]
+食	しょく		200	0	[{"value":10921,"displayValue":"10921"}]
+食	じき		-101	0	[{"value":10921,"displayValue":"10921"}]
+食べる	たべる	v1	200	0	[{"value":128,"displayValue":"128"}] [{"value":6400,"displayValue":"6400㋕"}]
+飯	いい		0	0	[{"value":21448,"displayValue":"21448"}] [{"value":15565,"displayValue":"15565㋕"}]
+飲	いん		0	0	
+飲	飲		0	1	
+飲む	のむ	v5	200	0	[{"value":186,"displayValue":"186"}] [{"value":6006,"displayValue":"6006㋕"}]
+飼う	かう	v5	200	0	[{"value":1187,"displayValue":"1187"}]
+飼養	しよう		0	0	
+餌	え		99	0	[{"value":3807,"displayValue":"3807"}] [{"value":3392,"displayValue":"3392㋕"}]
+餘	よ		-101	0	
+香	か		0	0	
+香具師	やつ		0	0	[{"value":21448,"displayValue":"21448"}]
+香蒲	かま		-103	0	
+馬医	ばい		0	0	
+馬手	めて		0	0	
+駄	だ		0	0	
+駄津	だつ		0	0	
+駆る	かる	v5	200	0	[{"value":10921,"displayValue":"10921"}]
+駆使	くし		200	0	[{"value":15565,"displayValue":"15565"}]
+駈る	かる	v5	99	0	
+駕	が		0	0	
+駟	し		0	0	
+騅	すい		0	0	
+騎	き		0	0	
+驢	ろ		-2	0	
+骰子	さい		-102	0	
+骸	から		-101	0	
+高	たか		200	0	[{"value":4383,"displayValue":"4383"}]
+鬆	す		0	0	
+鬼	き		99	0	[{"value":4725,"displayValue":"4725"}]
+魂	こん		0	0	[{"value":4070,"displayValue":"4070"}]
+魔	ま		200	0	[{"value":12682,"displayValue":"12682"}]
+魯	ろ		-1	0	
+魯	ろ		-1	1	
+魯	ろ		0	0	
+鮠	はや		0	0	
+鯔	いな		0	0	
+鯤	こん		0	0	
+鰷	はや		-1	0	
+鰻	う		-1	0	[{"value":12682,"displayValue":"12682㋕"}]
+鱒	ます		0	0	[{"value":15565,"displayValue":"15565"}] [{"value":10921,"displayValue":"10921㋕"}]
+鳥渡	ちょっと		-102	0	
+鳥渡	ちょと		-105	0	
+鳴く	なく	v5	200	0	[{"value":4725,"displayValue":"4725"}] [{"value":21448,"displayValue":"21448㋕"}]
+鵜	う		0	0	
+鷹	たか		200	0	[{"value":10921,"displayValue":"10921"}] [{"value":21448,"displayValue":"21448㋕"}]
+鹿	か		0	0	[{"value":3687,"displayValue":"3687"}] [{"value":9661,"displayValue":"9661㋕"}]
+麁	そ		-1	0	
+麤	そ		-2	0	
+麻	お		-101	0	
+黄	き		0	0	[{"value":15565,"displayValue":"15565"}]
+黄血	きじ		0	0	
+黄鼬	てん		-101	0	
+鼎	てい		-1	0	
+鼻	はな		200	0	[{"value":2192,"displayValue":"2192"}] [{"value":21448,"displayValue":"21448㋕"}]
+齊	せい		-101	0	
+齒	は		-101	0	
+齲歯	くし		-2	0	
+𣠽	つか		-1	0	
+２	に		99	0	
+２位	にい		-1	0	
+２尉	にい		-1	0	
+４	し		99	0	
+４つ	よつ		97	0	
+５	い		93	0	
+５	いつ		96	0	
+５	ご		99	0	
+５日	いつか		200	0	[{"value":15565,"displayValue":"15565"}]
+５０	い		-106	0	[{"value":15565,"displayValue":"15565"}]
+６	む		96	0	
+８	や		96	0	
+８つ	やつ		97	0	
+９	く		96	0	
+９	ここ		87	0	
+ＩＮ	イン		99	0	
+ＫＥＤＯ	ケド		0	1	
+ＮＡＳ	ナス		0	0	
+ＮａＮ	ナン		0	0	
+ＴＥＬ	テル		0	0	
+ＴＥＮ	テン		0	0	
+Ｙ	ワイ		0	0	
+ｙ	ワイ		-1	0	

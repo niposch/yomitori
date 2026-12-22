@@ -25,11 +25,12 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Toast
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Hiroi's own button over other apps, which opens it on the screen. The accessibility service shows
  * it, so it needs no permission of its own, and it's switched on and off in Hiroi ([setShown]).
- * Dragged, it stays against the edge it's let go nearest; dropped on the cross that shows
+ * Dragged, it stays where it's let go, anywhere on the screen; dropped on the cross that shows
  * meanwhile, it's switched off, and only it: Android's accessibility button takes the service with
  * it when it's removed that way.
  */
@@ -65,13 +66,13 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
         remove()
     }
 
-    /** The screen was turned: the same place on it as it is now */
+    /** Where it was let go; with the screen turned since, the same place on it as it is now */
     fun place() {
         val view = button ?: return
         val (fx, fy) = place(prefs)
         val rest = rest()
-        at.x = rest.left + (fx * rest.width()).toInt()
-        at.y = rest.top + (fy * rest.height()).toInt()
+        at.x = rest.left + (fx * rest.width()).roundToInt()
+        at.y = rest.top + (fy * rest.height()).roundToInt()
         windows.updateViewLayout(view, at)
     }
 
@@ -158,9 +159,9 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
                         showCross()
                     }
                     if (dragging) {
-                        val room = room()
-                        at.x = (fromX + dx.toInt()).coerceIn(0, room.first - size)
-                        at.y = (fromY + dy.toInt()).coerceIn(0, room.second - size)
+                        val rest = rest()
+                        at.x = (fromX + dx.toInt()).coerceIn(rest.left, rest.right)
+                        at.y = (fromY + dy.toInt()).coerceIn(rest.top, rest.bottom)
                         windows.updateViewLayout(view, at)
                         val now = onCross(event.rawX, event.rawY)
                         if (now != over) {
@@ -181,10 +182,9 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
                         else -> {
                             val rest = rest()
                             prefs.edit()
-                                .putFloat(KEY_X, if (at.x < rest.centerX()) 0f else 1f)
-                                .putFloat(KEY_Y, ((at.y - rest.top) / rest.height().coerceAtLeast(1).toFloat()).coerceIn(0f, 1f))
+                                .putFloat(KEY_X, (at.x - rest.left) / rest.width().coerceAtLeast(1).toFloat())
+                                .putFloat(KEY_Y, (at.y - rest.top) / rest.height().coerceAtLeast(1).toFloat())
                                 .apply()
-                            place()
                         }
                     }
                 }
@@ -231,13 +231,13 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
 
     private fun room(): Pair<Int, Int> = windows.currentWindowMetrics.bounds.let { it.width() to it.height() }
 
-    /** Where its corner may rest: the button clear of the status bar, and of the navigation bar, which is at a side with the phone held sideways */
+    /** Where its corner may be: anywhere but over the status and navigation bars, where Android's own swipes would take a drag from it */
     private fun rest(): Rect {
         val metrics = windows.currentWindowMetrics
         val bars = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
         val left = bars.left
-        val top = bars.top + MARGIN_DP.px
-        return Rect(left, top, (metrics.bounds.width() - bars.right - size).coerceAtLeast(left), (metrics.bounds.height() - bars.bottom - MARGIN_DP.px - size).coerceAtLeast(top))
+        val top = bars.top
+        return Rect(left, top, (metrics.bounds.width() - bars.right - size).coerceAtLeast(left), (metrics.bounds.height() - bars.bottom - size).coerceAtLeast(top))
     }
 
     private val Float.px get() = service.dp(this)
@@ -256,9 +256,6 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
 
         private const val SIZE_DP = 48f
 
-        /** Between it and the bars above and below */
-        private const val MARGIN_DP = 8f
-
         private const val CROSS_DP = 60f
         private const val CROSS_UP_DP = 120f
         private const val CROSS_REACH_DP = 60f
@@ -269,7 +266,7 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
 
         private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        /** Its place, across and down, each 0 to 1: at the right, above the sheet, until it's moved */
+        /** Its place, across and down, each 0 to 1 between the bars: at the right, above the sheet, until it's moved */
         private fun place(prefs: SharedPreferences) = prefs.getFloat(KEY_X, 1f) to prefs.getFloat(KEY_Y, 0.5f)
 
         /** Whether it's switched on, which it is to begin with; it shows while the service is on too */

@@ -314,8 +314,9 @@ class SearchActivity : Activity() {
                     rememberNow = true
                     // The word it's in, unless the text changed meanwhile
                     val text = queryView.text.toString()
-                    lookup.wordStart(text, offset) { start ->
-                        if (isDestroyed || queryView.text.toString() != text) return@wordStart
+                    lookup.wordAt(text, offset) { word ->
+                        if (isDestroyed || queryView.text.toString() != text) return@wordAt
+                        val start = word?.first ?: offset
                         steps.show(step(at = start), lookup.scrollY)
                         returnScroll = null
                         lookUpAt(start)

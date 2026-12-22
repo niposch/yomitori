@@ -52,7 +52,7 @@ object Grammar {
     }
 
     /** What finds constructions, with [split] for a sentence's words; made once, as it reads all the rules */
-    class Finder(private val split: (String) -> List<Morpheme>) {
+    class Finder(val split: (String) -> List<Morpheme>) {
         private val rules = points.map { point -> point to point.sequences.map { JplensSequence(it, split) } }
 
         /**

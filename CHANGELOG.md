@@ -9,6 +9,14 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.12.0
+
+- **Text is split into words properly**: 待つのやめてって is 待つ・の・やめて・って, no longer 待つ・のや・めて・って, as the words that fit together best are taken instead of the longest one at each place. A tap looks up the word shown. With *Grammar hints* downloaded it's better still.
+- **Small っ, ゃ, ゅ and ょ that OCR read big** (つて for って) are put right.
+- **Select characters in the sheet's text** by holding them and dragging the handles, and exactly those are looked up.
+- The handles on the picture are smaller and see-through, and no longer catch taps on the text beside them.
+- **The Hiroi button stays wherever you drop it**, not only at an edge. Only Android's status and navigation bars stay free, as their own swipes would take it.
+
 ## 5.11.0
 
 - **Hiroi has its own floating button**, instead of Android's accessibility button. Switch it on and off on the home screen, or with the *Hiroi button* tile in the quick settings. Dragging it onto the cross only hides the button; it used to turn Hiroi off altogether.

@@ -313,12 +313,62 @@ class Translator(
         val fits: ((TermEntry) -> Boolean)? = null,
     )
 
+    /**
+     * An entry the text from some place on matches, as far as [source] reaches: for every length,
+     * unlike a lookup's results, which have an entry once, with the longest ([WordSplitter]).
+     * [name]: it's from a dictionary of names.
+     */
+    class Match(val source: String, val entry: TermEntry, val inflections: List<String>, val transformed: String, val meta: List<TermMeta>, val name: Boolean)
+
+    /** All the entries [text] matches from [start] on, whatever their length */
+    fun matches(text: String, start: Int): List<Match> {
+        val (end, candidates) = candidates(text, start, text.length) ?: return emptyList()
+        val options = options()
+        val kinds = kinds()
+        val matched = mutableListOf<Pair<TermEntry, Candidate>>()
+        fun add(candidates: List<Candidate>) {
+            val byForm = HashMap<String, MutableList<TermEntry>>()
+            for (entry in store.findTerms(candidates.mapTo(LinkedHashSet()) { it.form })) {
+                byForm.getOrPut(entry.expression) { mutableListOf() } += entry
+                if (entry.reading != entry.expression) byForm.getOrPut(entry.reading) { mutableListOf() } += entry
+            }
+            for (candidate in candidates) for (entry in byForm[candidate.form].orEmpty()) {
+                if (candidate.fits?.invoke(entry) == false) continue
+                if (entry.dictionary in options.partsOfSpeechFilterOff || accepts(candidate, entry)) matched += entry to candidate
+            }
+        }
+        add(candidates)
+        val extra = mixed(text.substring(start, end), matched.maxOfOrNull { it.second.source.length } ?: 0)
+        if (extra.isNotEmpty()) add(extra)
+        val expressions = matched.mapTo(HashSet()) { it.first.expression }
+        val meta = if (expressions.isEmpty()) emptyMap() else store.findTermMeta(expressions).groupBy { it.expression }
+        return matched.map { (entry, candidate) ->
+            Match(candidate.source, entry, candidate.inflections, candidate.transformed, meta[entry.expression].orEmpty(), kinds[entry.dictionary]?.onlyWithoutWords == true)
+        }
+    }
+
+    private fun accepts(candidate: Candidate, entry: TermEntry) =
+        Deinflector.accepts(candidate.conditions, entry.rules, entry.expression, entry.reading, "${entry.termTags} ${entry.definitionTags}")
+
     /** [definitions]: read the results' glossaries (not needed for furigana, say). [until]: no word reaches past it (a selection's end). */
     fun lookUp(text: String, start: Int, definitions: Boolean = true, until: Int = text.length): LookupResult? {
+        val (end, candidates) = candidates(text, start, until) ?: return null
+        val terms = match(candidates, definitions) { longest -> mixed(text.substring(start, end), longest) }
+        if (isLatin(text[start]) && terms.isEmpty()) return null
+
+        val kanji = if (!Japanese.isKanji(text[start])) emptyList() else kanjiEntries(text[start].toString())
+        val matched = terms.firstOrNull()?.source?.length ?: 1
+        return LookupResult(start, start + matched, terms, kanji)
+    }
+
+    private fun isLatin(c: Char) = TextVariants.isLatin(c) || Fuseji.isFuseji(c)
+
+    /** What to look up for the words from [start] in [text], and how far they were looked for; null if none starts there */
+    private fun candidates(text: String, start: Int, until: Int): Pair<Int, List<Candidate>>? {
         if (start !in text.indices || !TextVariants.scans(text[start]) && !Fuseji.isFuseji(text[start])) return null
         // From a Latin letter or digit (Ｔシャツ, ＣＤ, １日) or a censored character (○ね), as Yomitan's
         // popup: only with Japanese text near, and only a word
-        val latin = TextVariants.isLatin(text[start]) || Fuseji.isFuseji(text[start])
+        val latin = isLatin(text[start])
         // As many characters as Yomitan's "Text scan length" says
         val length = options().scanLength
         if (latin && text.substring(start, minOf(text.length, start + length)).none(Japanese::isJapanese)) return null
@@ -335,16 +385,9 @@ class Translator(
         }
 
         candidates += censored(text.substring(start, end))
-
-        val terms = match(candidates, definitions) { longest -> mixed(text.substring(start, end), longest) }
-        if (latin && terms.isEmpty()) return null
-
-        val kanji = if (!Japanese.isKanji(text[start])) emptyList() else kanjiEntries(text[start].toString())
-        val matched = terms.firstOrNull()?.source?.length ?: 1
-        return LookupResult(start, start + matched, terms, kanji)
+        return end to candidates
     }
 
-    /** [character] in the kanji dictionaries, with its frequencies */
     private fun kanjiEntries(character: String): List<KanjiEntry> {
         val frequencies = store.findKanjiMeta(character).mapNotNull { m -> Yomitan.frequency(m, null)?.let { m.dictionary to it } }
         return store.findKanji(character).map { it.copy(frequencies = frequencies) }
@@ -454,7 +497,7 @@ class Translator(
         for (candidate in candidates) {
             for (entry in byForm[candidate.form].orEmpty()) {
                 if (candidate.fits?.invoke(entry) == false) continue
-                if (entry.dictionary !in options.partsOfSpeechFilterOff && !Deinflector.accepts(candidate.conditions, entry.rules, entry.expression, entry.reading, "${entry.termTags} ${entry.definitionTags}")) continue
+                if (entry.dictionary !in options.partsOfSpeechFilterOff && !accepts(candidate, entry)) continue
                 val split = forms[entry]
                 if (split == null) {
                     matched.putIfAbsent(entry, candidate)

@@ -37,42 +37,7 @@ object Furigana {
     }
 
     /**
-     * Running text (a sentence) split into words with readings, as Yomitan's scanning parser
-     * splits it, for sentence furigana and the search page: [lookUp] gives the dictionary word at a
-     * position, as the overlay finds it. Words are looked up at every character, kana too, so a
-     * word with a kana prefix is one word (ご飯, not ご + 飯 read めし). Text no word starts in is
-     * one segment until the next word; a word of one character only counts if it's Japanese.
-     */
-    fun forText(text: String, lookUp: (String, Int) -> TermGroupLike?): List<List<Segment>> {
-        val out = mutableListOf<List<Segment>>()
-        val unmatched = StringBuilder()
-        fun flush() {
-            if (unmatched.isEmpty()) return
-            out += listOf(Segment(unmatched.toString(), null))
-            unmatched.clear()
-        }
-        var i = 0
-        while (i < text.length) {
-            val term = lookUp(text, i)
-            val length = term?.source?.length ?: 0
-            if (term != null && length > 0 && i + length <= text.length && (length > 1 || Japanese.isJapanese(text[i]))) {
-                flush()
-                out += forSource(text.substring(i, i + length), term.expression, term.reading)
-                i += length
-            } else {
-                unmatched.append(text[i])
-                i++
-            }
-        }
-        flush()
-        return out
-    }
-
-    /** The parts of a looked-up word [forText] needs. */
-    data class TermGroupLike(val source: String, val expression: String, val reading: String)
-
-    /**
-     * [words] of [text] (as [forText] splits it) with the furigana a web page wrote over the text
+     * [words] of [text] (as [io.github.kvth.hiroi.dictionary.WordSplitter] splits it) with the furigana a web page wrote over the text
      * ([rubies], over [text]) in place of the readings found: characters a ruby is over are read
      * as it says (one segment, as the page wrote it, so 出会 read でく stays so), a word's
      * segments no ruby is over keep their readings, and what's left of a segment a ruby cuts into

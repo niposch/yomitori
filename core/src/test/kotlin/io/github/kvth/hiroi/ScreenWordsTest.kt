@@ -42,7 +42,7 @@ class ScreenWordsTest {
     @Test
     fun theWholeTextIsCounted() {
         // Latin text no word starts in, then a word
-        val screen = ScreenWords.of(Furigana.forText("OK 本") { text, i -> if (text[i] == '本') Furigana.TermGroupLike("本", "本", "ほん") else null })
+        val screen = ScreenWords.of(listOf(listOf(Furigana.Segment("OK ", null)), listOf(Furigana.Segment("本", "ほん"))))
         assertEquals(listOf(Ruby(3, 4, "ほん")), screen.rubies)
         assertEquals(listOf(3..3), screen.words)
     }

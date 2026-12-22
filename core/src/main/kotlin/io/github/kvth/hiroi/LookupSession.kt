@@ -28,6 +28,7 @@ import io.github.kvth.hiroi.dictionary.KanjiEntry
 import io.github.kvth.hiroi.dictionary.LookupResult
 import io.github.kvth.hiroi.dictionary.TermGroup
 import io.github.kvth.hiroi.dictionary.Translator
+import io.github.kvth.hiroi.dictionary.WordSplitter
 import io.github.kvth.hiroi.dictionary.Wildcard
 import io.github.kvth.hiroi.japanese.Grammar
 import io.github.kvth.hiroi.japanese.KanjiParts
@@ -402,7 +403,7 @@ class LookupSession(
     }
 
     /**
-     * [text] in words with their readings, as Yomitan's scanning parser splits it, for [onResult]
+     * [text] in words with their readings, as [WordSplitter] splits it, for [onResult]
      * on the main thread; nothing if there are no dictionaries or it fails.
      */
     fun parse(text: String, onResult: (List<List<Furigana.Segment>>) -> Unit) {
@@ -415,9 +416,18 @@ class LookupSession(
         }
     }
 
-    /** [text] in words with their readings ([Furigana.forText]), on the lookup thread */
-    private fun words(text: String): List<List<Furigana.Segment>> = Furigana.forText(text) { t, i ->
-        translator.lookUp(t, i, definitions = false)?.terms?.firstOrNull()?.let { Furigana.TermGroupLike(it.source, it.expression, it.reading) }
+    private val splitter = WordSplitter(translator) { host.grammar()?.split }
+
+    /** [text] in words with their readings, on the lookup thread */
+    private fun words(text: String): List<List<Furigana.Segment>> = splitter.split(text)
+
+    /** [texts] as OCR read them, for [onResult] on the main thread with small kana it read big put right ([WordSplitter.smallKana]); nothing without dictionaries */
+    fun smallKana(texts: List<String>, onResult: (List<String>) -> Unit) {
+        worker.execute {
+            val fixed = runCatching { if (dictionaries.enabledDictionaries().isEmpty()) null else texts.map(splitter::smallKana) }
+                .onFailure { host.log("Checking OCR's small kana failed", it) }.getOrNull() ?: return@execute
+            host.onMain { onResult(fixed) }
+        }
     }
 
     /**

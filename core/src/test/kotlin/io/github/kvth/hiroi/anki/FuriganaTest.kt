@@ -7,6 +7,7 @@ import io.github.kvth.hiroi.dictionary.KanjiEntry
 import io.github.kvth.hiroi.dictionary.TermEntry
 import io.github.kvth.hiroi.dictionary.TermMeta
 import io.github.kvth.hiroi.dictionary.Translator
+import io.github.kvth.hiroi.dictionary.WordSplitter
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -87,19 +88,15 @@ class FuriganaTest {
         override fun findTermsByAffix(affix: String, suffix: Boolean, limit: Int) = emptyList<TermEntry>()
     })
 
-    private fun parse(text: String) = Furigana.forText(text) { t, i ->
-        translator.lookUp(t, i, definitions = false)?.terms?.firstOrNull()?.let { Furigana.TermGroupLike(it.source, it.expression, it.reading) }
-    }
+    private fun parse(text: String) = WordSplitter(translator).split(text)
 
     private fun words(text: String) = parse(text).map { word -> word.joinToString("") { it.text } }
 
     @Test
-    fun parsesTextIntoWordsAsYomitansScanningParser() {
+    fun parsesTextIntoWords() {
         // Looked up at kana too: ご飯 is one word, not ご and 飯 read めし
         assertEquals(listOf("ご飯", "を", "食べた"), words("ご飯を食べた"))
         assertEquals("ご 飯[はん]を 食[た]べた", Furigana.plain(parse("ご飯を食べた").flatten()))
-        // Longest match first, as Yomitan's parser: the greedy split MeCab would avoid
-        assertEquals(listOf("この", "先生", "きのこ", "る"), words("この先生きのこる"))
     }
 
     @Test

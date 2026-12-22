@@ -26,6 +26,6 @@ object FieldCursor {
         return from..to
     }
 
-    /** Where the word [character] is in starts, of [words] (as [ScreenWords] has them); [character] if it's in none */
-    fun wordStart(words: List<IntRange>, character: Int): Int = words.firstOrNull { character in it }?.first ?: character
+    /** The word [character] is in, of [words] (as [ScreenWords] has them); null if it's in none */
+    fun word(words: List<IntRange>, character: Int): IntRange? = words.firstOrNull { character in it }
 }

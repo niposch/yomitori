@@ -508,6 +508,8 @@ class LookupActivity : Activity() {
             setTextIsSelectable(true)
             textSize = 22f
             setLineSpacing(0f, 1.2f)
+            onSelection = ::textSelected
+            wordAt = { at -> parsed[text.toString()]?.let { FieldCursor.word(ScreenWords.of(it).words, at) } }
         }
         listenForWordTaps()
         // Where its cursor goes, what OCR thought the characters beside it might be instead ([showAlternatives])
@@ -907,8 +909,9 @@ class LookupActivity : Activity() {
      * The results shown stay until the new ones are there; with none, "Looking up…" if it takes a
      * moment. [quiet]: the caller selects the word itself.
      * [selected]: what a finger slid over ([slideEnded]) stays selected, and the word ends in it.
+     * [until]: the word ends there at the latest.
      */
-    private fun lookUpAt(offset: Int, quiet: Boolean = false, selected: Pair<Int, Int>? = null) {
+    private fun lookUpAt(offset: Int, quiet: Boolean = false, selected: Pair<Int, Int>? = null, until: Int? = null, onResult: (Lookup) -> Unit = ::showLookup) {
         if (!hasText) return
         tapped = null
         // A slide's lookup it replaces won't be back
@@ -919,25 +922,60 @@ class LookupActivity : Activity() {
         picked = selected
         selected?.let { (start, end) ->
             textView.requestFocus()
-            Selection.setSelection(textView.text as Spannable, start, end)
+            selectInText(start, end)
             highlightOnScreen(start, end)
         }
         // Selected from the tap on, and more of it once the word is known, rather than nothing in between
         if (!quiet && selected == null && offset < textView.length()) {
-            Selection.setSelection(textView.text as Spannable, offset, offset + 1)
+            selectInText(offset, offset + 1)
         }
         textView.removeCallbacks(lookingUp)
         textView.postDelayed(lookingUp, LOOKING_UP_MS)
         // A word counts once per screen in the lookup history; one a web page wrote furigana over is read as it says
-        lookup.lookUp(textView.text.toString(), offset, screen = captureGeneration, page = shownBlock?.pageMarkup() ?: PageMarkup(), until = selected?.second ?: textView.text.length, onResult = ::showLookup)
+        lookup.lookUp(textView.text.toString(), offset, screen = captureGeneration, page = shownBlock?.pageMarkup() ?: PageMarkup(), until = until ?: selected?.second ?: textView.text.length, onResult = onResult)
     }
 
     /** The word the tapped character at [offset] is in, looked up; swiping, or the handles, choose a part of it */
     private fun lookUpTapped(offset: Int) {
         val tap = Any()
         tapped = tap
-        if (offset < textView.length()) Selection.setSelection(textView.text as Spannable, offset, offset + 1)
-        lookup.wordStart(textView.text.toString(), offset) { start -> if (tapped === tap && !isDestroyed) lookUpAt(start) }
+        if (offset < textView.length()) selectInText(offset, offset + 1)
+        lookup.wordAt(textView.text.toString(), offset) { word ->
+            if (tapped !== tap || isDestroyed) return@wordAt
+            if (word == null) return@wordAt lookUpAt(offset)
+            lookUpAt(word.first, until = word.last + 1) { outcome ->
+                // Only a part before the tap has an entry (で of でした): what there is from the tap on
+                if (word.first < offset && (outcome as? Lookup.Found)?.result?.let { it.end > offset } != true) lookUpAt(offset) else showLookup(outcome)
+            }
+        }
+    }
+
+    /** Hiroi selects [start] to [end] in the text itself, rather than you by hand ([textSelected]) */
+    private fun selectInText(start: Int, end: Int) {
+        selecting = true
+        Selection.setSelection(textView.text as Spannable, start, end)
+        selecting = false
+    }
+
+    private var selecting = false
+
+    /**
+     * Characters selected in the text by hand (held, or its handles dragged): once they stay so a
+     * moment, exactly those are looked up, as those a finger slides over on the picture are. The
+     * selection stays, for Android's menu over it.
+     */
+    private fun textSelected(start: Int, end: Int) {
+        if (selecting) return
+        textView.removeCallbacks(lookUpSelection)
+        if (hasText && !joining && start in 0 until end && (start to end) != (picked ?: lookedUp)) textView.postDelayed(lookUpSelection, SELECTED_MS)
+    }
+
+    private val lookUpSelection = Runnable {
+        val range = textView.selectionStart to textView.selectionEnd
+        val text = textView.text
+        if (!hasText || editing || range.first !in 0 until range.second || range.second > text.length) return@Runnable
+        val from = (range.first until range.second).firstOrNull { text[it].isLetterOrDigit() } ?: return@Runnable
+        lookUpAt(from, quiet = true, selected = range)
     }
 
     /** The last tap, while its word is being found; null once something else is looked up or shown */
@@ -962,11 +1000,11 @@ class LookupActivity : Activity() {
             textView.performHapticFeedback(HapticFeedbackConstants.REJECT)
             return
         }
-        lookUpAt(to.first, quiet = true)
+        lookUpAt(to.first, quiet = true, until = to.last + 1)
         // Where it is shows at once, and stays for the next swipe if the word has no results (a particle)
         steppedTo = to.first to to.last + 1
         textView.requestFocus()
-        Selection.setSelection(textView.text as Spannable, to.first, to.last + 1)
+        selectInText(to.first, to.last + 1)
         highlightOnScreen(to.first, to.last + 1)
     }
 
@@ -1246,7 +1284,7 @@ class LookupActivity : Activity() {
                 // while the text has focus, which it lacks when the tap was on a box.
                 textView.requestFocus()
                 val (start, end) = picked ?: (outcome.result.start to outcome.result.end)
-                Selection.setSelection(textView.text as Spannable, start, end)
+                selectInText(start, end)
                 highlightOnScreen(start, end)
                 // The results and the translation once the finger is lifted, in the sheet pulled up or
                 // not: its audio and + Anki are theirs
@@ -2494,7 +2532,8 @@ class LookupActivity : Activity() {
         lookup.parse(block.text.substring(from, to)) { segments ->
             // Unless another box was tapped meanwhile
             if (isDestroyed || shownBlock !== block) return@parse
-            lookUpAt(from + FieldCursor.wordStart(ScreenWords.of(segments).words, at - from))
+            val word = FieldCursor.word(ScreenWords.of(segments).words, at - from)
+            lookUpAt(from + (word?.first ?: (at - from)), until = word?.let { from + it.last + 1 })
         }
         return true
     }
@@ -2547,7 +2586,7 @@ class LookupActivity : Activity() {
         if (text.isEmpty()) return
         picked = 0 to text.length
         textView.requestFocus()
-        Selection.setSelection(textView.text as Spannable, 0, text.length)
+        selectInText(0, text.length)
         highlightOnScreen(0, text.length)
     }
 
@@ -2592,7 +2631,7 @@ class LookupActivity : Activity() {
         if (range == picked) return
         picked = range
         textView.requestFocus()
-        Selection.setSelection(textView.text as Spannable, range.first, range.second)
+        selectInText(range.first, range.second)
         highlightOnScreen(range.first, range.second)
         overlay.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
         if (slideLooking) slideWanted = range else slideLookUp(range.first, range.second)
@@ -2897,6 +2936,7 @@ class LookupActivity : Activity() {
         overlay.highlight = null
         overlay.handles = false
         textView.removeCallbacks(lookingUp)
+        textView.removeCallbacks(lookUpSelection)
         tapped = null
         allShown = false
         sheetMax = false
@@ -3080,7 +3120,12 @@ class LookupActivity : Activity() {
                     ocrReadOf = screenshot
                     ocrMillis = took
                 }
+                val read = scan.newLines.map { it.text }
                 scanDone(scan)
+                // Its small kana read big (つて) put right, before most taps; a box shown already stays as it is
+                if (read.isNotEmpty()) lookup.smallKana(read) { fixed ->
+                    if (generation == captureGeneration && !isDestroyed && fixed != read) smallKanaFixed(scan.newLines.map { it.text }.zip(fixed).filter { (was, now) -> was != now }.toMap())
+                }
             }
         }
     }
@@ -3090,6 +3135,14 @@ class LookupActivity : Activity() {
         CaptureStore.source.pictures.map { Rect(it.left, it.top, it.right, it.bottom) }
             .filter { it.width() >= MIN_SWEEP_DP * dp && it.height() >= MIN_SWEEP_DP * dp }
             .ifEmpty { listOf(Rect(0, 0, screenshot.width, screenshot.height)) }
+
+    /** OCR's boxes with the texts in [fixed] (as read, to as they should be, as long) */
+    private fun smallKanaFixed(fixed: Map<String, String>) {
+        readBlocks = readBlocks.map { block -> fixed[block.text]?.takeIf { block.ocr && block !== shownBlock }?.let { block.copy(text = it) } ?: block }
+        overlay.showBlocks(fixes.applied(readBlocks))
+        refreshMarks()
+        keepRecent()
+    }
 
     private fun scanDone(scan: ScreenOcr.Scan) {
         scanning = false
@@ -3857,6 +3910,8 @@ class LookupActivity : Activity() {
         private const val TEXT_MOST_LARGE = 0.32f
 
         /** "Looking up…" shows only for a lookup that takes longer */
+        /** How long characters selected by hand stay the same before they're looked up */
+        private const val SELECTED_MS = 300L
         private const val LOOKING_UP_MS = 400L
 
         /** How far up, of the screen's height, a finger can move the frozen screen while the sheet is open */

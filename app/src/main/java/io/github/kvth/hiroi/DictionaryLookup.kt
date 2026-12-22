@@ -90,7 +90,8 @@ class DictionaryLookup(
     init {
         // Tatoeba's sentences on the phone, for the results' examples and cards (downloaded if they may be)
         OfflineExamples.start(activity)
-        if (DictionarySettings(activity).grammar) GrammarData.finder(activity)
+        // It also splits text into words
+        GrammarData.finder(activity)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -127,12 +128,16 @@ class DictionaryLookup(
 
     fun parse(text: String, onResult: (List<List<Furigana.Segment>>) -> Unit) = session.parse(text, onResult)
 
-    /** Where the word at [at] in [text] starts, as the dictionaries split the text: a tap anywhere on a word is for all of it. [at] itself if it's in none. */
-    fun wordStart(text: String, at: Int, onResult: (Int) -> Unit) {
+    fun smallKana(texts: List<String>, onResult: (List<String>) -> Unit) = session.smallKana(texts, onResult)
+
+    /** The word at [at] in [text], as the dictionaries split the text: a tap anywhere on a word is for all of it. Null if it's in none. */
+    fun wordAt(text: String, at: Int, onResult: (IntRange?) -> Unit) {
         val around = FieldCursor.stretch(text, at)
         // Without dictionaries nothing is split, and the lookup says so
-        if (at == around.first || around.isEmpty() || DictionaryDb.get(activity).enabledDictionaries().isEmpty()) return onResult(at)
-        parse(text.substring(around)) { segments -> onResult(around.first + FieldCursor.wordStart(ScreenWords.of(segments).words, at - around.first)) }
+        if (around.isEmpty() || DictionaryDb.get(activity).enabledDictionaries().isEmpty()) return onResult(null)
+        parse(text.substring(around)) { segments ->
+            onResult(FieldCursor.word(ScreenWords.of(segments).words, at - around.first)?.let { around.first + it.first..around.first + it.last })
+        }
     }
 
     fun lookUpWildcard(wildcard: Wildcard, onResult: (Lookup) -> Unit) = session.lookUpWildcard(wildcard, onResult)
