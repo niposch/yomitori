@@ -40,6 +40,7 @@ import io.github.kvth.hiroi.dictionary.DictionaryDb
 import io.github.kvth.hiroi.dictionary.DictionarySettings
 import io.github.kvth.hiroi.dictionary.Wildcard
 import io.github.kvth.hiroi.dictionary.get
+import io.github.kvth.hiroi.share.ShareTargets
 import io.github.kvth.hiroi.stats.LookupHistory
 import io.github.kvth.hiroi.stats.WordComments
 import io.github.kvth.hiroi.stats.get
@@ -297,6 +298,15 @@ class DictionaryLookup(
 
         /** AnkiDroid's card browser ([AnkiDroidApi.browse]) */
         override fun browseInLocalAnki(query: String, note: Long): Boolean = AnkiDroidApi.browse(activity, query, note)
+
+        override fun explainer(): String? = explainTarget()?.name
+
+        override fun explain(sentence: String) {
+            explainTarget()?.let { ShareTargets.send(activity, it, sentence) }
+        }
+
+        /** The first share target that asks for an explanation */
+        private fun explainTarget() = ShareTargets.load(activity).firstOrNull { it.asks }
 
         override fun play(audio: ByteArray, volume: Int) = player.play(audio, volume)
 

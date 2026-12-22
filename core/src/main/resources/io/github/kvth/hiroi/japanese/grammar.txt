@@ -1,0 +1,1014 @@
+# Grammar constructions Hiroi points out in a sentence (Grammar.kt), written for Hiroi.
+# Each is eight lines, then an empty one: id (kept in settings: don't rename), name, meaning in short,
+# pattern, how it's formed, what to know about it, an example and its translation.
+# In a pattern {ARU}, {NAI}, {II}, {IRU}, {SURU}, {NARU}, {DEKIRU} and {SHIMAU} stand for that word's forms,
+# {TE} for a て form's ending and {STEM} for what a verb without ます can end in (Grammar.kt has them).
+# A lookbehind says what must come before; it isn't part of what's found.
+
+ta-koto-ga-aru
+～たことがある
+have done before
+(?<=[ただ])(?:こと|事)[がはも]?{ARU}
+Past form of a verb + ことがある
+An experience you've had at some point. The negative, ～たことがない, is never having done it.
+日本に行ったことがある。
+I've been to Japan before.
+
+ru-koto-ga-aru
+～ことがある
+sometimes happens
+(?<=[うくぐすつぬぶむる])(?<!やる)(?:こと|事)[がも](?:あります|ある)
+Dictionary form of a verb + ことがある
+Something that happens now and then. With the past form it's an experience instead: 行ったことがある.
+電車が遅れることがある。
+The train is sometimes late.
+
+koto-ga-dekiru
+～ことができる
+can, be able to
+(?<=[うくぐすつぬぶむる])(?:こと|事)[がはも]{DEKIRU}
+Dictionary form of a verb + ことができる
+Being able or allowed to do something. A bit more formal than the potential form (泳げる).
+彼は漢字を読むことができる。
+He can read kanji.
+
+koto-ni-suru
+～ことにする
+decide to
+(?<=[うくぐすつぬぶむるい])(?:こと|事)に{SURU}
+Dictionary form or ない form + ことにする
+A decision you make yourself. ～ことにしている is a habit you decided on.
+毎日走ることにした。
+I decided to run every day.
+
+koto-ni-naru
+～ことになる
+it's been decided; end up
+(?<=[うくぐすつぬぶむるい])(?:こと|事)に{NARU}
+Dictionary form or ない form + ことになる
+Something settled by others or by how things went, not by you alone. ～ことになっている is a rule or arrangement.
+来月引っ越すことになった。
+It's been decided that I'm moving next month.
+
+koto-wa-nai
+～ことはない
+there's no need to
+(?<=[うくぐすつぬぶむる])(?:こと|事)は(?:ありません(?!でした)|ない(?!か))
+Dictionary form of a verb + ことはない
+Tells someone something isn't necessary, often to reassure them.
+心配することはない。
+There's no need to worry.
+
+te-iru
+～ている
+be doing; be in a state
+{TE}(?:{IRU})(?![うくら])
+て form of a verb + いる, often shortened to ～てる
+An action going on (食べている), a state that lasts after a change (結婚している, is married), or a habit.
+今、本を読んでいる。
+I'm reading a book right now.
+
+te-ta
+～てる
+short for ～ている
+{TE}(?:る(?!とこ|ところ)|た(?=[。！？!?…よねかのけん]|$)|ます|ました|ない(?=[。！？!?…よねかの]|$))
+て form of a verb, with the い of いる dropped
+How ～ている is usually said: 食べてる is 食べている, 食べてた is 食べていた.
+何してるの？
+What are you doing?
+
+te-aru
+～てある
+has been done and left that way
+(?:(?<=ん)で|(?<=[っいしけせえれめべねき見来着])て)(?:ありませんでした|ありました|あります|あったら|あった|あって|あれば|ある)(?!い)
+て form of a verb + ある
+The result of something someone did on purpose, still there. Who did it isn't said.
+窓が開けてある。
+The window has been opened (and left open).
+
+te-oku
+～ておく
+do in advance; leave as is
+{TE}(?:お|置)(?:きませんでした|きません|きました|きましょう|きます|かなかった|かない|かなきゃ|いたら|いた|いて|けば|こう|く|け|き)(?!な)(?!り)
+て form of a verb + おく, often shortened to ～とく
+Doing something now because it'll be useful later, or leaving something the way it is.
+飲み物を買っておいた。
+I bought drinks beforehand.
+
+toku
+～とく
+short for ～ておく
+(?<=[っいしんけせえれめべねき])(?<!もっ)(?<!ちょっ)(?<!ずっ)(?<!きっ)(?<!やっ)[とど](?:きます|きました|いて|いた|こう|く|け)(?=[。！？!?…よねかわからの]|$)
+て form with ～ておく said as ～とく (～でおく as ～どく)
+How ～ておく is often said: 言っとく is 言っておく.
+先に言っとくね。
+I'll tell you up front.
+
+te-shimau
+～てしまう
+end up doing; do completely
+{TE}{SHIMAU}
+て form of a verb + しまう
+Finishing something for good, or something happening that you regret or didn't mean to.
+財布を忘れてしまった。
+I went and forgot my wallet.
+
+chau
+～ちゃう
+short for ～てしまう
+(?<=[っいしんけせえれめべねき一-鿿])(?:ちゃ|じゃ)(?:いませんでした|いました|います|わなかった|わない|わなきゃ|いそう|ったら|った|って|えば|おう|う)
+て form with ～てしまう said as ～ちゃう (～でしまう as ～じゃう)
+How ～てしまう is usually said, with the same sense of finality or regret: 忘れちゃった is 忘れてしまった.
+宿題、忘れちゃった。
+Oops, I forgot my homework.
+
+te-miru
+～てみる
+try doing
+{TE}み(?:ませんか|ました|ましょう|ます|なかった|ない|たい|たら|た|て|れば|よう|る|ろ)
+て form of a verb + みる
+Doing something to see how it is. Trying hard but maybe failing is ～ようとする.
+一度食べてみてください。
+Please try eating it once.
+
+te-kudasai
+～てください
+please do
+{TE}(?:ください|下さい)
+て form of a verb + ください
+A polite request. With ないで it asks someone not to: 触らないでください.
+ちょっと待ってください。
+Please wait a moment.
+
+naide-kudasai
+～ないでください
+please don't
+ないで(?:ください|下さい)
+ない form of a verb + でください
+A polite request not to do something. Casually just ～ないで.
+ここで写真を撮らないでください。
+Please don't take photos here.
+
+te-hoshii
+～てほしい
+want someone to do
+{TE}(?:ほし|欲し)(?:くなかった|くない|かった|い)
+て form of a verb + ほしい
+What you want someone else to do; what you want to do yourself is ～たい. The person takes に.
+君に来てほしい。
+I want you to come.
+
+te-kureru
+～てくれる
+do for me
+{TE}くれ(?:ませんか|ませんでした|ません|ました|ます|なかった|ない|たら|た|て|れば|る)
+て form of a verb + くれる
+Someone does something for you or your side, and you're glad of it. As a question it's a request.
+友達が手伝ってくれた。
+A friend helped me.
+
+te-morau
+～てもらう
+have someone do for you
+{TE}(?:もら|貰)(?:いました|います|いましょう|えませんか|えます|えません|えない|える|えた|わない|わなかった|いたい|ったら|った|って|えば|おう|う)
+て form of a verb + もらう
+Getting someone to do something for you, seen from who gets it. The person who does it takes に.
+先生に直してもらった。
+I had my teacher correct it.
+
+te-itadaku
+～ていただく
+have someone kindly do
+{TE}(?:いただ|頂)(?:きました|きます|きたい|けませんか|けますか|けると|ければ|ける|いて|いた|く)
+て form of a verb + いただく
+The humble form of ～てもらう, for people you show respect to.
+説明していただけますか。
+Could you please explain it?
+
+te-ageru
+～てあげる
+do for someone
+{TE}(?:あげ|上げ)(?:ませんか|ました|ましょう|ます|なかった|ない|たい|たら|た|て|れば|よう|る)
+て form of a verb + あげる
+Doing someone a favour. Said to the person's face it can sound as if they owe you.
+妹に本を読んであげた。
+I read a book to my little sister.
+
+te-yaru
+～てやる
+do for (rough); I'll show you
+{TE}や(?:った|って|ろう|らない|りたい|る)(?=[。！？!?…よねかわぞぜか]|$|から)
+て form of a verb + やる
+A rough ～てあげる, to someone below you or close. Also defiance: 勝ってやる, I'll win, just you see.
+絶対に勝ってやる！
+I'm going to win, just you watch!
+
+te-kuru
+～てくる
+go and come back; start to; up to now
+{TE}(?:くる|くれば|きませんでした|きました|きます|きた|こない|こなかった|来る|来ます|来ました|来た|来ない)
+て form of a verb + くる
+Doing something and coming back, coming towards you, or a change that has been building up until now.
+だんだん寒くなってきた。
+It's been getting colder.
+
+te-iku
+～ていく
+go on doing; do and go
+{TE}(?:いく|いきます|いきました|いきたい|いこう|いった|行く|行きます|行きました|行った|行こう|行きたい)
+て form of a verb + いく
+Moving away from here, or a change that goes on from now.
+これからも日本語を勉強していく。
+I'll keep on studying Japanese.
+
+te-kara
+～てから
+after doing
+{TE}から
+て form of a verb + から
+First one thing, then the next. Not the から that means "because", which follows a full form: 食べたから.
+手を洗ってから食べる。
+I eat after washing my hands.
+
+te-mo-ii
+～てもいい
+may, it's okay to
+(?:{TE}|(?<=く)て)も(?:{II}|かまわない|構わない|かまいません|構いません|大丈夫)
+て form of a verb + もいい
+Permission. As a question it asks for it. ～なくてもいい is not having to.
+ここに座ってもいいですか。
+May I sit here?
+
+nakute-mo-ii
+～なくてもいい
+don't have to
+なくて(?:も(?:{II}|かまわない|構わない|かまいません|構いません|大丈夫)|いい)
+ない form without い + くてもいい
+Something isn't necessary.
+明日は来なくてもいい。
+You don't have to come tomorrow.
+
+te-wa-ikenai
+～てはいけない
+must not
+(?:{TE}は|ちゃ|じゃ)(?:いけ|行け)(?:ませんでした|ません|なかった|ない|ねえ)|(?:{TE}は|ちゃ|じゃ)(?:なりません|ならない|(?:だめ|ダメ|駄目)(?:だ|です|よ|$|[。！!]))
+て form of a verb + はいけない, or ～ちゃいけない, ～ちゃだめ
+Something isn't allowed.
+ここに入ってはいけない。
+You mustn't come in here.
+
+nakereba-naranai
+～なければならない
+have to, must
+(?:なければ|なけりゃ|なきゃ|なくては|なくちゃ|ないと)(?:(?:なら|いけ)(?:ませんでした|ません|なかった|ない|ねえ)|(?:だめ|ダメ|駄目))|(?:なきゃ|なくちゃ)(?![いよ良なだダ駄])|ないと(?=ね?[。！!…]|ね?$)
+ない form without い + ければならない, or ～なきゃ, ～なくちゃ, ～ないと
+Literally "if you don't, it won't do". Said aloud, the second half is often dropped: もう行かなきゃ.
+薬を飲まなければならない。
+I have to take medicine.
+
+nakereba-yokatta
+～ばよかった
+should have; I wish I had
+(?:(?<=[えけげせてねべめれ])ば|(?<=[ただ])ら)(?:よかった|良かった)
+ば or たら form + よかった; ～なければよかった for something done
+Regret about what wasn't done, or relief that it would have been fine.
+もっと早く来ればよかった。
+I should have come earlier.
+
+ba-ii
+～ばいい
+should; it'd be enough to
+(?<=[えけげせてねべめれ])ば(?:いいんです|いいです|いいの|いい)
+ば form of a verb + いい
+What would be the thing to do. どうすればいい asks for advice.
+どうすればいいの？
+What should I do?
+
+tara-dou
+～たらどう
+why don't you
+[ただ]ら(?:どう|いかが)(?:です|だ|か|$|[？?。！])
+たら form of a verb + どう
+A suggestion to someone. Can sound impatient.
+少し休んだらどう？
+Why don't you rest a little?
+
+tara-ii
+～たらいい
+should; it'd be good if
+[ただ]らいい
+たら form + いい
+Advice, or with な and のに a wish.
+先生に聞いたらいいよ。
+You should ask the teacher.
+
+ba-hodo
+～ば～ほど
+the more … the more
+[えけげせてねべめれ]ば[^。、！？!?]{1,8}ほど
+ば form + the same word's dictionary form + ほど
+As one thing goes up, so does the other.
+見れば見るほど好きになる。
+The more I look at it, the more I like it.
+
+hou-ga-ii
+～ほうがいい
+had better; should
+(?:ほう|方)が{II}
+Past form of a verb + ほうがいい; ない form for what not to do
+Advice, fairly strong: it hints that not doing so could go wrong.
+早く寝たほうがいいよ。
+You'd better go to bed early.
+
+yori-hou-ga
+～より～のほうが
+more than
+より[^。！？!?]{1,14}?(?:ほう|方)が
+A + より + B + のほうが
+B is more so than A: the one before ほうが wins.
+夏より冬のほうが好きだ。
+I like winter more than summer.
+
+hodo-nai
+～ほど～ない
+not as … as
+ほど[^。、！？!?]{1,10}?(?:くない|くなかった|くありません|じゃない|ではない|はない|はいない)
+Noun or plain form + ほど + negative
+The one before ほど has more of it. ～ほど～はない says nothing beats it.
+今日は昨日ほど寒くない。
+Today isn't as cold as yesterday.
+
+kamo-shirenai
+～かもしれない
+might, maybe
+かも(?:し|知)れ(?:ませんでした|ません|なかった|なく|ない|ねえ|ん)|かも(?=[。！!？?…ね]|$)
+Plain form + かもしれない (nouns directly), often just ～かも
+A possibility you can't rule out. Literally "whether it is can't be known".
+雨が降るかもしれない。
+It might rain.
+
+ni-chigai-nai
+～に違いない
+must be, no doubt
+に(?:違い|ちがい)(?:{NAI})
+Plain form or noun + に違いない
+You're convinced, from what you know, without having seen it.
+犯人は彼に違いない。
+The culprit must be him.
+
+hazu
+～はずだ
+should be, supposed to
+(?<=[うくぐすつぬぶむるただいなの])(?:はず|筈)(?:です|でした|だった|だ|なのに|なのだ|なんだ|じゃ|で|$|[。！？!?…])
+Plain form + はずだ (nouns with の)
+What you expect with good reason: it ought to be so. ～はずだった is what should have been but wasn't.
+彼はもう着いたはずだ。
+He should have arrived already.
+
+hazu-ga-nai
+～はずがない
+there's no way that
+(?:はず|筈)[がは]?{NAI}
+Plain form + はずがない
+You find it impossible, going by what you know.
+そんなはずがない。
+That can't be.
+
+wake-ja-nai
+～わけじゃない
+it's not that…
+(?:わけ|訳)(?:じゃ|では|でも){NAI}
+Plain form + わけじゃない (more formal: わけではない)
+Corrects a conclusion someone might draw: it doesn't mean that. Often with 別に or 全部.
+行きたくなかったわけじゃない。
+It's not that I didn't want to go.
+
+wake-ga-nai
+～わけがない
+there's no way that
+(?<!申し)(?:わけ|訳)[がは]?{NAI}
+Plain form + わけがない
+Strong denial: that couldn't possibly be. Not わけじゃない, which only says "it's not that…".
+彼が負けるわけがない。
+There's no way he'd lose.
+
+wake-ni-wa-ikanai
+～わけにはいかない
+can't very well
+(?:わけ|訳)に[はも](?:いかない|いかなかった|いきません|行かない|行きません|いかねえ|いかん)
+Dictionary form of a verb + わけにはいかない
+You could, but duty, manners or the situation don't let you.
+ここで諦めるわけにはいかない。
+I can't give up here.
+
+wake-da
+～わけだ
+so that's why; that means
+(?<=[うくぐすつぬぶむるただいな])(?<!どういう)(?<!言い)(?:わけ|訳)(?:です|だ|ね)
+Plain form + わけだ
+A conclusion that follows from what was said, or finally makes sense of it.
+だから怒っていたわけだ。
+So that's why they were angry.
+
+tsumori
+～つもり
+intend to
+(?<=[うくぐすつぬぶむるいただの])つもり
+Dictionary or ない form of a verb + つもりだ
+A plan you've made up your mind on. After the past form it's what you believe you did: 言ったつもり.
+来年日本に行くつもりだ。
+I intend to go to Japan next year.
+
+you-to-omou
+～ようと思う
+be thinking of doing
+(?<=[よおこごそとのぼもろ])(?<!だろ)(?<!しょ)うと(?:思|おも)(?:っています|っている|っていた|ってる|ってた|って|います|いました|った|う)
+Volitional form of a verb + と思う
+What you're thinking of doing. ～と思っている for something you've had in mind for a while.
+今日は早く帰ろうと思う。
+I think I'll go home early today.
+
+you-to-suru
+～ようとする
+try to; be about to
+(?<=[よおこごそとのぼもろ])(?<!だろ)(?<!しょ)うと{SURU}
+Volitional form of a verb + とする
+Making an effort that may fail, or being just about to. ～てみる is trying something out instead.
+彼は何か言おうとした。
+He tried to say something.
+
+you-ni-naru
+～ようになる
+come to, start to
+(?<=[うくぐすつぬぶむるい])(?:よう|様)に{NARU}
+Dictionary form or potential form + ようになる
+A gradual change into something you can do or usually do.
+漢字が読めるようになった。
+I've become able to read kanji.
+
+you-ni-suru
+～ようにする
+make sure to
+(?<=[うくぐすつぬぶむるい])(?:よう|様)に{SURU}
+Dictionary form or ない form of a verb + ようにする
+Making an effort so that something happens, often as a habit.
+毎日野菜を食べるようにしている。
+I make sure to eat vegetables every day.
+
+you-ni
+～ように
+so that; as; like
+(?<=[うくぐすつぬぶむるいたの])(?:よう|様)に(?![すしな])
+Plain form + ように (nouns with の)
+A goal (so that…), a likeness (like…) or as someone said or knows. At a sentence's end, a wish or an instruction.
+忘れないようにメモした。
+I made a note so that I wouldn't forget.
+
+you-da
+～ようだ
+seems; is like
+(?<=[うくぐすつぬぶむるいただなの])(?:よう|様)(?:です|でした|だった|だ|な(?!ら))
+Plain form + ようだ (nouns with の)
+A judgement from what you see or feel, or a comparison: 夢のようだ. ～みたいだ is the casual one.
+誰も居ないようだ。
+It seems nobody is here.
+
+mitai
+～みたい
+like; looks like
+(?<![飲読住休頼進込組踏挟沈悩済望])(?<!楽し)(?<!試)(?<![てで])みたい(?:です|だった|だ|な|に|じゃ|$|[。！？!?…よね])
+Plain form or noun + みたいだ
+The casual ～ようだ: a comparison, or how things look to you.
+子供みたいに笑う。
+They laugh like a child.
+
+rashii
+～らしい
+I hear; apparently; typical of
+(?<=[うくぐすつぬぶむるいたんの一-鿿ァ-ヶー])(?<!素晴)らし(?:くない|くて|く|かった|い(?!い))
+Plain form or noun + らしい
+Something you've heard or gathered. After a noun it can also be "just as you'd expect of": 男らしい.
+彼は来月結婚するらしい。
+Apparently he's getting married next month.
+
+sou-da-hearsay
+～そうだ (hearsay)
+I heard that
+(?:(?<=[うくぐすつぬぶむるだい])|(?<=[っいしん]た))(?<!そう)(?<!ああ)そう(?:です|だ(?!と|っ|ろ|け|な))
+Plain form + そうだ
+Passing on what you heard or read. It follows a full form: 降るそうだ. 降りそうだ is "looks like it will".
+明日は雪が降るそうだ。
+I heard it'll snow tomorrow.
+
+sou-da-looks
+～そう
+looks, seems about to
+(?<=[きしちみりぎじびえけせねべめれげぜさ出見来])(?<!まし)そう(?:です|でした|だった|だ|な|に|じゃ)|(?<=死に)そう(?:です|でした|だった|だ|な|に)
+Verb without ます, or adjective without い, + そう (いい is よさそう, ない is なさそう)
+How something looks at a glance, or that it's about to happen.
+このケーキ、おいしそうだね。
+This cake looks delicious.
+
+sou-ni-nai
+～そうにない
+doesn't look like it will
+そう(?:に|にも|も){NAI}
+Verb without ます + そうにない
+It seems unlikely to happen.
+今日は終わりそうにない。
+It doesn't look like it'll be finished today.
+
+tai
+～たい
+want to do
+(?<={STEM})たい(?=です|[。！？!?…よねなとかけわんの]|$)
+Verb without ます + たい
+What you yourself want to do. For what someone else seems to want, ～たがる or ～たそう.
+日本に行きたい。
+I want to go to Japan.
+
+tagaru
+～たがる
+seem to want to (others)
+(?<={STEM})(?<!にし)たが(?:っている|っています|ってる|っていた|って|った|らない|ります|る)
+Verb without ます + たがる
+What someone else shows they want. Not for yourself.
+弟は外で遊びたがっている。
+My little brother wants to play outside.
+
+nagara
+～ながら
+while doing
+(?<={STEM})ながら
+Verb without ます + ながら
+Two things the same person does at once; the main one comes last.
+音楽を聞きながら勉強する。
+I study while listening to music.
+
+sugiru
+～すぎる
+too much
+(?<=[いきしちにみりぎじびえけせてねべめれげぜさなたよ一-鿿])(?:すぎ|過ぎ)(?:ませんか|ました|ます|ない|なかった|たら|た|て|る|だ|です|$|[。！？!?…よね])
+Verb without ます, or adjective without い, + すぎる
+More than is good.
+昨日は食べすぎた。
+I ate too much yesterday.
+
+yasui
+～やすい
+easy to; tends to
+(?<={STEM})(?<!し)やす(?:くない|くて|く|かった|い|さ)
+Verb without ます + やすい
+Easy to do, or likely to happen: 壊れやすい, breaks easily.
+この本は読みやすい。
+This book is easy to read.
+
+nikui
+～にくい
+hard to
+(?<={STEM})にく(?:くない|くて|く|かった|い|さ)
+Verb without ます + にくい
+Difficult to do or unlikely to happen.
+彼の話は分かりにくい。
+What he says is hard to understand.
+
+kata
+～方
+way of doing
+(?:(?<=[きしちみりぎじびえけせべめれげぜ見来着寝出])|(?<=[使言買洗扱習違戦歌笑吸払合]い))方(?=[をがはもにで。！？!?]|$)(?!がな)
+Verb without ます + 方 (かた)
+How something is done: 食べ方, 読み方. The object takes の: 漢字の読み方.
+箸の使い方を教えて。
+Teach me how to use chopsticks.
+
+tsuzukeru
+～続ける
+keep doing
+(?<={STEM})(?:続け|つづけ)(?:ました|ます|ている|ていた|てる|た|て|よう|る)
+Verb without ます + 続ける
+Doing something on and on without stopping.
+彼女は一人で歩き続けた。
+She kept walking on her own.
+
+hajimeru
+～始める
+start doing
+(?<={STEM})(?<!に)(?:始め|はじめ(?!て))(?:ました|ます|ている|ていた|た|て|よう|る)
+Verb without ます + 始める
+Beginning something that goes on for a while.
+雨が降り始めた。
+It started to rain.
+
+owaru
+～終わる
+finish doing
+(?<={STEM})(?<!に)(?:終わ|おわ)(?:りました|ります|ったら|った|って|れば|る)
+Verb without ます + 終わる
+Getting to the end of doing something.
+この本はもう読み終わった。
+I've already finished reading this book.
+
+dasu
+～出す
+suddenly start
+(?<=笑い|泣き|言い|走り|降り|動き|歩き|逃げ|怒り|思い|話し)(?<!思い)(?<!話し)出(?:しました|します|した|して|さない|す)
+Verb without ます + 出す
+Something starts all at once. With 思い出す (remember) or 話し出す it's a word of its own.
+赤ちゃんが急に泣き出した。
+The baby suddenly started crying.
+
+ta-bakari
+～たばかり
+have just
+(?<=[ただ])ばかり
+Past form of a verb + ばかり
+Something feels as if it only just happened. ～たところ is strictly this moment.
+日本に来たばかりです。
+I've only just come to Japan.
+
+te-bakari
+～てばかり
+do nothing but
+{TE}ばか(?:り|っか)
+て form of a verb + ばかりいる
+Doing the same thing all the time, said as a complaint.
+弟はゲームをしてばかりいる。
+My little brother does nothing but play games.
+
+ta-tokoro
+～たところ
+have just (this moment)
+(?<=[ただ])ところ(?:です|だ(?!け)|なん|で(?!は|も))
+Past form of a verb + ところだ
+Something finished just now. ～ているところ is in the middle of it, ～るところ just about to.
+今起きたところだ。
+I just got up.
+
+te-iru-tokoro
+～ているところ
+in the middle of
+{TE}い?る(?:ところ|とこ)(?:です|だ|なん)
+ている form of a verb + ところだ
+Being right in the middle of doing something.
+今、宿題をしているところだ。
+I'm in the middle of doing my homework.
+
+mama
+～まま
+as it is; with … still
+(?<=[ただいなの])まま(?!ご)
+Past or ない form, noun + の, + まま
+A state left unchanged while something else happens.
+電気をつけたまま寝てしまった。
+I fell asleep with the light still on.
+
+zu-ni
+～ずに
+without doing
+(?<=[かがさただなはばまらわえけせてねべめれ来])ずに(?!は)
+ない form with ない replaced by ず + に (しない is せずに)
+Doing something without doing the other. The same as ～ないで, a little more written.
+朝ご飯を食べずに出かけた。
+I went out without eating breakfast.
+
+naide
+～ないで
+without doing; don't
+(?<=[かがさただなはばまらわえけせてねべめれし来])ないで(?!す|しょ|し[ょた]|は|も|くだ|下|あ)
+ない form of a verb + で
+Without doing something first or instead. At a sentence's end, it asks someone not to.
+傘を持たないで出かけた。
+I went out without taking an umbrella.
+
+zaru-wo-enai
+～ざるを得ない
+have no choice but to
+ざる(?:を|お)(?:得|え)(?:ませんでした|ません|なかった|ない)
+ない form with ない replaced by ざる + を得ない (しない is せざるを得ない)
+You don't want to, but circumstances force it. Formal.
+計画を諦めざるを得なかった。
+We had no choice but to give up the plan.
+
+shika-verb-nai
+～しかない
+have no choice but to
+(?<=[うくぐすつぬぶむる])(?<!一つ)(?<!ひとつ)(?<!二つ)しか{NAI}
+Dictionary form of a verb + しかない
+There's nothing else to be done.
+もうやるしかない。
+There's nothing for it but to do it.
+
+shika-nai
+～しか～ない
+only, nothing but
+(?<!話)しか(?![けるめっ])[^。、！？!?]{0,10}?(?:ない|なかった|ません|ねえ|ねぇ)
+Noun + しか + negative verb
+Only this and no more, felt as too little. The verb must be negative though the meaning isn't.
+千円しかない。
+I only have a thousand yen.
+
+dake-de-naku
+～だけでなく
+not only … but also
+(?:だけ|のみ)(?:で(?:は)?|じゃ)なく(?:て)?
+Noun or plain form + だけでなく～も
+Adds a second thing on top of the first, usually with も.
+英語だけでなく日本語も話せる。
+They speak not only English but Japanese too.
+
+bakari-ka
+～ばかりか
+not only … but even
+ばかり(?:か|でなく|ではなく|じゃなく)(?![なね])
+Noun or plain form + ばかりか～も
+Like ～だけでなく, but the second thing is more surprising.
+彼は遅刻したばかりか、謝りもしなかった。
+Not only was he late, he didn't even apologize.
+
+tame-ni
+～ために
+in order to; because of
+(?<=[うくぐすつぬぶむるただのなが])(?:ため|為)に
+Dictionary form of a verb or noun + の + ために
+A purpose, or in writing a cause: 雪のために, because of the snow. Tells it apart: a purpose is something you control.
+家を買うためにお金を貯めている。
+I'm saving money to buy a house.
+
+noni
+～のに
+even though
+(?<=[うくぐすつぬぶむるただいな])のに(?!は|も|必要|使|か[かけ]|便利|役|時間|ちょうど|十分)
+Plain form + のに (nouns and な adjectives with な)
+A fact, and something you wouldn't expect after it, with surprise or complaint. At the end, a regret.
+約束したのに来なかった。
+Even though they promised, they didn't come.
+
+te-mo
+～ても
+even if
+(?:{TE}|(?<=く)て)(?<!どうして)(?<!とて)も(?=、|[^いよ良かう構大])
+て form + も
+However the first part turns out, the second doesn't change. With a question word: whatever, however (何を言っても).
+雨が降っても行く。
+I'll go even if it rains.
+
+toshitemo
+～としても
+even if, assuming
+(?<!何)(?<!なん)と(?:しても|したって)
+Plain form + としても
+Supposes something, and says it makes no difference.
+今出たとしても間に合わない。
+Even if we left now, we wouldn't make it.
+
+to-shitara
+～としたら
+if, supposing
+と(?:したら|すれば|すると)(?!いい)
+Plain form + としたら
+Takes something as true for a moment and asks what follows.
+宝くじが当たったとしたら、何をする？
+Supposing you won the lottery, what would you do?
+
+nara
+～なら
+if it's … then
+(?<=[うくぐすつぬぶむるただいんの一-鿿ァ-ヶー])なら(?!な[いか]|ば|ん|べ|ぬ|び|ず|って|った|ぶ|う|した|す)
+Noun or plain form + なら
+Picks up what was said or is the case, and gives advice or an opinion on it.
+京都に行くなら、秋がいい。
+If you're going to Kyoto, autumn is best.
+
+uchi-ni
+～うちに
+while, before it changes
+(?<=[るいなの])(?:うち|内)に(?!いる|ある|来|き[たて]|帰|行)
+ている, ない form, adjective or noun + の + うちに
+While something still holds, so better now. ～ないうちに is before it happens.
+冷めないうちに食べて。
+Eat it before it gets cold.
+
+mae-ni
+～前に
+before
+(?<=[うくぐすつぬぶむるの])(?:前|まえ)に
+Dictionary form of a verb, or noun + の, + 前に
+The verb stays in the dictionary form even when talking about the past.
+寝る前に歯を磨く。
+I brush my teeth before going to bed.
+
+ta-ato
+～たあとで
+after
+(?<=[ただの])(?:あと|後)(?:で|に|は|、)
+Past form of a verb, or noun + の, + あとで
+The verb before あと is always past, whenever it happens.
+食べたあとで散歩する。
+I go for a walk after eating.
+
+tari-tari
+～たり～たり
+do things like … and …
+(?<=[っいしんけせえれめべねかきみ見来着寝出])[ただ]り[^。！？!?]{1,14}?[ただ]り
+Past form + り, twice, then する
+Some examples out of more, in no order, or things that alternate.
+休みの日は本を読んだり映画を見たりする。
+On days off I do things like read books and watch movies.
+
+sei-de
+～せいで
+because of (blame)
+(?<=[うくぐすつぬぶむるただいなのが])せい(?:で|だ|か|に(?:する|した|して|しない|すんな))
+Plain form or noun + の + せいで
+Puts the blame for something bad. For something good it's ～おかげで. ～のせいにする is blaming.
+お前のせいで負けた。
+We lost because of you.
+
+okage-de
+～おかげで
+thanks to
+(?<=[うくぐすつぬぶむるただいなの])(?:おかげ|お陰)(?:で|だ|です)
+Plain form or noun + の + おかげで
+Credits something good. Said with sarcasm, the opposite.
+君のおかげで助かった。
+Thanks to you, I was saved.
+
+you-na-ki-ga-suru
+～気がする
+have a feeling that
+気が(?:しませんでした|しません|しました|します|しなかった|しない|した|して|する)
+Plain form + 気がする, or ～ような気がする
+An impression you can't quite back up.
+どこかで会ったような気がする。
+I have a feeling we've met somewhere.
+
+to-iu
+～という
+called; that (says)
+(?<=[^ぁ-ん])(?:という|っていう)(?=[一-鿿ァ-ヶもこひの])|(?:という|っていう)(?:こと|の[はがをも])
+Name + という + noun, or phrase + ということ
+Gives a name or spells out what the noun is about. っていう when speaking.
+田中という人を知っていますか。
+Do you know someone called Tanaka?
+
+to-iu-koto-da
+～ということだ
+it means that; I hear that
+(?:という|って)こと(?:です|だ|か)
+Plain form + ということだ
+Sums up what something means, or passes on what was said.
+つまり、もう会えないということだ。
+In other words, we can't meet any more.
+
+n-da
+～んだ
+explaining, or asking why
+(?<=[うくぐすつぬぶむるたいな])(?:ん|の)(?:です|でしょ|だ(?=[。！？!?…よねけかか]|$|から|けど|って|ろ))
+Plain form + んだ (nouns and な adjectives with な)
+Gives or asks for the reason or background behind what's going on, rather than just a fact.
+頭が痛いんです。
+It's that I have a headache.
+
+te-tamaranai
+～てたまらない
+unbearably, so
+(?:{TE}|(?<=く)て)(?:たまらない|たまらなかった|たまりません|堪らない|しょうがない|しょうがなかった|仕方がない|仕方ない|しかたがない|しかたない|ならない)
+て form of an adjective or たい + たまらない, しょうがない, 仕方がない
+A feeling so strong you can't keep it in.
+眠くてたまらない。
+I'm so sleepy I can't stand it.
+
+beki
+～べき
+should, ought to
+(?<=[うくぐすつぬぶむるす])べき
+Dictionary form of a verb + べきだ (する is also すべき)
+What's right to do, as a duty or principle. Stronger than ～ほうがいい.
+もっと早く言うべきだった。
+You should have said so earlier.
+
+muri
+～ようがない
+there's no way to
+(?<={STEM})(?:よう|様)[がも]{NAI}
+Verb without ます + ようがない
+You'd like to, but have no means of doing it.
+連絡先を知らないから、伝えようがない。
+I don't know how to reach them, so there's no way to tell them.
+
+nitotte
+～にとって
+for, from the view of
+にとって
+Noun + にとって
+Whose point of view a judgement is from.
+私にとって家族が一番大切だ。
+For me, family matters most.
+
+nitsuite
+～について
+about
+に(?:ついて(?!い|き|く|行|来|る)|関して)
+Noun + について
+What something is about. に関して is more formal.
+日本の歴史について話した。
+We talked about Japanese history.
+
+niyotte
+～によって
+by; depending on
+に(?:よって|よると|よれば)
+Noun + によって
+By means of, because of, or depending on. ～によると gives a source: according to.
+人によって考え方が違う。
+Ways of thinking differ from person to person.
+
+toori
+～とおり
+just as
+(?:(?<=言った)|(?<=われた)|(?<=思った)|(?<=[うくぐすつぬぶむるの]))(?:とおり|通り)(?=に|だ|です|。|、|$)
+Plain form or noun + の + とおり
+In the same way as something said, seen or expected.
+言われたとおりにした。
+I did as I was told.
+
+tabi-ni
+～たびに
+every time
+(?<=[うくぐすつぬぶむるの])(?:たび|度)に
+Dictionary form of a verb, or noun + の, + たびに
+The same thing happens on each occasion.
+この曲を聞くたびに泣いてしまう。
+Every time I hear this song I end up crying.
+
+kawari-ni
+～かわりに
+instead of
+(?:かわり|代わり|替わり)に
+Dictionary form of a verb, or noun + の, + かわりに
+In place of something, or in return for it.
+母のかわりに買い物に行った。
+I went shopping in my mother's place.
+
+sae-ba
+～さえ～ば
+if only, as long as
+さえ[^。、！？!?]{1,8}?[えけげせてねべめれ]ば
+Noun + さえ + ば form
+That one condition is enough.
+君さえいればいい。
+As long as you're here, it's fine.
+
+darou
+～だろう
+probably; right?
+(?:だろう|だろ(?=[。！？!?…]|$)|でしょう|でしょ(?=[。！？!?…]|$))
+Plain form or noun + だろう (polite: でしょう)
+A guess, or with rising tone asking for agreement.
+明日は晴れるだろう。
+It'll probably be sunny tomorrow.
+
+causative-passive
+～させられる
+be made to do
+(?:させられ|(?<=[かがただばまらわ])(?<!だま)され(?=ませんで|て(?!い)[^い]))(?:ませんでした|ました|ます|なかった|ない|ている|ていた|た|て|る)
+ない form without ない + せられる (godan, often ～される), させられる (ichidan)
+Someone made you do it, against your will. Who did takes に.
+母に野菜を食べさせられた。
+My mother made me eat vegetables.
+
+sasete-kudasai
+～させてください
+please let me
+(?:させて|(?<=[かがただなばまらわ])せて)(?:ください|下さい|くれ|もらえ|いただ|頂)
+Causative て form + ください
+Asks for permission to do something yourself.
+私に払わせてください。
+Please let me pay.
+
+adj-naru
+～くなる・～になる
+become
+(?<=[しきいたかさよろるむすつ一-鿿])(?<!な)く{NARU}|(?<=[一-鿿ァ-ヶーか])に{NARU}
+Adjective with い replaced by く, or noun / な adjective + に, + なる
+A change into a state.
+部屋が明るくなった。
+The room became bright.
+
+ni-iku
+～に行く
+go in order to
+(?<={STEM})に(?:行(?:きませんか|きました|きます|きたい|こう|かない|った|って|く)|来(?:ました|ます|た|て|る))
+Verb without ます + に行く / に来る
+Going or coming somewhere for the sake of doing something.
+映画を見に行かない？
+Want to go see a movie?
+
+mashou
+～ましょう
+let's; shall I
+ましょう
+Verb without ます + ましょう
+A suggestion to do something together; with か it's also an offer. Casually the volitional: 行こう.
+一緒に帰りましょう。
+Let's go home together.

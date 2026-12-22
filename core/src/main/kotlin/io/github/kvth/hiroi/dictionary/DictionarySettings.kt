@@ -226,6 +226,16 @@ class DictionarySettings(private val prefs: KeyValueStore) {
         headwordMarkOverrides = if (mark == HeadwordMark.detect(title)) headwordMarkOverrides - title else headwordMarkOverrides + (title to mark.id)
     }
 
+    /** Whether results point out the grammar constructions of the word's sentence ([io.github.kvth.hiroi.japanese.Grammar]) */
+    var grammar: Boolean
+        get() = prefs.getBoolean("grammar", true)
+        set(value) = prefs.edit().putBoolean("grammar", value).apply()
+
+    /** The constructions "Got it" was tapped on, by id: they aren't pointed out any more */
+    var knownGrammar: Set<String>
+        get() = prefs.getStringSet("known_grammar", null)?.toSet().orEmpty()
+        set(value) = prefs.edit().putStringSet("known_grammar", value).apply()
+
     /** The tab results were shown in last ("" for all of them), for the next results that have it */
     var lastTab: String
         get() = prefs.getString("last_tab", null).orEmpty()

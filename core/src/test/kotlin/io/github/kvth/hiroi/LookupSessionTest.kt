@@ -169,6 +169,25 @@ class LookupSessionTest {
     }
 
     @Test
+    fun pointsOutTheSentencesGrammarUntilItIsKnown() {
+        import()
+        val sentence = "猫は魚を食べたことがない。"
+        val found = lookUp("いい天気だ。$sentence", 6 + 4) as Lookup.Found
+        assertTrue(found.script, "ta-koto-ga-aru" in found.script && "いい天気" !in found.script)
+        session.show(found)
+        session.handle("""{"type": "grammarSteps", "id": "ta-koto-ga-aru", "sentence": "$sentence", "start": 7, "end": 12}""")
+        host.await { it.startsWith("setGrammarSteps(") && "食べる" in it && "食べた" in it }
+
+        session.handle("""{"type": "grammarKnown", "id": "ta-koto-ga-aru", "known": true}""")
+        assertEquals(setOf("ta-koto-ga-aru"), settings.knownGrammar)
+        assertTrue("grammar-point" !in (lookUp(sentence, 4) as Lookup.Found).script)
+        session.handle("""{"type": "grammarKnown", "id": "ta-koto-ga-aru", "known": false}""")
+        assertTrue("grammar-point" in (lookUp(sentence, 4) as Lookup.Found).script)
+        settings.grammar = false
+        assertTrue("grammar-point" !in (lookUp(sentence, 4) as Lookup.Found).script)
+    }
+
+    @Test
     fun tellsTheTabsChosenFromOutsideThePageAndChoosesOne() {
         var told: Pair<List<Pair<String, Int>>, String>? = null
         session.onTabs = { tabs, selected -> told = tabs to selected }

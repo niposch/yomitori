@@ -619,6 +619,12 @@ Hiroi counts how often you look up each word, and the cards you add. A word coun
 
 Hiroi only sees the words you open the overlay on, not everything you read, so it doesn't count characters read or reading speed. The history is in `files/lookups.tsv` on the phone, one line per lookup or card. All profiles share it, and it's in the [settings backup](#settings-backup).
 
+## Grammar
+
+Above a word's results, Hiroi names up to two grammar constructions in its sentence, those nearest the word first: **～わけじゃない** · *it's not that…*. Tapped, a line opens: the sentence with the construction marked, the inflected word taken apart from its dictionary form, what to know about it, how it's formed and an example. **Got it** leaves a construction out from then on (*Undo* in its place, or all of them again in the settings). **Ask ChatGPT**, or the first of your [share targets](#sharing) whose text asks about grammar, sends it the sentence.
+
+It's found by patterns, on the phone, with no model: `core/src/main/resources/.../grammar.txt` has them, with their explanations, all written for Hiroi. So it doesn't know grammar without words of its own, such as the relative clause in 昨日買った本, and a pattern can be wrong about a sentence. Grammar dictionaries you import (DOJG, 日本語文型辞典) have the 文法 tab as before. *Point out grammar in the sentence* switches it off.
+
 ## Profiles
 
 *Profiles* in the app works like Yomitan's profiles: each profile has its own copy of every setting, and the dictionaries are shared. That covers the dictionaries' order and switches and their per-dictionary options, sorting and grouping, audio, translation, Anki and card formats, marks with their synced words, share targets, freezing the screen, pausing videos, keeping Hiroi open when you switch apps and romaji search. A game can then use other dictionaries, a simpler card format or another deck than your reading apps, and a video player can leave the screen live while other apps freeze it.

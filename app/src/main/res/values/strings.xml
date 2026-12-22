@@ -360,6 +360,11 @@
     <string name="max_results">At most %1$d results</string>
     <string name="max_results_title">Maximum number of results</string>
     <string name="max_results_message">How many results a lookup shows at most, from %1$d to %2$d. Yomitan\'s default is %3$d.</string>
+    <string name="point_out_grammar">Point out grammar in the sentence</string>
+    <plurals name="known_grammar">
+        <item quantity="one">Show %1$d construction you know again</item>
+        <item quantity="other">Show %1$d constructions you know again</item>
+    </plurals>
     <string name="scan_length">%1$d characters read from the one tapped</string>
     <string name="scan_length_title">Text scan length</string>
     <string name="scan_length_message">The longest word a lookup can find, from %1$d to %2$d characters. Usually %3$d.</string>

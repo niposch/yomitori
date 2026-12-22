@@ -313,6 +313,17 @@ class MainActivity : Activity() {
     /** Yomitan's "Maximum number of results" and "Text scan length" */
     private fun showLookupOptions() {
         val settings = DictionarySettings(this)
+        findViewById<CheckBox>(R.id.point_out_grammar).apply {
+            setOnCheckedChangeListener(null)
+            isChecked = settings.grammar
+            setOnCheckedChangeListener { _, checked -> settings.grammar = checked }
+        }
+        findViewById<Button>(R.id.known_grammar).apply {
+            val known = settings.knownGrammar.size
+            visibility = if (known > 0) View.VISIBLE else View.GONE
+            text = resources.getQuantityString(R.plurals.known_grammar, known, known)
+            setOnClickListener { settings.knownGrammar = emptySet(); showLookupOptions() }
+        }
         findViewById<Button>(R.id.max_results).apply {
             text = getString(R.string.max_results, settings.maxResults)
             setOnClickListener {

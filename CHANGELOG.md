@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.10.0
+
+- **Grammar where you meet it** (a first try): look up a word, and a line above the results names a construction in its sentence, such as **～たことがある** · *have done before*. Tap it for where it is in the sentence, how the word got its form (行く → 行きたい → 行きたくない), what it means and an example. **Got it** leaves it out from then on. It knows 112 constructions and works offline; *Ask ChatGPT* is there for the rest. *Point out grammar in the sentence*, under the lookup settings, switches it off.
+
 ## 5.9.0
 
 - **All the text on the screen opens in a larger pane**, and ⤢ or another pull up makes it, or any word's results, fill the screen.

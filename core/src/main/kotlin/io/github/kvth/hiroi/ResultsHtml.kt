@@ -26,6 +26,7 @@ import io.github.kvth.hiroi.dictionary.TermGroup
 import io.github.kvth.hiroi.dictionary.WordsWith
 import io.github.kvth.hiroi.dictionary.Yomitan
 import io.github.kvth.hiroi.japanese.Deinflector
+import io.github.kvth.hiroi.japanese.Grammar
 import io.github.kvth.hiroi.japanese.KanjiLevels
 import io.github.kvth.hiroi.japanese.KanjiParts
 import io.github.kvth.hiroi.japanese.KanjiStrokes
@@ -194,9 +195,10 @@ class ResultsHtml(
         comments: ((word: String, reading: String) -> String?)? = null,
         tilesSearch: Boolean = false,
         tabPicker: Boolean = false,
+        grammar: GrammarNotes? = null,
     ): String = Page(
         result, anki, styles, cards, frequencies, media, audio, tabs = tabs, pitchAccents = pitchAccents, findTags = tags, compactTags = compactTags, lookups = lookups,
-        comments = comments, tilesSearch = tilesSearch, tabPicker = tabPicker,
+        comments = comments, tilesSearch = tilesSearch, tabPicker = tabPicker, grammar = grammar,
     ).first()
 
     /**
@@ -250,6 +252,8 @@ class ResultsHtml(
         private val tilesSearch: Boolean = false,
         /** Whether the tabs are chosen from outside the page ([LookupSession.onTabs]): its bar is hidden, and tells applyTab() what to send */
         private val tabPicker: Boolean = false,
+        /** The grammar pointed out above the results */
+        private val grammar: GrammarNotes? = null,
     ) {
         private val tabs = tabs?.takeIf { it.shown }
 
@@ -358,6 +362,7 @@ class ResultsHtml(
             val body = StringBuilder()
             body.tabBar()
             anki?.error?.let { body.append("<div class=\"error\">").append(Html.escape(it)).append("</div>") }
+            grammar?.let { body.grammar(it) }
             if (result.sections.isEmpty()) {
                 body.results(budget)
             } else {
@@ -520,6 +525,35 @@ class ResultsHtml(
             found?.let { append(" · <span class=\"form-looked-up\">").append(Html.escape(it.name)).append("</span>") }
             append("</summary>")
             append(ConjugationTable.html(tables, listOfNotNull(found?.text), card = false, pairs = ConjugationTable.pairs(term, tables))).append("</details>")
+        }
+
+        /**
+         * A line for each construction in the word's sentence, its name and what it means: opened,
+         * where it is in the sentence, how its word got its form (asked for then,
+         * grammarOpened()), and what to know about it. "Got it" leaves it out from now on, with
+         * an Undo in its place.
+         */
+        private fun StringBuilder.grammar(notes: GrammarNotes) {
+            append("<div class=\"grammar\">")
+            for (found in notes.found) {
+                val point = found.point
+                append("<div class=\"grammar-point\" data-id=\"").append(Html.escape(point.id)).append("\" data-sentence=\"").append(Html.escape(notes.sentence))
+                append("\" data-start=\"").append(found.start).append("\" data-end=\"").append(found.end).append("\">")
+                append("<details ontoggle=\"grammarOpened(this)\"><summary><span class=\"grammar-name\" lang=\"ja\">").append(Html.escape(point.name))
+                append("</span> <span class=\"grammar-short\">").append(Html.escape(point.short)).append("</span></summary>")
+                append("<div class=\"grammar-sentence\" lang=\"ja\">").append(Html.escape(notes.sentence.substring(0, found.start)))
+                append("<b>").append(Html.escape(notes.sentence.substring(found.start, found.end))).append("</b>")
+                append(Html.escape(notes.sentence.substring(found.end))).append("</div><div class=\"grammar-steps\" hidden></div>")
+                append("<p>").append(Html.escape(point.note)).append("</p>")
+                append("<p class=\"grammar-formation\">").append(Html.escape(point.formation)).append("</p>")
+                append("<p><span lang=\"ja\">").append(Html.escape(point.example)).append("</span><br><span class=\"grammar-formation\">")
+                append(Html.escape(point.translation)).append("</span></p><div class=\"grammar-buttons\">")
+                append("<button onclick=\"grammarKnown(this, true)\">Got it</button>")
+                notes.explainer?.let { append("<button onclick=\"grammarExplain(this)\">Ask ").append(Html.escape(it)).append("</button>") }
+                append("</div></details><div class=\"grammar-hidden\" hidden>Won’t show <span lang=\"ja\">").append(Html.escape(point.name))
+                append("</span> again <button onclick=\"grammarKnown(this, false)\">Undo</button></div></div>")
+            }
+            append("</div>")
         }
 
         /**
@@ -1168,6 +1202,15 @@ class ResultsHtml(
             "</div>"
     }
 
+    /** The grammar to point out above the results: the constructions [found] in [sentence], and who can be asked about it ([LookupHost.explainer]) */
+    class GrammarNotes(val sentence: String, val found: List<Grammar.Found>, val explainer: String? = null)
+
+    /** A word's forms from the dictionary's to the sentence's, for a construction's row (setGrammarSteps) */
+    fun grammarSteps(steps: List<Grammar.Step>): String = steps.joinToString("") { step ->
+        val inflection = step.inflection?.let { "<small>${Html.escape(it)}</small>" }.orEmpty()
+        "<span class=\"grammar-step\"><span lang=\"ja\">${Html.escape(step.form)}</span>$inflection</span>"
+    }
+
     /**
      * What opening [word]'s "Words with" shows ([wordsWithRow]), as HTML: the [words] that start
      * with it (勉強…), end with it (…勉強) and have it inside (…勉強…), in a line each, those
@@ -1631,6 +1674,28 @@ class ResultsHtml(
             });
         """.trimIndent()
 
+        /** The grammar pointed out ([grammar]): opened the first time, a construction asks Hiroi for its word's steps, which setGrammarSteps() puts in */
+        val GRAMMAR = """
+            function grammarOpened(d) {
+              var p = d.parentNode;
+              if (!d.open || p.dataset.asked) return;
+              p.dataset.asked = '1';
+              hiroi({type: 'grammarSteps', id: p.dataset.id, sentence: p.dataset.sentence, start: +p.dataset.start, end: +p.dataset.end});
+            }
+            function setGrammarSteps(id, sentence, html) {
+              document.querySelectorAll('.grammar-point').forEach(function (p) {
+                if (p.dataset.id !== id || p.dataset.sentence !== sentence) return;
+                var s = p.querySelector('.grammar-steps'); s.innerHTML = html; s.hidden = false;
+              });
+            }
+            function grammarKnown(b, known) {
+              var p = b.closest('.grammar-point');
+              p.querySelector('details').hidden = known; p.querySelector('.grammar-hidden').hidden = !known;
+              hiroi({type: 'grammarKnown', id: p.dataset.id, known: known});
+            }
+            function grammarExplain(b) { hiroi({type: 'explain', text: b.closest('.grammar-point').dataset.sentence}); }
+        """.trimIndent()
+
         /**
          * A result's "Examples" ([examplesRow]): once it's been on screen for a moment, or just
          * below it (an empty row at the page's end can't be scrolled to; scrolled past quickly, or
@@ -1900,6 +1965,7 @@ class ResultsHtml(
             append(EXAMPLES)
             append(CONJUGATIONS)
             append(WORDS_WITH)
+            append(GRAMMAR)
         }
 
 
@@ -2105,6 +2171,22 @@ class ResultsHtml(
         .audio.none { opacity: 0.4; color: ${colors.secondary}; }
         .card.duplicate { border-style: dashed; }
         .card.checking { visibility: hidden; }
+        .grammar { margin: 0 0 10px; font-size: 0.9em; }
+        .grammar-point { padding: 2px 0 2px 10px; border-left: 3px solid ${colors.accent}66; }
+        .grammar-point + .grammar-point { margin-top: 4px; }
+        .grammar summary { padding: 4px 0; list-style: none; cursor: pointer; }
+        .grammar summary::-webkit-details-marker { display: none; }
+        .grammar-name { font-weight: bold; }
+        .grammar-short, .grammar-formation, .grammar-hidden { color: ${colors.secondary}; }
+        .grammar-short { margin-left: 6px; }
+        .grammar p { margin: 6px 0; }
+        .grammar-sentence b { color: ${colors.accent}; }
+        .grammar-steps { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 0; }
+        .grammar-steps[hidden], .grammar details[hidden], .grammar-hidden[hidden] { display: none; }
+        .grammar-step + .grammar-step::before { content: "→"; margin-right: 8px; color: ${colors.secondary}; }
+        .grammar-step small { margin-left: 4px; color: ${colors.secondary}; }
+        .grammar-buttons { display: flex; gap: 8px; margin: 8px 0 4px; }
+        .grammar button { padding: 6px 14px; border: none; border-radius: 16px; background: ${colors.accent}1f; color: ${colors.accent}; font: inherit; }
         .inflections { color: ${colors.secondary}; font-size: 0.85em; font-style: italic; }
         .inflection { padding: 2px 0; text-decoration: underline dotted; text-underline-offset: 3px; }
         .inflection[aria-expanded="true"] { color: ${colors.accent}; text-decoration-style: solid; }
