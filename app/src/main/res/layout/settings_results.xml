@@ -95,10 +95,6 @@
             android:text="@string/sort_title"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/sort_hint" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -127,10 +123,6 @@
             android:layout_height="wrap_content"
             android:text="@string/average_frequencies" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/average_frequencies_hint" />
 
         <TextView
             style="@android:style/TextAppearance.DeviceDefault.Small"
@@ -140,10 +132,6 @@
             android:text="@string/pitch_accent_title"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/pitch_accent_hint" />
 
         <CheckBox
             android:id="@+id/pitch_accent_text"
@@ -171,10 +159,6 @@
             android:text="@string/kanji_cards_title"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/kanji_cards_hint" />
 
         <CheckBox
             android:id="@+id/kanji_by_dictionary"
@@ -190,10 +174,6 @@
             android:text="@string/grouping_title"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/grouping_hint" />
 
         <Button
             android:id="@+id/result_grouping"
@@ -229,10 +209,6 @@
             android:text="@string/lookups_title"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/lookups_hint" />
 
         <Button
             android:id="@+id/max_results"

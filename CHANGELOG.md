@@ -15,6 +15,10 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Swipe across characters to select exactly those**, instead of looking up each word the finger passes. The sheet opens once you lift it. A tap still finds the whole word.
 - **Opening Hiroi no longer tells a video app you're leaving it**, which could shrink a fullscreen video to picture-in-picture.
 - **Turning the phone closes the overlay**, rather than leaving its boxes where the text was before.
+- **Setting up takes three short steps**, one at a time, the first time Hiroi is opened: get dictionaries, let it read the screen, try it. *Set up again*, under More settings, shows them again.
+- **Dictionaries download and import with one button**: Jitendex for words, KANJIDIC for kanji and JPDB for word frequency. It's in the first step, and on the Dictionaries page while one of them is missing. Your own files still work.
+- **A shorter home screen and settings.** Settings has dictionaries, Anki, the translation language, the text size, pausing videos and the power button; everything else is under *More settings*, the Translate page and Marks too. *Lookups* is now called *History*.
+- **Much less text**: most explanations under the settings are gone or one short line, and Help is a few lines a section, without its pictures, which showed the old boxes. The README has the details.
 
 ## 5.5.0
 

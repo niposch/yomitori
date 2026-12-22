@@ -98,6 +98,12 @@
             </intent-filter>
         </activity>
 
+        <!-- The first run's three steps -->
+        <activity
+            android:name=".FirstRunActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Hiroi.FirstRun" />
+
         <!-- Dictionary search; also "Hiroi search" in other apps' text selection menu -->
         <activity
             android:name=".SearchActivity"

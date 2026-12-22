@@ -22,13 +22,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/app_name" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/setup_intro" />
-
-            <!-- What Hiroi is used for: search, the lookups, the saved screens -->
+            <!-- What's still to set up, what Hiroi is used for, and Settings -->
             <LinearLayout
                 android:id="@+id/home_main"
                 android:layout_width="match_parent"
@@ -44,22 +38,6 @@
                 android:layout_marginTop="8dp"
                 android:orientation="vertical"
                 android:visibility="gone" />
-
-            <!-- The setup steps, until the accessibility service is on -->
-            <LinearLayout
-                android:id="@+id/home_setup"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:orientation="vertical" />
-
-            <!-- The steps that are pages, while setting up, then Settings -->
-            <LinearLayout
-                android:id="@+id/home_pages"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
 
@@ -79,13 +57,28 @@
             android:paddingVertical="12dp" />
     </ScrollView>
 
+    <!-- More settings: the list of the other pages -->
+    <ScrollView
+        android:id="@+id/page_more"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/more_pages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="12dp" />
+    </ScrollView>
+
     <include layout="@layout/settings_setup" />
     <include layout="@layout/settings_dictionaries" />
     <include layout="@layout/settings_results" />
     <include layout="@layout/settings_audio" />
     <include layout="@layout/settings_translation" />
     <include layout="@layout/settings_anki" />
-    <include layout="@layout/settings_marks" />
     <include layout="@layout/settings_sharing" />
     <include layout="@layout/settings_profiles" />
     <include layout="@layout/settings_backup" />

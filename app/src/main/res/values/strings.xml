@@ -4,27 +4,22 @@
     <string name="accessibility_label">Hiroi 拾い screen text</string>
     <string name="accessibility_description">Reads the text currently on screen when you press the accessibility button or invoke Hiroi as assistant, so you can copy it or look it up, and scrolls the app when you drag with two fingers over Hiroi\'s overlay. Nothing is stored or sent anywhere.</string>
 
-    <string name="setup_intro">Hiroi grabs the text on your screen so you can copy it or send it to your dictionary app, even where an app doesn\'t let you select text.</string>
-    <string name="step_accessibility">1. Turn on the accessibility service</string>
-    <string name="step_accessibility_hint">Sideloaded app? If the switch is greyed out, open App info, tap ⋮ and choose \"Allow restricted settings\" first.</string>
-    <string name="accessibility_switched_off">It was on and is off now. If you didn\'t turn it off, the phone stopped Hiroi in the background and Android switched it off with it: turn it on again, and let Hiroi run in the background (below).</string>
-    <string name="background_status_on">✓ may run in the background</string>
-    <string name="background_status_off">✗ the phone may stop it in the background</string>
-    <string name="background_hint">Many phones (realme, OPPO, OnePlus, Xiaomi, Samsung, Huawei…) stop apps in the background to save battery, and Android switches a stopped app\'s accessibility service off. Then the accessibility button or shortcut doesn\'t open Hiroi: it only turns the service back on (\"Hiroi on\"), and it takes another press. So let Hiroi run in the background. On realme, OPPO and OnePlus, also turn on App info → Battery usage → \"Allow background activity\", and lock Hiroi in the recent apps (long-press its card), so clearing them doesn\'t stop it. Hiroi only does something when you open it, so this costs next to no battery.</string>
+    <string name="step_accessibility">Accessibility service</string>
+    <string name="step_accessibility_hint">Switch greyed out? App info → ⋮ → Allow restricted settings.</string>
+    <string name="accessibility_switched_off">The phone stopped Hiroi and turned this off. Turn it on again, and let Hiroi run in the background.</string>
+    <string name="background_status_on">✓ Runs in the background</string>
+    <string name="background_status_off">✗ The phone may stop it in the background</string>
+    <string name="background_hint">On OPPO, OnePlus and realme, also App info → Battery usage → Allow background activity.</string>
     <string name="allow_background">Run in the background</string>
     <string name="home_background">Hiroi may be stopped</string>
-    <string name="home_background_summary">The phone may stop Hiroi in the background, which switches its accessibility service off: see Setup</string>
-    <string name="step_assistant">2. Optional: make Hiroi your digital assistant app</string>
-    <string name="step_assistant_hint">Then long-pressing the power button (or swiping up from a bottom corner) opens Hiroi. Enable \"Use text from screen\" in the same settings page. If long-pressing power still opens the power menu (or another assistant), set it to the digital assistant in the power button\'s settings: on Pixel System → Gestures → Press &amp; hold power button, on Samsung Advanced features → Side button, on realme, OPPO and OnePlus Additional settings → Power button.</string>
-    <string name="step_usage">How to use</string>
-    <string name="step_dictionaries">3. Dictionaries</string>
-    <string name="step_dictionaries_hint">Import Yomitan dictionaries (.zip), the same files desktop Yomitan uses: e.g. Jitendex or JMdict for definitions, JPDB for frequency, Kanjium for pitch accent, KANJIDIC for kanji. Dictionaries higher up in the list are shown first; ▲▼ change the order. Untick a dictionary to turn it off without removing it.</string>
-    <string name="import_dictionary">Import dictionary (.zip)</string>
+    <string name="home_background_summary">Let it run in the background</string>
+    <string name="step_dictionaries_hint">Higher ones show first in the results.</string>
+    <string name="import_dictionary">Import from a file</string>
     <string name="export_collection">Export collection</string>
     <string name="file_save">Save to a file…</string>
     <string name="file_send">Send to an app…</string>
     <string name="import_collection">Import collection</string>
-    <string name="collection_hint">A collection is all dictionaries in one file, ready to use: importing one onto another phone (or this one again) takes no parsing, so it\'s much faster than importing each dictionary. It adds the dictionaries that aren\'t here yet, after these, on or off as they were. ▲▼ set the order: dictionaries higher up come first in the results, as in Yomitan.</string>
+    <string name="collection_hint">All your dictionaries in one file, for another phone.</string>
     <string name="collection_exporting">Exporting…</string>
     <string name="collection_export_progress">Exporting: %1$d / %2$d MB</string>
     <string name="collection_exported">Exported %d dictionaries.</string>
@@ -106,14 +101,13 @@
     <string name="frequency_rank">ranks</string>
     <string name="frequency_occurrence">occurrence counts</string>
     <string name="sort_title">Result sorting</string>
-    <string name="sort_hint">As in Yomitan: results are sorted by how much of the text they match, then by fewer conjugation steps, then by this frequency list, then by dictionary order. A list counts as ranks (lower = more common) or occurrence counts (higher = more common) as its index.json says; otherwise Hiroi compares its values for common and rare words, as Yomitan does.</string>
     <string name="sort_dictionary">By frequency: %s</string>
     <string name="sort_none">none</string>
     <string name="sort_no_lists">Import a frequency list (e.g. JPDB, BCCWJ) to sort by it.</string>
     <string name="sort_ascending">Lower first (ranks)</string>
     <string name="sort_descending">Higher first (counts)</string>
     <string name="audio_title">Audio</string>
-    <string name="audio_hint">As in Yomitan: 🔊 plays the word from the first source that has it, in this order. Long-press 🔊 to see every source and pick a recording; the one picked is also what a card\'s {audio} gets.</string>
+    <string name="audio_hint">Hold 🔊 to pick another recording.</string>
     <string name="audio_enabled">🔊 button with each result</string>
     <string name="audio_sources">Sources: %s</string>
     <string name="audio_sources_title">Audio sources</string>
@@ -132,7 +126,7 @@
     <string name="audio_wiktionary">Wiktionary</string>
     <string name="audio_local">Local audio database</string>
     <string name="local_audio_title">Local audio database</string>
-    <string name="local_audio_hint">Word audio without internet, from the recordings of the \"Local Audio Server for Yomitan\" Anki add-on (JapanesePod101, NHK, Shinmeikai, Forvo). In desktop Anki: Tools → Local Audio Server → Generate Android database. Copy android.db to the phone and choose it here, or put it into Android/data/io.github.kvth.hiroi/files/ yourself.</string>
+    <string name="local_audio_hint">In desktop Anki: Tools → Local Audio Server → Generate Android database. Copy android.db to the phone and choose it here.</string>
     <string name="local_audio_none">Not set up.</string>
     <string name="local_audio_info">android.db · %1$s\n%2$s</string>
     <string name="local_audio_choose">Choose android.db…</string>
@@ -154,19 +148,16 @@
     <string name="audio_menu_title">Audio for %s</string>
     <string name="audio_menu_none">%s (none)</string>
     <string name="lock_screen">Open on the lock screen</string>
-    <string name="lock_screen_hint">Off, Hiroi doesn\'t open while the phone is locked, so holding the power button a little too long to turn the screen on doesn\'t open it. On, it can read the notifications there. Either way it doesn\'t open in the first half second after the screen turns on. For all profiles.</string>
     <string name="freeze_screen">Freeze the screen while Hiroi is open</string>
-    <string name="freeze_screen_hint">Hiroi shows the screen as it was when you triggered it, so a notification or toast that closes itself, a video or an animation stays where its text was. Apps that forbid screenshots stay live.</string>
+    <string name="freeze_screen_hint">A video or message stays as it was when you opened Hiroi.</string>
     <string name="dim_screen">Dim the screen behind the boxes</string>
     <string name="box_style">Boxes: %1$s</string>
     <string name="box_style_title">Boxes on the screen</string>
     <string name="box_style_filled">Filled</string>
     <string name="box_style_outline">Outline only</string>
     <string name="box_style_hidden">Hidden</string>
-    <string name="box_style_hint">Hidden leaves the picture as it is. Hold a finger outside the text to see where the boxes are.</string>
-    <string name="dim_screen_hint">Darkens the screen a little while Hiroi is open, so the boxes stand out. Off, the screen (or a manga page you zoom into) shows as it is.</string>
+    <string name="box_style_hint">Hold a finger outside the text to see the boxes.</string>
     <string name="pause_media">Pause videos while Hiroi is open</string>
-    <string name="pause_media_hint">A video (or music) that\'s playing pauses when Hiroi opens and plays on when it closes. Muted videos and players that don\'t pause for other sounds keep playing. It\'s for this profile, so a video app can pause while your music plays on in others.</string>
     <string name="keep_open">Keep Hiroi open when you switch apps: %1$s</string>
     <string name="keep_open_title">Keep Hiroi open when you switch apps</string>
     <string name="keep_open_off">Off</string>
@@ -182,9 +173,9 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <string name="keep_open_hint">Off, Home, Recents or a link to another app close Hiroi. On, Hiroi comes back when you go back to the app it was open over, with the word you looked up, as long as you\'re back within the time set. With the screen frozen it comes back as it was; else it reads the app\'s screen again, as it may have moved on. Not for saved screens and pictures, and it needs the accessibility service. It\'s for this profile, and can be on in only some apps, such as a game or a reader.</string>
+    <string name="keep_open_hint">Hiroi comes back when you return to the app it was over.</string>
     <string name="profiles_title">Profiles</string>
-    <string name="profiles_hint">As in Yomitan, each profile has settings of its own: the dictionaries\' order and switches, results, audio, translation, Anki and card formats, marks and sharing. The dictionaries themselves are shared. Lookups use the default profile, or the one an app is listed in, so a game can have other dictionaries or another deck than a browser. The settings pages show the profile marked \"Settings shown\". Tap a profile for its menu.</string>
+    <string name="profiles_hint">Other settings for some apps, such as another deck in a game. Tap a profile for its menu.</string>
     <string name="profile_add">Add profile</string>
     <string name="profile_add_title">New profile</string>
     <string name="profile_copy_of">It starts as a copy of %1$s.</string>
@@ -215,13 +206,8 @@
     <string name="app_picker_recent">Hiroi was opened over lately</string>
     <string name="app_picker_all">All apps</string>
     <string name="app_picker_none">No app matches.</string>
-    <string name="page_profiles_one">One set of settings; add a profile for some apps</string>
-    <plurals name="page_profiles_summary">
-        <item quantity="one">%1$d profile; settings shown: %2$s</item>
-        <item quantity="other">%1$d profiles; settings shown: %2$s</item>
-    </plurals>
     <string name="settings_backup_title">Settings backup</string>
-    <string name="settings_backup_hint">All of Hiroi\'s settings in one file, to move them to another phone or keep a copy: Anki and card formats with their templates, marks, audio, translation, sorting, and the dictionaries\' order and switches (the dictionaries themselves go in a collection: see Dictionaries), for every profile; and your comments on words and the lookups and cards you added. Importing replaces the settings here and adds the comments and lookups to these.</string>
+    <string name="settings_backup_hint">For another phone, or a copy to keep. Dictionaries aren\'t in it.</string>
     <string name="settings_export">Export settings</string>
     <string name="settings_import">Import settings</string>
     <string name="settings_export_keys">Include API keys (AnkiConnect, DeepL, LibreTranslate)</string>
@@ -241,7 +227,7 @@
     <string name="settings_imported_words">New comments: %1$d, new lookups and cards: %2$d.</string>
     <string name="settings_failed">Failed: %1$s</string>
     <string name="translation_title">Translation</string>
-    <string name="translation_hint">文A among a box\'s icons draws its translation over it, and the sheet shows it too; the search page offers a translation of what you typed. Long-press the translation for other services or the Translate page. 文A on the overlay\'s round button translates the whole screen, drawn over the text as Google Lens does; long-pressing a box translates just that one there, with LFM2 if it can (or, with the screen translated, shows its Japanese). A box tapped while it shows its translation keeps it, and the sheet shows it too. With LFM2 in the APK, it translates every sentence on the screen in the background as soon as Hiroi opens, shown instead of Firefox\'s models\' translations once it\'s there. Cards can have it too, with {sentence-translation}. DeepL also gets the text around what it translates (the rest of the screen), which it doesn\'t count, and translates many boxes in one request. The Translate page (on the home screen) translates either way between Japanese and the language below.</string>
+    <string name="translation_hint">Hold a translation to pick another service.</string>
     <string name="translation_target">Translate into: %1$s</string>
     <string name="translation_services">Services: %1$s</string>
     <string name="translation_services_title">Translation services</string>
@@ -356,7 +342,6 @@
     <string name="updates_banner">Updates available: %1$s</string>
     <string name="updates_choose">Update…</string>
     <string name="updates_weekly">Check for updates once a week</string>
-    <string name="updates_weekly_hint">When this page opens, a week after the last check. It only asks each dictionary\'s update link for its latest revision (a small file); new versions are only downloaded when you choose them.</string>
     <string name="update_available_line">↑ Update available: %1$s (tap for details)</string>
     <string name="dictionary_settings_updates">Updates from %1$s</string>
     <string name="dictionary_settings_no_updates">No updates: its index.json has no update links.</string>
@@ -364,17 +349,15 @@
     <string name="dictionary_parts_of_speech">Part of speech filtering</string>
     <string name="dictionary_parts_of_speech_hint">When deinflecting words, only entries whose part of speech matches what the deinflector expects are shown (as in Yomitan). Turn it off for dictionaries that don\'t say the part of speech, so conjugated words find their entries too.</string>
     <string name="grouping_title">Result grouping</string>
-    <string name="grouping_hint">As Yomitan\'s result grouping mode. No grouping: every definition is a separate entry. Group term-reading pairs: definitions for the same term with the same reading together. Group by term: definitions for the same term together, whatever the reading. Group related terms: related terms that share the same definitions together (other spellings, kana forms).</string>
     <string name="grouping_mode">Grouping: %1$s</string>
     <string name="grouping_split">No grouping</string>
     <string name="grouping_group">Group term-reading pairs</string>
     <string name="grouping_term">Group by term</string>
     <string name="grouping_merge">Group related terms</string>
-    <string name="grouping_related_hint">The primary dictionary should be one with related term information (e.g. JMdict or Jitendex); the secondary dictionaries add their definitions for the related terms.</string>
+    <string name="grouping_related_hint">The main one should know related spellings, as Jitendex does.</string>
     <string name="grouping_main">Primary dictionary: %1$s</string>
     <string name="grouping_secondary">Secondary dictionaries: %1$s</string>
     <string name="lookups_title">Lookups</string>
-    <string name="lookups_hint">As Yomitan\'s \"Maximum number of results\" and \"Text scan length\".</string>
     <string name="max_results">At most %1$d results</string>
     <string name="max_results_title">Maximum number of results</string>
     <string name="max_results_message">How many results a lookup shows at most, from %1$d to %2$d. Yomitan\'s default is %3$d.</string>
@@ -383,7 +366,7 @@
     <string name="scan_length_message">How many characters a lookup reads from the one tapped, from %1$d to %2$d: the longest word it can find. Yomitan\'s default is %3$d.</string>
     <string name="number_default">Default</string>
     <string name="sentence_title">Sentence parsing</string>
-    <string name="sentence_hint">How a word\'s sentence is cut out of the text it\'s in, as Yomitan\'s options of that name: for Anki\'s {sentence} and the markers built on it, Share\'s Sentence and the translation of the sentence.</string>
+    <string name="sentence_hint">What counts as a word\'s sentence, on cards too.</string>
     <string name="sentence_extent">Look %1$d characters around the word</string>
     <string name="sentence_extent_title">Sentence scan extent</string>
     <string name="sentence_extent_message">How many characters before the word a sentence is looked for (and twice that, less those, after it), from %1$d to %2$d. Yomitan\'s default is %3$d.</string>
@@ -424,11 +407,11 @@
     <string name="font_size_title">Text size</string>
     <string name="font_size_value">%1$d px</string>
     <string name="long_lines_title">Long results</string>
-    <string name="long_lines_hint">A result whose definitions are longer shows only their first lines, with Show more for the rest, so the next result is near.</string>
+    <string name="long_lines_hint">Longer results get a Show more.</string>
     <string name="long_lines_value">%1$d lines</string>
     <string name="long_lines_off">Off</string>
     <string name="custom_css_title">Custom CSS</string>
-    <string name="custom_css_hint">Your own CSS for the results, as Yomitan\'s \"Custom popup CSS\". It comes after the dictionaries\' styles, so it can change theirs too. Hiroi\'s results aren\'t laid out like Yomitan\'s popup, so CSS written for Yomitan needs other selectors: .headword (the word), .tag, .inflections, .pronunciation-group-list (pitch accents), ol.definitions, .glossary (a definition), .glossary[data-dictionary^=\"Jitendex\"] (one dictionary\'s, by the start of its title), .tabs, .card (the Anki buttons). For example: .tag.frequency { display: none; }</string>
+    <string name="custom_css_hint">Hiroi\'s results have their own selectors, listed in the README.</string>
     <string name="custom_css_none">Custom CSS: none</string>
     <plurals name="custom_css_lines">
         <item quantity="one">Custom CSS: %1$d line</item>
@@ -436,19 +419,15 @@
     </plurals>
     <string name="custom_css_clear">Clear</string>
     <string name="average_frequencies">Average frequencies</string>
-    <string name="average_frequencies_hint">Compress the frequency tags into one tag with a bar-chart icon, the harmonic mean of each list\'s value, as Yomitan\'s option does; tap it for each list\'s tag. Lists of occurrence counts are left out of the mean.</string>
     <string name="pitch_accent_title">Pitch accents</string>
-    <string name="pitch_accent_hint">How pitch accents show under the tags, a line per dictionary, as Yomitan\'s options.</string>
     <string name="pitch_accent_text">Downstep notation: the reading with a line over its high part</string>
     <string name="pitch_accent_position">Position notation: where the pitch drops, as [2]</string>
     <string name="pitch_accent_graph">Graph: a dot per mora, high or low</string>
     <string name="kanji_cards_title">Kanji</string>
-    <string name="kanji_cards_hint">A word\'s kanji (tap one in its headword) show what the kanji dictionaries say as one: the readings once, with how often each is read so in words, the numbers once, the words written with the kanji. Anki\'s {kanji-glossary} always has each dictionary on its own, for the note type to show as it likes.</string>
     <string name="kanji_by_dictionary">Each kanji dictionary on its own, as in Yomitan</string>
     <string name="count_kanji">%,d\u00A0kanji</string>
     <string name="count_images">%,d\u00A0images</string>
-    <string name="step_anki">4. Optional: Anki</string>
-    <string name="step_anki_hint">Shows whether a looked-up word already has a note in one of your Anki decks, and adds cards. For \"Open in Anki\", switch AnkiDroid\'s card browser to \"All decks\" once: it only searches the deck it last showed.</string>
+    <string name="step_anki_hint">For \"Open in Anki\", switch AnkiDroid\'s card browser to \"All decks\" once.</string>
     <string name="anki_backend">Anki: %s</string>
     <string name="anki_backend_title">How Hiroi reaches Anki</string>
     <string name="anki_backend_ankiconnect">AnkiConnect</string>
@@ -473,7 +452,7 @@
     <string name="anki_choose_field">Field holding the word</string>
     <string name="anki_choose_model">Note type</string>
     <string name="cards_title">Cards</string>
-    <string name="cards_hint">Add notes from the overlay with \"＋ Anki\". Fields are filled by Yomitan\'s own Anki card templates, with its markers ({expression}, {glossary}, {sentence}, …) and your own, so you can take your card format and templates from Yomitan. In the results, a tap on a definition\'s number, or beside a sense in one (Jitendex\'s ①, ②…), marks it for {marked-glossary}.</string>
+    <string name="cards_hint">Fields use Yomitan\'s markers, such as {expression} and {glossary}.</string>
     <string name="cards_import">Import from Yomitan settings…</string>
     <string name="cards_import_choose">Card format to use</string>
     <string name="cards_import_none">No Anki card formats with a note type in that file.</string>
@@ -549,8 +528,8 @@
     <string name="cards_context_field">Context field: %s</string>
     <string name="cards_context_field_title">Context field</string>
     <string name="cards_context_field_none">none</string>
-    <string name="cards_context_field_hint">A field for the note\'s context, typed above the sentence when you long-press ＋ Anki (\"hang\", \"multiply\"). A word can then have a note per context: one with the same first field but another context isn\'t a duplicate. The field gets just the context, empty without one.</string>
-    <string name="cards_duplicates_hint">As in Yomitan: results that would duplicate a note show it on their button (\"Already in Anki\", \"Overwrite\" or \"＋ Anki again\") and get \"Open in Anki\". With \"Replace a note not studied yet\", a duplicate whose cards are all still new says \"Replace\" instead: the card takes its place as if the note were deleted and the card added: every field the card\'s, empty ones too, and the card\'s tags and deck (not with AnkiConnect Android). It stays the same note, with its cards.</string>
+    <string name="cards_context_field_hint">Typed above the sentence when you hold ＋ Anki. A word can then have a note for each context.</string>
+    <string name="cards_duplicates_hint">Replacing puts the new card in place of a note whose cards are all still new.</string>
     <string name="cards_overwrite_mode">When overwriting:</string>
     <!-- Yomitan's overwrite modes, in CardFormat.OVERWRITE_MODES order -->
     <string-array name="cards_overwrite_modes">
@@ -569,10 +548,10 @@
     <string name="cards_conjugation_rows">Conjugations on cards: %1$d forms…</string>
     <string name="cards_conjugation_rows_title">Conjugations on cards</string>
     <string name="cards_conjugation_rows_default">Default</string>
-    <string name="cards_conjugation_rows_hint">{conjugations} puts a verb\'s or adjective\'s conjugation table in a field, with only these rows of the results\' Conjugations. By default the forms where the word changes: present, past, て-form, volitional and potential, a verb\'s own honorific and humble words (召し上がる) and its intransitive or transitive pair; い-adjectives\' present, past, て-form and adverb; な-adjectives none.</string>
-    <string name="cards_example_sources_hint">Fields can have an example sentence with the word, with its furigana, translation, audio and where it\'s from: {tatoeba-sentence}… from Tatoeba, {immersion-kit-sentence}… from Immersion Kit (with a screenshot), and {example-sentence}… from the first of these sources that has one. {tatoeba-sentences}, {immersion-kit-sentences} and {example-sentences} (each source in this order) put several in one field, each with all it has, as many of each source as set above. They\'re only asked for when a field has them. In the results, a word\'s Examples shows these sources\' examples one by one; Tatoeba\'s, if they\'re on the phone, all of them, in groups by the particle after or before the word.</string>
+    <string name="cards_conjugation_rows_hint">The rows {conjugations} puts on a card.</string>
+    <string name="cards_example_sources_hint">For {example-sentence} and the markers like it.</string>
     <string name="cards_examples_offline">Keep Tatoeba\'s sentences on the phone</string>
-    <string name="cards_examples_offline_hint">About 148,000 sentences with an English translation (the Tanaka Corpus, which the EDRDG keeps up to date from Tatoeba), with their furigana. Tatoeba\'s examples then come from the phone, without its website: right away and offline, in the results and on cards (only a recording is still downloaded). It\'s a 14 MB download, 28 MB on the phone, made over Wi-Fi by itself and again once a month.</string>
+    <string name="cards_examples_offline_hint">14 MB. Tatoeba\'s sentences then come from the phone.</string>
     <string name="cards_examples_offline_none">Not on the phone yet: it\'s downloaded over Wi-Fi.</string>
     <string name="cards_examples_offline_has">%1$s sentences, from %2$s (%3$s)</string>
     <string name="cards_examples_offline_working">Downloading and making them: %1$d%%</string>
@@ -582,7 +561,7 @@
     <string name="example_sources_title">Example sentences for {example-sentence}</string>
     <string name="example_sources_add">Add %1$s</string>
     <string name="dedup_option">Dictionary styles once in the note type, not in every card</string>
-    <string name="dedup_hint">Yomitan\'s templates copy each dictionary\'s whole stylesheet into every card (tens of KB per card, which can push a collection over AnkiWeb\'s limit). With this on, Hiroi takes those rules out of new cards and keeps them here: copy them with \"Note type CSS…\" and paste them at the end of the note type\'s Styling (Anki: Note types → Cards → Styling), or let Hiroi put them there (below), or the cards lose the dictionaries\' styles. Same as the anki-yomitan-css-dedup add-on, which shares that section.</string>
+    <string name="dedup_hint">Keeps cards small. The styles must then be in the note type\'s Styling, or cards lose them.</string>
     <string name="dedup_export">Note type CSS…</string>
     <string name="dedup_export_title">Note type CSS</string>
     <string name="dedup_export_message">Paste this at the end of the note type\'s Styling, replacing the section between the same BEGIN and END lines if it\'s already there. %1$d dictionaries, %2$s.</string>
@@ -593,7 +572,7 @@
     <string name="dedup_status_ok">The note type has the latest styles, if you pasted what you copied.</string>
     <string name="dedup_status_empty">No dictionary styles collected yet.</string>
     <string name="dedup_update_option">Let Hiroi update the note type\'s Styling</string>
-    <string name="dedup_update_hint">Whenever the styles change, Hiroi adds them to the Styling of the card format\'s note type, in that section, and keeps the rest of the Styling (and sheets already in the section) as it is. Desktop Anki (AnkiConnect) and AnkiDroid on this phone can; AnkiConnect Android can\'t.</string>
+    <string name="dedup_update_hint">AnkiConnect Android can\'t do this.</string>
     <string name="dedup_update_now">Update note type</string>
     <string name="dedup_update_done">Note type %s now has the dictionary styles.</string>
     <string name="dedup_update_unchanged">Note type %s already had the dictionary styles.</string>
@@ -696,7 +675,7 @@
     <string name="card_duplicate_new">Add another</string>
     <string name="card_duplicate_overwrite">Overwrite</string>
     <string name="card_duplicate_choose">It\'s in Anki already: choose Replace, Add another or Overwrite</string>
-    <string name="search_title">Search dictionaries</string>
+    <string name="search_title">Search</string>
     <string name="search_short">Search</string>
     <string name="search_label">Hiroi search</string>
     <string name="search_hint">Search dictionaries</string>
@@ -726,7 +705,6 @@
     <string name="search_scope_group">%1$s tab (%2$d)</string>
     <string name="search_scope_one">There\'s only one dictionary turned on to search</string>
     <string name="kanji_title">Kanji</string>
-    <string name="home_kanji_summary">By JLPT level, coloured by the words you have in Anki; by radicals; written by hand</string>
     <string name="kanji_tab_jlpt">JLPT</string>
     <string name="kanji_tab_radicals">Radicals</string>
     <string name="kanji_tab_write">Write</string>
@@ -747,8 +725,6 @@
     <string name="search_history_clear_confirm">Forget every recent search?</string>
 
     <string name="marks_section">Mark words you have</string>
-    <string name="marks_section_hint">Words with a note in Anki get a colour in the overlay, by rule (new, learning, mature, …), and the bar shows how much of the screen\'s text you know.</string>
-    <string name="marks_open">Marks…</string>
 
     <string name="marks_title">Mark words from Anki</string>
     <string name="marks_intro">Words you have notes for in Anki are marked in Hiroi\'s boxes and in the sheet, in the colour of the first rule they match. The AnkiConnect address and API key are the ones under Anki on the main screen.</string>
@@ -848,8 +824,7 @@
     </plurals>
     <string name="marks_looked_up_short">%d looked up</string>
 
-    <string name="step_example">5. Try it</string>
-    <string name="step_example_hint">Open Hiroi on this screen (power button or accessibility button) and tap a word in one of the sentences below. The last one is a picture, not text: Hiroi reads it with OCR in the background and adds a dashed box. The tiny line in its corner is too small for that: zoom in (Android\'s magnification) and use Read an area on it. The words are looked up in the dictionaries you imported (step 1).</string>
+    <string name="step_example_hint">Press the Hiroi button, then swipe across a word. The last sentence is a picture.</string>
     <string name="example_image_text">毎日、新しい野菜を食べる。</string>
     <string name="example_image_tiny_text">子供の頃、毎日友達と日本語を勉強した。</string>
     <string name="example_image_description">写真、Hiroiさんの投稿、いいね！12件</string>
@@ -866,18 +841,13 @@
     <string name="status_on">✓ enabled</string>
     <string name="status_off">✗ not enabled</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_summary">Dictionaries, Anki, results, audio, translation, profiles…</string>
     <plurals name="settings_summary_updates">
-        <item quantity="one">%1$s · %2$d dictionary update</item>
-        <item quantity="other">%1$s · %2$d dictionary updates</item>
+        <item quantity="one">%1$d dictionary update</item>
+        <item quantity="other">%1$d dictionary updates</item>
     </plurals>
-    <string name="home_search_summary">Type or paste Japanese, romaji or English</string>
-    <string name="home_translate_summary">日本語 ⇄ %1$s with %2$s: typed, pasted, selected in an app, or in a picture</string>
-    <string name="home_camera_summary">Point it at Japanese, or open a picture: tap a word to look it up, or have it all translated over the picture</string>
-    <string name="page_setup">Setup</string>
-    <string name="page_setup_summary">Accessibility service %1$s, assistant app %2$s</string>
+    <string name="page_setup">Opening and screen</string>
     <string name="page_dictionaries">Dictionaries</string>
-    <string name="page_dictionaries_none">None yet: import one to look words up</string>
+    <string name="page_dictionaries_none">None yet</string>
     <plurals name="page_dictionaries_summary">
         <item quantity="one">%d dictionary</item>
         <item quantity="other">%d dictionaries</item>
@@ -885,20 +855,11 @@
     <string name="page_dictionaries_updates">%1$s · %2$d with updates</string>
     <string name="page_collections">Collections</string>
     <string name="page_results">Results</string>
-    <string name="page_results_summary">Sorting and grouping, as in Yomitan</string>
-    <string name="page_audio_summary">Pronunciations and where they come from</string>
-    <string name="page_translation_summary">Translating the sentence you read, the screen, and the Translate page</string>
     <string name="page_anki">Anki</string>
-    <string name="page_anki_summary">Which words have a note, and adding cards</string>
-    <string name="page_marks_summary">Colours for the words you have in Anki</string>
-    <string name="page_sharing_summary">Where a box\'s Share button sends text</string>
-    <string name="page_backup_summary">All settings in one file</string>
     <string name="changelog_title">What\'s new</string>
-    <string name="page_changelog_summary">What changed in each version, up to %1$s</string>
     <string name="page_changelog_updated">Updated from %1$s to %2$s: see what changed</string>
     <string name="changelog_updated">Updated from %1$s</string>
     <string name="about_title">About</string>
-    <string name="page_about_summary">Version %1$s · %2$s</string>
     <string name="about_version">Hiroi 拾い %1$s\nBuilt from commit %2$s%3$s\nYomitan\'s code: %4$s\nAndroid %5$s</string>
     <string name="about_dirty">, with changes that weren\'t committed</string>
     <string name="about_copy">Copy</string>
@@ -910,30 +871,21 @@ The icon is 拾 from <a href="https://github.com/notofonts/noto-cjk">Noto Sans C
 The example sentences on the phone are the <a href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus">Tanaka Corpus</a> as the EDRDG distributes it, from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR), with Tatoeba\'s furigana.<br><br>
 The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s PP-OCRv5 models (Apache-2.0), run with <a href="https://onnxruntime.ai">ONNX Runtime</a> (MIT). The on-device translation is Mozilla\'s <a href="https://github.com/mozilla/translations">Firefox Translations</a> models (MPL-2.0), downloaded from Mozilla, run with <a href="https://github.com/DavidVentura/slimt">slimt</a> (GPL-2.0-or-later), <a href="https://github.com/google/sentencepiece">SentencePiece</a> and <a href="https://github.com/google/ruy">ruy</a> (Apache-2.0). LFM2, in builds made with it, is Liquid AI\'s <a href="https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT">LFM2-350M-ENJP-MT</a> (LFM Open License v1.0), run with <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT). The kanji handwriting recognition is Google\'s ML Kit, which is closed source (Google APIs Terms of Service).]]></string>
     <string name="page_usage">Help</string>
-    <string name="page_usage_summary">How to use Hiroi, and sentences to try it on</string>
     <string name="page_try">Try it</string>
     <!-- Help: each section's lines, one thing a line; what's before the first ": " is in bold -->
     <string name="help_open">Opening Hiroi</string>
-    <string name="help_open_text">Accessibility button or shortcut: opens Hiroi over the screen\nAssistant gesture (holding the power button, or swiping up from a bottom corner): the same, once Hiroi is your digital assistant app; again while Hiroi is open, it closes Hiroi\nEvery piece of Japanese text gets a box; text in pictures is read with OCR as soon as Hiroi opens, and gets a dashed box</string>
+    <string name="help_open_text">Hiroi button or shortcut: opens Hiroi over any app\nPower button: the same, once it\'s set up in Settings\nBack, or holding the round button: closes it</string>
     <string name="help_words">Looking up words</string>
-    <string name="help_words_text">Tap a word in a box: it shows in short in the sheet at the bottom; tap that, or pull it up, for all of it\nDrag a round handle at either end of the word highlighted: chooses what\'s looked up (日本 in 日本語), and dragged further, what\'s selected for Copy and Share\nSwipe across characters: selects exactly those and looks them up\nSwipe sideways over the sheet\'s text or the results: the next word, or the one before\nLong-press the sheet\'s text: select it yourself, for Share</string>
-    <string name="help_boxes">Boxes on the screen</string>
-    <string name="help_boxes_text">Long-press a box: its translation, drawn over it in place, by LFM2 if this Hiroi has it; long-press it again for the Japanese. With Translate the screen on (the round button), it\'s the other way round: that box shows its Japanese\nJoin, among a box\'s icons: tap other boxes to add them to it, in reading order, for a sentence split over speech bubbles or lines; the tick (or Back) when you\'re done\nTap a box that shows its translation: it keeps it, and the sheet shows the translation too, under the Japanese, where you tap words to look them up\nHold a finger still, then drag over text: OCR reads just that area (a box held for it goes back as it was), bigger, where it missed small text or read it wrong; what it finds is outlined in teal\nDrag with two fingers: scrolls the app below, and Hiroi comes back on what it shows then\nDouble tap outside the boxes: zooms in (drag with one finger to move about); another zooms back out\nHold a finger outside the boxes: shows the screen under OCR\'s text and the translations\nJoined, corrected and hidden boxes stay until Hiroi opens again</string>
+    <string name="help_words_text">Swipe across characters: looks up exactly those\nTap a word: Hiroi finds where it ends\nPull the sheet up: everything about the word\nSwipe sideways over the sheet: the next word\nDrag the round handles: changes what\'s selected</string>
+    <string name="help_boxes">Text on the screen</string>
+    <string name="help_boxes_text">Hold a box: its translation, in place; hold it again for the Japanese\nHold a finger still, then drag over text: reads that area again, for small text or mistakes\nDouble tap outside the text: zooms in or out\nDrag with two fingers: scrolls the app below\nHold a finger outside the text: shows where the boxes are</string>
     <string name="help_round">The round button</string>
-    <string name="help_round_text">The number: how many boxes there are; the ring, how much of the text is marked as in Anki, in the rules\' colours, with that share in the middle\nTap it: every box\'s text in the sheet, the end of each marked; with no boxes, the stats\nIts icons are always out beside it, to its left (to its right on the left of the screen), three showing; scroll the row for the others\nHold it: closes Hiroi\nAt first in the bottom right corner, where the thumb reaches it\nDrag it: it stays where you let it go, for that app\nHold an icon: shows its name\nTranslate the screen: every box\'s text translated over it; tap again for the original; hold it for LFM2\'s translation, better and slower\nBrackets, Marks, Furigana: a tap shows or hides them on the screen, the icon shows which; the sheet\'s text has brackets and furigana by default, and marks; hold them for their menus, where the sheet\'s are switched\nRead an area: drag over text for OCR to read it\nSave: keeps the screen among the saved screens; tap it again, or Undo, to remove it\nRead the screen again: as the app shows it now, such as a subtitle that has moved on, without closing Hiroi\nOCR only: the app\'s own text left out, every box OCR\'s; kept for the app; hold it to switch this screen and the app apart\nStats: the boxes, characters, how much is marked, how the screen was read\nProfile: which settings profile the app uses\nCompare (on a saved screen): what\'s changed since it was saved</string>
-    <string name="help_panel">A box in the sheet</string>
-    <string name="help_panel_text">In short: the word, its reading, its mark\'s colour and rule (where it fits), 🔊 and + Anki, its first meaning; tap it or pull it up for the box\'s text, its translation and all the results, which stay so for the next word\nSlide it down, or Back: the word in short again; once more, closed\nThe screen moves up so the box stays above the sheet; drag outside the boxes to move it more\nThe icons, in a row that scrolls:\nThe dictionaries (📚 and a number, while the results show): the tab you\'re in and its results; tap it for the others\nCopy: the word, or what the handles selected\nSelect all: the box\'s text, for Copy and Share\nTranslate: the box\'s translation drawn over it, and in the sheet; again for its own text\nShare: the word, its sentence, the box, what you selected or its translation, to the clipboard, an app, DeepL, ChatGPT and so on\nPencil: correct the text, where OCR read a character wrong; under it, what OCR thought the characters beside the cursor might be, a tap putting one in place; the tick (or Back) when you\'re done\nJoin: tap other boxes to add them to this one, in reading order; the tick when you\'re done\nRead again: OCR reads the box on its own, bigger\nHide: leaves the box out, when it isn\'t text\nThe round button, at the right: back to its icons; hold it to close Hiroi</string>
+    <string name="help_round_text">Tap: all the text on the screen\nHold: closes Hiroi\nDrag: moves it\nHold an icon beside it: its name, or its menu\nScroll the icons: there are more</string>
+    <string name="help_panel">The sheet</string>
+    <string name="help_panel_text">🔊 and ＋ Anki: hear the word, add a card\n📚: switches between dictionaries\nPencil: corrects a character that was read wrong\nJoin: adds other boxes, for a sentence split over several\nHide: leaves out a box that isn\'t text</string>
     <!-- Help's pictures and animations (res/raw/help_*.webp), for screen readers -->
-    <string name="help_picture_open">Hiroi open over Try it\'s sentences: a box around each, and a dashed one around the picture\'s text, read with OCR</string>
-    <string name="help_picture_tap">A tap on a word in a box: the sheet opens with the word in short</string>
-    <string name="help_picture_slide">A finger sliding along a sentence</string>
-    <string name="help_picture_hold">A box long-pressed: its translation over it; long-pressed again, its Japanese</string>
-    <string name="help_picture_join">Join, then another box tapped: its text joined onto the one in the sheet</string>
-    <string name="help_picture_area">A finger held still, then dragged over the picture\'s text: OCR reads that area</string>
-    <string name="help_picture_round">The round button with its icons out, each with its name</string>
-    <string name="help_picture_panel">A word tapped: the sheet at the bottom, the box\'s icons and the word in short</string>
     <string name="help_saved">Saved screens</string>
-    <string name="help_saved_text">Save, on the round button: keeps the screenshot, the boxes and what they were read from\nSaved screens, on the home screen: opens one again, read again as screens are now; hold it for the boxes exactly as saved\nCompare: outlines what\'s different from when it was saved\nShare a picture to Hiroi, or open it with Hiroi: it opens in the overlay, read with OCR; a saved screen (.hiroi.webp) goes to Saved screens</string>
+    <string name="help_saved_text">Save, by the round button: keeps the screen and its text\nSaved screens, on the home screen: opens one again\nShare a picture to Hiroi: reads its text</string>
 
     <string name="scroll_needs_service">Scrolling the app with two fingers needs Hiroi\'s accessibility service</string>
     <string name="scroll_saved_screen">A saved screen can\'t be scrolled</string>
@@ -950,7 +902,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="share_targets_title">Share targets</string>
     <string name="share_targets_help">Where the Share menu sends text, after Copy and Share…. Tap one to change its name, address or what it sends.</string>
     <string name="share_targets">Share targets: %1$s</string>
-    <string name="share_hint">A box\'s Share button sends the word, its sentence, the box or your selection: to the clipboard, any app, or the targets here, e.g. DeepL or ChatGPT with a prompt around the text.</string>
+    <string name="share_hint">Where a box\'s Share button sends text.</string>
     <string name="share_title">Sharing</string>
     <string name="share_add_target">Add a target</string>
     <string name="share_add_app">An app…</string>
@@ -1001,16 +953,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="saved_screens_save_pictures">Save photos and pictures opened in Hiroi</string>
     <string name="saved_screens_save_pictures_hint">A photo taken with Hiroi\'s camera, or a picture opened or shared with it, is saved here once OCR has read it (if it found text), named Camera or after its file. Save in the overlay saves it again in its place, with the text you corrected.</string>
     <string name="saved_screens_title">Saved screens</string>
-    <string name="stats_title">Lookups</string>
-    <string name="page_stats_none">How often you look up each word, and the cards you add</string>
-    <plurals name="page_stats_words">
-        <item quantity="one">%d word looked up</item>
-        <item quantity="other">%d words looked up</item>
-    </plurals>
-    <plurals name="page_stats_cards">
-        <item quantity="one">%d card added</item>
-        <item quantity="other">%d cards added</item>
-    </plurals>
+    <string name="stats_title">History</string>
     <string name="stats_hint">The words you looked up in the overlay and the cards you added with Hiroi. A word counts once per screen: looking it up again on the same screen, or from a definition, doesn\'t count again, and searches on the search page don\'t count. Cards are those added with ＋ Anki, in the overlay and on the search page. Hiroi only sees the words you look up, not everything you read, so it doesn\'t count characters read or reading speed.</string>
     <string name="stats_lookups">Lookups</string>
     <string name="stats_words">Words</string>
@@ -1037,10 +980,6 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="stats_word_not_in_anki">not in Anki</string>
     <string name="stats_clear">Clear history</string>
     <string name="stats_clear_confirm">Forget every word looked up and card added? The cards stay in Anki.</string>
-    <plurals name="page_saved_screens_summary">
-        <item quantity="one">%d screen saved from the overlay, to look at again</item>
-        <item quantity="other">%d screens saved from the overlay, to look at again</item>
-    </plurals>
     <string name="saved_screens_hint">Screens saved with Save on the overlay\'s round button (tap it for its icons), and photos and pictures opened in Hiroi: the screenshot, the text boxes from the app and from OCR, and where the text is from. Tap one to open the overlay on it again: Hiroi reads its text again from the app\'s views as they were, and OCR the screenshot, so a change to either shows. Long-press for the boxes as they were saved. In the overlay, Compare (on the round button) outlines what differs from when it was saved. Tick some to share them, e.g. for a bug report: each is a picture (.hiroi.webp) that any gallery shows, with Hiroi\'s data in it. They have everything that was on screen, and more than the picture shows, so look before you share them. Import… takes saved screens and any other pictures, which OCR reads first.</string>
     <string name="saved_screens_none">No saved screens yet.</string>
     <string name="saved_screens_unknown_app">Unknown app</string>
@@ -1150,9 +1089,51 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="edit_done">Done correcting</string>
     <string name="panel_handle">Pull up for all of it, slide down for less</string>
     <string name="copied">Copied</string>
-    <string name="no_dictionaries">No dictionaries installed. Import a Yomitan dictionary in the Hiroi app.</string>
+    <string name="no_dictionaries">No dictionaries yet. Open the Hiroi app to download them.</string>
     <string name="no_match">No dictionary entry found</string>
     <string name="looking_up">Looking up…</string>
     <string name="not_japanese">Tap on a Japanese word</string>
     <string name="lookup_failed">Lookup failed: %s</string>
+
+    <!-- The first run: three steps, one at a time (FirstRunActivity) -->
+    <string name="first_step">%1$d of %2$d</string>
+    <string name="first_next">Next</string>
+    <string name="first_skip">Not now</string>
+    <string name="first_dictionaries">Get dictionaries</string>
+    <string name="first_own_files">Use my own files</string>
+    <string name="first_service">Let Hiroi read the screen</string>
+    <string name="first_service_text">Turn on Hiroi and its shortcut in the accessibility settings.</string>
+    <string name="first_service_on">✓ Hiroi can read the screen.</string>
+    <string name="first_open_settings">Open settings</string>
+    <string name="first_greyed_out">The switch is greyed out</string>
+    <string name="first_greyed_out_text">In App info, tap ⋮ and choose \"Allow restricted settings\". Then try the switch again.</string>
+    <string name="first_try">Try it</string>
+    <string name="first_try_text">Press the Hiroi button, then swipe across a word.</string>
+    <string name="first_try_sentence">毎日、日本語を勉強しています。</string>
+    <string name="first_service_off">Hiroi can\'t read the screen yet. Go back a step to turn it on.</string>
+    <string name="first_done">Done</string>
+    <string name="setup_again">Set up again</string>
+
+    <!-- The recommended dictionaries, downloaded with one button -->
+    <string name="starter_words">Words</string>
+    <string name="starter_kanji">Kanji</string>
+    <string name="starter_frequency">Word frequency</string>
+    <string name="starter_download">Download (%1$s)</string>
+    <string name="starter_download_missing">Download %1$s (%2$s)</string>
+    <string name="starter_importing">Adding %1$s…</string>
+    <string name="starter_retry">Try again</string>
+    <string name="starter_failed">That didn\'t work: %1$s</string>
+    <string name="starter_done">Dictionaries added.</string>
+
+    <string name="home_dictionaries">Get dictionaries</string>
+    <string name="home_dictionaries_summary">Hiroi needs them to look words up</string>
+    <string name="home_service">Turn on Hiroi</string>
+    <string name="home_service_summary">It can\'t read the screen yet</string>
+    <string name="page_more">More settings</string>
+    <string name="settings_language">Translation language</string>
+    <string name="setting_on">On</string>
+    <string name="setting_off">Off</string>
+    <string name="anki_not_set_up">Not set up</string>
+    <string name="power_button_title">Open with the power button</string>
+    <string name="power_button_text">Choose Hiroi as the digital assistant app. Holding the power button then opens it.\n\nIf it still opens something else, change what the button does. On OPPO, OnePlus and realme that\'s in Additional settings → Power button.</string>
 </resources>

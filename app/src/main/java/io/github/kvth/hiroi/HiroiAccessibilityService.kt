@@ -3,8 +3,11 @@ package io.github.kvth.hiroi
 import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.provider.Settings
 import android.util.Log
 import android.os.Handler
 import android.os.Looper
@@ -358,6 +361,14 @@ class HiroiAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "HiroiCapture"
+
+        /** Whether it's turned on: asks the system rather than checking for a running service, which binds a moment after the app starts. */
+        fun isEnabled(context: Context): Boolean {
+            val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            val component = ComponentName(context, HiroiAccessibilityService::class.java)
+            return enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
+        }
+
         private const val POLL_MS = 30L
         private const val KEYBOARD_TIMEOUT_MS = 1000L
 

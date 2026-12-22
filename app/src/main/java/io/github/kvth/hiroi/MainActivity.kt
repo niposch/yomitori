@@ -1,6 +1,5 @@
 package io.github.kvth.hiroi
 
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.AlertDialog
@@ -8,7 +7,6 @@ import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -18,7 +16,6 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ImageDecoder
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -27,7 +24,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
@@ -68,6 +64,7 @@ import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -101,15 +98,16 @@ import io.github.kvth.hiroi.dictionary.DictionaryKind
 import io.github.kvth.hiroi.dictionary.DictionarySettings
 import io.github.kvth.hiroi.dictionary.ResultTabs
 import io.github.kvth.hiroi.dictionary.DictionaryUpdates
+import io.github.kvth.hiroi.dictionary.DictionaryWorker
 import io.github.kvth.hiroi.dictionary.FoundUpdates
 import io.github.kvth.hiroi.dictionary.Grouping
 import io.github.kvth.hiroi.dictionary.HeadwordMark
 import io.github.kvth.hiroi.dictionary.HiroiCollection
+import io.github.kvth.hiroi.dictionary.StarterDictionaries
+import io.github.kvth.hiroi.dictionary.StarterDownload
 import io.github.kvth.hiroi.dictionary.get
 import io.github.kvth.hiroi.marks.MarksActivity
-import io.github.kvth.hiroi.saved.SavedScreens
 import io.github.kvth.hiroi.saved.SavedScreensActivity
-import io.github.kvth.hiroi.stats.LookupHistory
 import io.github.kvth.hiroi.stats.StatsActivity
 import io.github.kvth.hiroi.stats.get
 import io.github.kvth.hiroi.settings.ActiveProfile
@@ -166,13 +164,7 @@ class MainActivity : Activity() {
             if (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) open(appInfo)
             else open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", packageName, null)), appInfo)
         }
-        findViewById<Button>(R.id.open_assistant).setOnClickListener {
-            open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-        }
-        findViewById<Button>(R.id.open_power_button).setOnClickListener {
-            // AOSP's and Pixel's "Press & hold power button" (no public constant); elsewhere the phone's Settings
-            open(Intent("android.settings.ACTION_POWER_MENU_SETTINGS"), Intent(Settings.ACTION_SETTINGS))
-        }
+        findViewById<Button>(R.id.download_starters).setOnClickListener { downloadStarters() }
         findViewById<Button>(R.id.import_dictionary).setOnClickListener {
             // Of any type: apps disagree on the zip one, so the import checks it.
             @Suppress("DEPRECATION")
@@ -216,11 +208,6 @@ class MainActivity : Activity() {
                     show()
                 }
             }
-        }
-        findViewById<CheckBox>(R.id.pause_media).apply {
-            val prefs = profilePreferences(LookupActivity.PREFS)
-            isChecked = prefs.getBoolean(LookupActivity.KEY_PAUSE_MEDIA, false)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(LookupActivity.KEY_PAUSE_MEDIA, checked).apply() }
         }
         setUpKeepOpen()
         findViewById<CheckBox>(R.id.average_frequencies).apply {
@@ -294,7 +281,18 @@ class MainActivity : Activity() {
         setUpAnki()
         val restored = savedInstanceState?.getString(KEY_PAGE)?.let(Page::valueOf)
         if (restored != null) showPage(restored, back = savedInstanceState.getString(KEY_BACK)?.let(Page::valueOf)) else showPage(pageFrom(intent))
-        if (savedInstanceState == null) importFrom(intent)
+        if (savedInstanceState == null) {
+            importFrom(intent)
+            openFirstRun()
+        }
+    }
+
+    /** The first time Hiroi is opened with nothing set up yet, its three steps, once: the home screen leads back to them */
+    private fun openFirstRun() {
+        val prefs = getSharedPreferences(FIRST_RUN_PREFS, MODE_PRIVATE)
+        if (intent.action != Intent.ACTION_MAIN || intent.hasExtra(EXTRA_PAGE) || prefs.getBoolean(KEY_FIRST_RUN, false)) return
+        prefs.edit().putBoolean(KEY_FIRST_RUN, true).apply()
+        if (!dictionaries.hasDictionaries() && !accessibilityServiceEnabled()) startActivity(FirstRunActivity.intent(this))
     }
 
     /** Yomitan's "Maximum number of results" and "Text scan length" */
@@ -560,13 +558,13 @@ class MainActivity : Activity() {
     /** The settings' pages, with their titles */
     private enum class Page(val view: Int, val title: Int) {
         SETTINGS(R.id.page_settings, R.string.settings_title),
+        MORE(R.id.page_more, R.string.page_more),
         SETUP(R.id.page_setup, R.string.page_setup),
         DICTIONARIES(R.id.page_dictionaries, R.string.page_dictionaries),
         RESULTS(R.id.page_results, R.string.page_results),
         AUDIO(R.id.page_audio, R.string.audio_title),
         TRANSLATION(R.id.page_translation, R.string.translation_title),
         ANKI(R.id.page_anki, R.string.page_anki),
-        MARKS(R.id.page_marks, R.string.marks_section),
         SHARING(R.id.page_sharing, R.string.share_title),
         PROFILES(R.id.page_profiles, R.string.profiles_title),
         BACKUP(R.id.page_backup, R.string.settings_backup_title),
@@ -581,6 +579,13 @@ class MainActivity : Activity() {
     /** Where back goes from [page]: Settings, or the home screen for a page opened there */
     private var back: Page? = null
 
+    /** The list [shown] is in: Settings has the few most people change, More settings the rest */
+    private fun listWith(shown: Page?): Page? = when (shown) {
+        null, Page.SETTINGS -> null
+        Page.MORE, Page.DICTIONARIES, Page.ANKI -> Page.SETTINGS
+        else -> Page.MORE
+    }
+
     /** The page an intent's [EXTRA_PAGE] names, e.g. `usage`, or `try` for Help at Try it (scripts/emulator.sh app) */
     private fun pageFrom(intent: Intent): Page? {
         val name = intent.getStringExtra(EXTRA_PAGE) ?: return null
@@ -593,9 +598,9 @@ class MainActivity : Activity() {
 
     /**
      * Shows [shown], from its top, or the home screen if null. Back goes to [back]: from a
-     * settings page to Settings, unless it was opened on the home screen.
+     * settings page to the list it's in, unless it was opened on the home screen.
      */
-    private fun showPage(shown: Page?, back: Page? = Page.SETTINGS.takeIf { shown != null && shown != Page.SETTINGS }) {
+    private fun showPage(shown: Page?, back: Page? = listWith(shown)) {
         if (shown != page) this.back = back
         page = shown
         findViewById<View>(R.id.home).visibility = if (shown == null) View.VISIBLE else View.GONE
@@ -609,7 +614,7 @@ class MainActivity : Activity() {
             null -> showHome()
             else -> {
                 if (shown == Page.SETTINGS) showSettings()
-                if (shown == Page.SETUP) placeSetupSteps(onHome = false)
+                if (shown == Page.MORE) showMore()
                 // A database copied there by hand meanwhile
                 if (shown == Page.AUDIO) showLocalAudio()
                 if (shown == Page.ABOUT) showAbout()
@@ -625,64 +630,35 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The home screen: what Hiroi is used for, in cards (search, translate, the camera, the
-     * lookups, the saved screens), What's new after an update, and Settings. Until the
-     * accessibility service is on, the setup steps come before Settings, with the pages that are
-     * steps too (dictionaries, Anki, trying it) and their numbers.
+     * The home screen: what Hiroi is used for, in cards (search, the camera, kanji, the lookups
+     * and saved screens), and Settings. What's still missing for Hiroi to work comes first.
      */
     private fun showHome() {
-        val ready = accessibilityServiceEnabled()
-        placeSetupSteps(onHome = !ready)
         val main = findViewById<LinearLayout>(R.id.home_main)
         main.removeAllViews()
-        main.addView(homeCard(R.drawable.ic_search, getString(R.string.search_title), getString(R.string.home_search_summary)) {
-            startActivity(SearchActivity.intent(this))
-        })
-        val translation = TranslationSettings(this)
-        val translator = translation.services.firstOrNull { it.inPlace }?.let { TranslationServices.label(this, it, withDetail = false) }
-        main.addView(homeCard(
-            R.drawable.ic_translate, getString(R.string.translate_title),
-            getString(R.string.home_translate_summary, TargetLanguage.of(translation.pageLanguage).name, translator ?: getString(R.string.sort_none)),
-        ) {
-            startActivity(TranslateActivity.intent(this))
-        })
-        main.addView(homeCard(R.drawable.ic_camera, getString(R.string.camera_title), getString(R.string.home_camera_summary)) {
-            startActivity(CameraActivity.intent(this))
-        })
-        main.addView(homeCard(R.drawable.ic_kanji_writing, getString(R.string.kanji_title), getString(R.string.home_kanji_summary)) {
-            startActivity(KanjiActivity.intent(this))
-        })
-        val history = LookupHistory.get(this).period(null)
-        val historySummary = if (history.words == 0 && history.cards == 0) getString(R.string.page_stats_none)
-        else resources.getQuantityString(R.plurals.page_stats_words, history.words, history.words) + " · " +
-            resources.getQuantityString(R.plurals.page_stats_cards, history.cards, history.cards)
-        main.addView(homeCard(R.drawable.ic_lookups, getString(R.string.stats_title), historySummary) {
-            startActivity(Intent(this, StatsActivity::class.java))
-        })
-        val saved = SavedScreens(this).count()
-        main.addView(homeCard(R.drawable.ic_saved_screens, getString(R.string.saved_screens_title), resources.getQuantityString(R.plurals.page_saved_screens_summary, saved, saved)) {
-            startActivity(Intent(this, SavedScreensActivity::class.java))
-        })
-
-        val list = findViewById<LinearLayout>(R.id.home_pages)
-        list.removeAllViews()
-        fun row(page: Page, summary: String, title: String = getString(page.title)) = list.addView(pageRow(title, summary) { showPage(page, back = null) })
-        val seen = seenVersion()
-        if (seen < currentVersion) row(Page.CHANGELOG, getString(R.string.page_changelog_updated, seen.toString(), currentVersion.toString()))
-        // With the service on, a phone that may stop Hiroi would switch it off again
-        if (ready && !runsInBackground()) row(Page.SETUP, getString(R.string.home_background_summary), getString(R.string.home_background))
-        if (!ready) {
-            row(Page.DICTIONARIES, dictionariesSummary(), getString(R.string.step_dictionaries))
-            row(Page.ANKI, getString(R.string.page_anki_summary), getString(R.string.step_anki))
-            list.addView(pageRow(getString(R.string.step_example), getString(R.string.page_usage_summary)) {
-                openHelpTry = true
-                showPage(Page.USAGE, back = null)
+        if (!dictionaries.hasDictionaries()) {
+            main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_dictionaries), getString(R.string.home_dictionaries_summary)) {
+                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES))
             })
         }
+        if (!accessibilityServiceEnabled()) {
+            main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_service), getString(R.string.home_service_summary)) {
+                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_SERVICE))
+            })
+        } else if (!runsInBackground()) {
+            // With the service on, a phone that may stop Hiroi would switch it off again
+            main.addView(homeCard(R.drawable.ic_warning, getString(R.string.home_background), getString(R.string.home_background_summary)) {
+                showPage(Page.SETUP, back = null)
+            })
+        }
+        main.addView(homeCard(R.drawable.ic_search, getString(R.string.search_title)) { startActivity(SearchActivity.intent(this)) })
+        main.addView(homeCard(R.drawable.ic_camera, getString(R.string.camera_title)) { startActivity(CameraActivity.intent(this)) })
+        main.addView(homeCard(R.drawable.ic_kanji_writing, getString(R.string.kanji_title)) { startActivity(KanjiActivity.intent(this)) })
+        main.addView(homeCard(R.drawable.ic_lookups, getString(R.string.stats_title)) { startActivity(Intent(this, StatsActivity::class.java)) })
+        main.addView(homeCard(R.drawable.ic_saved_screens, getString(R.string.saved_screens_title)) { startActivity(Intent(this, SavedScreensActivity::class.java)) })
         val updateCount = foundUpdates.pending(dictionaries.dictionaries()).size
-        val settingsSummary = if (updateCount == 0) getString(R.string.settings_summary)
-        else resources.getQuantityString(R.plurals.settings_summary_updates, updateCount, getString(R.string.settings_summary), updateCount)
-        list.addView(pageRow(getString(R.string.settings_title), settingsSummary, R.drawable.ic_settings) { showPage(Page.SETTINGS) })
+        val updates = if (updateCount == 0) "" else resources.getQuantityString(R.plurals.settings_summary_updates, updateCount, updateCount)
+        main.addView(homeCard(R.drawable.ic_settings, getString(R.string.settings_title), updates) { showPage(Page.SETTINGS) })
         showDuplicates()
         checkDuplicates()
     }
@@ -792,37 +768,103 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Settings: all the settings' pages, each with a line on what's in it */
+    /** Settings: the few most people change, each showing how it's set, and More settings for the rest */
     private fun showSettings() {
-        val ready = accessibilityServiceEnabled()
         val list = findViewById<LinearLayout>(R.id.settings_pages)
         list.removeAllViews()
-        fun row(page: Page, summary: String) = list.addView(pageRow(getString(page.title), summary) { showPage(page) })
+        list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary()) { showPage(Page.DICTIONARIES) })
+        list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up)) { showPage(Page.ANKI) })
+        list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseTargetLanguage(::showSettings) })
+        list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
+        val prefs = profilePreferences(LookupActivity.PREFS)
+        list.addView(Switch(this).apply {
+            setText(R.string.pause_media)
+            setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            setPadding(0, pad, 0, pad)
+            isChecked = prefs.getBoolean(LookupActivity.KEY_PAUSE_MEDIA, false)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(LookupActivity.KEY_PAUSE_MEDIA, checked).apply() }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
         val assistant = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
-        row(Page.SETUP, getString(R.string.page_setup_summary, getString(if (ready) R.string.status_on else R.string.status_off), getString(if (assistant) R.string.status_on else R.string.status_off)))
-        row(Page.DICTIONARIES, dictionariesSummary())
+        list.addView(pageRow(getString(R.string.power_button_title), getString(if (assistant) R.string.setting_on else R.string.setting_off)) { askPowerButton() })
+        list.addView(pageRow(getString(Page.MORE.title), "") { showPage(Page.MORE) })
+    }
+
+    /** More settings: everything that isn't in Settings itself */
+    private fun showMore() {
+        val list = findViewById<LinearLayout>(R.id.more_pages)
+        list.removeAllViews()
+        fun row(page: Page, summary: String = "") = list.addView(pageRow(getString(page.title), summary) { showPage(page) })
+        row(Page.SETUP)
+        row(Page.RESULTS)
+        row(Page.AUDIO)
+        row(Page.TRANSLATION)
+        list.addView(pageRow(getString(R.string.translate_title), "") { startActivity(TranslateActivity.intent(this)) })
+        list.addView(pageRow(getString(R.string.marks_section), "") { startActivity(Intent(this, MarksActivity::class.java)) })
+        row(Page.SHARING)
         val profiles = Profiles(this)
-        val profileCount = profiles.list().size
-        row(
-            Page.PROFILES,
-            if (profileCount < 2) getString(R.string.page_profiles_one)
-            else resources.getQuantityString(R.plurals.page_profiles_summary, profileCount, profileCount, profiles.get(profile.profile)?.name),
-        )
-        row(Page.RESULTS, getString(R.string.page_results_summary))
-        row(Page.AUDIO, getString(R.string.page_audio_summary))
-        row(Page.TRANSLATION, getString(R.string.page_translation_summary))
-        row(Page.ANKI, getString(R.string.page_anki_summary))
-        row(Page.MARKS, getString(R.string.page_marks_summary))
-        row(Page.SHARING, getString(R.string.page_sharing_summary))
-        row(Page.BACKUP, getString(R.string.page_backup_summary))
-        row(Page.USAGE, getString(R.string.page_usage_summary))
+        row(Page.PROFILES, if (profiles.list().size < 2) "" else profiles.get(profile.profile)?.name.orEmpty())
+        row(Page.BACKUP)
+        list.addView(pageRow(getString(R.string.setup_again), "") { startActivity(FirstRunActivity.intent(this)) })
+        row(Page.USAGE)
         val seen = seenVersion()
-        row(
-            Page.CHANGELOG,
-            if (seen < currentVersion) getString(R.string.page_changelog_updated, seen.toString(), currentVersion.toString())
-            else getString(R.string.page_changelog_summary, currentVersion.toString()),
-        )
-        row(Page.ABOUT, getString(R.string.page_about_summary, versionName(), BuildConfig.GIT_COMMIT))
+        row(Page.CHANGELOG, if (seen < currentVersion) getString(R.string.page_changelog_updated, seen.toString(), currentVersion.toString()) else "")
+        row(Page.ABOUT, versionName())
+    }
+
+    /** The results' text size, on a slider; the Results page has the same one */
+    private fun chooseTextSize() {
+        val settings = DictionarySettings(this)
+        val sizes = DictionarySettings.FONT_SIZES
+        val sample = TextView(this).apply {
+            setText(R.string.first_try_sentence)
+            textSize = settings.fontSize.toFloat()
+        }
+        val slider = SeekBar(this).apply {
+            max = sizes.last - sizes.first
+            progress = settings.fontSize - sizes.first
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    sample.textSize = (sizes.first + progress).toFloat()
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+
+                override fun onStopTrackingTouch(bar: SeekBar) {}
+            })
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.font_size_title)
+            .setView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                val pad = (24 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, 0)
+                addView(sample)
+                addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad / 2 })
+            })
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                settings.fontSize = sizes.first + slider.progress
+                findViewById<SeekBar>(R.id.font_size).progress = slider.progress
+                showSettings()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Opening Hiroi with the power button: Android's setting for it, and the phone's own for what the button does */
+    private fun askPowerButton() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.power_button_title)
+            .setMessage(R.string.power_button_text)
+            .setPositiveButton(R.string.open_assistant) { _, _ ->
+                open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            }
+            .setNeutralButton(R.string.open_power_button) { _, _ ->
+                // AOSP's and Pixel's "Press & hold power button" (no public constant); elsewhere the phone's Settings
+                open(Intent("android.settings.ACTION_POWER_MENU_SETTINGS"), Intent(Settings.ACTION_SETTINGS))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** CHANGELOG.md, which the build puts in the assets */
@@ -881,19 +923,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** The setup steps on the home screen, or on their own page. */
-    private fun placeSetupSteps(onHome: Boolean) {
-        val steps = findViewById<View>(R.id.setup_steps)
-        val home = findViewById<LinearLayout>(R.id.home_setup)
-        val into = if (onHome) home else findViewById<LinearLayout>(R.id.page_setup_content)
-        if (steps.parent !== into) {
-            (steps.parent as ViewGroup).removeView(steps)
-            into.addView(steps)
-        }
-        home.visibility = if (onHome) View.VISIBLE else View.GONE
-    }
-
-    /** A row in a list of pages: a page's [title] and [summary] (after its [icon], if any), opening it on a tap. */
+    /** A row in a list of pages: a page's [title] and [summary] (if not empty; after its [icon], if any), opening it on a tap. */
     private fun pageRow(title: String, summary: String, icon: Int? = null, open: () -> Unit): View {
         val density = resources.displayMetrics.density
         return LinearLayout(this).apply {
@@ -913,7 +943,7 @@ class MainActivity : Activity() {
                     text = title
                     setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
                 })
-                addView(TextView(this@MainActivity).apply { text = summary })
+                if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply { text = summary })
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(TextView(this@MainActivity).apply {
                 text = "›"
@@ -925,9 +955,9 @@ class MainActivity : Activity() {
 
     /**
      * A card on the home screen, for what Hiroi is used for: its [icon], [title] in large type and
-     * [summary], on a tinted background with rounded corners, opening it on a tap.
+     * [summary] (if not empty), on a tinted background with rounded corners, opening it on a tap.
      */
-    private fun homeCard(icon: Int, title: String, summary: String, open: () -> Unit): View {
+    private fun homeCard(icon: Int, title: String, summary: String = "", open: () -> Unit): View {
         val density = resources.displayMetrics.density
         val (tint, ripple) = obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary, android.R.attr.colorControlHighlight)).run {
             (getColor(0, Color.GRAY) to getColorStateList(1)).also { recycle() }
@@ -952,7 +982,7 @@ class MainActivity : Activity() {
                     text = title
                     setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
                 })
-                addView(TextView(this@MainActivity).apply { text = summary })
+                if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply { text = summary })
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = (12 * density).toInt() }
         }
@@ -960,14 +990,17 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (page != null) showPage(back) else @Suppress("DEPRECATION") super.onBackPressed()
+        if (page != null && !closesOnBack()) showPage(back) else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId != android.R.id.home) return super.onOptionsItemSelected(item)
-        showPage(back)
+        if (closesOnBack()) finish() else showPage(back)
         return true
     }
+
+    /** Whether the page showing is the one another screen opened ([Pages]), so back returns there */
+    private fun closesOnBack() = intent.getBooleanExtra(EXTRA_CLOSE, false) && page == pageFrom(intent)
 
     override fun onStop() {
         // Hidden: settings read meanwhile (a search from the launcher) aren't this screen's
@@ -1112,7 +1145,6 @@ class MainActivity : Activity() {
             }
         }
         setUpCards()
-        findViewById<Button>(R.id.marks_open).setOnClickListener { startActivity(Intent(this, MarksActivity::class.java)) }
         showAnkiChoices()
     }
 
@@ -2205,7 +2237,7 @@ class MainActivity : Activity() {
 
     /** Runs [work] in the background with its progress in the import status line and bar, keeping the screen on. */
     private fun dictionaryWork(start: Int, work: ((DictionaryDb.Progress) -> Unit) -> String) {
-        val buttons = listOf(R.id.import_dictionary, R.id.check_updates, R.id.update_banner_button, R.id.export_collection, R.id.import_collection).map { findViewById<Button>(it) }
+        val buttons = listOf(R.id.import_dictionary, R.id.check_updates, R.id.update_banner_button, R.id.export_collection, R.id.import_collection, R.id.download_starters).map { findViewById<Button>(it) }
         buttons.forEach { it.isEnabled = false }
         val progress = startProgress(start)
         background.execute {
@@ -2221,6 +2253,35 @@ class MainActivity : Activity() {
                 endProgress(message)
                 showDictionaries()
             }
+        }
+    }
+
+    /** Downloads and imports the recommended dictionaries that are missing, as the first run does */
+    private fun downloadStarters() {
+        StarterDownload.listener = ::showStarterDownload
+        StarterDownload.start(this)
+    }
+
+    /** Whether the import status line shows the [StarterDownload], so its end is shown too, also after it ended behind another screen */
+    private var followingStarters = false
+
+    /** The [StarterDownload] in the import status line and bar, whichever screen started it */
+    private fun showStarterDownload() {
+        val state = StarterDownload.state
+        followingStarters = state is StarterDownload.State.Working
+        val status = findViewById<TextView>(R.id.import_status)
+        val bar = findViewById<ProgressBar>(R.id.import_progress)
+        findViewById<Button>(R.id.download_starters).isEnabled = state !is StarterDownload.State.Working
+        if (state is StarterDownload.State.Working) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            status.visibility = View.VISIBLE
+            status.text = state.text
+            bar.visibility = View.VISIBLE
+            bar.isIndeterminate = state.permille == null
+            state.permille?.let { bar.progress = it }
+        } else {
+            endProgress(if (state is StarterDownload.State.Failed) getString(R.string.starter_failed, state.message) else getString(R.string.starter_done))
+            showDictionaries()
         }
     }
 
@@ -2319,11 +2380,21 @@ class MainActivity : Activity() {
         val wasOn = getSharedPreferences(HiroiAccessibilityService.PREFS, MODE_PRIVATE).getBoolean(HiroiAccessibilityService.KEY_WAS_ON, false)
         findViewById<View>(R.id.accessibility_switched_off).visibility = if (!ready && wasOn) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.background_status).setText(if (runsInBackground()) R.string.background_status_on else R.string.background_status_off)
-        setStatus(R.id.assistant_status, getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT))
         showAnkiBackend()
         showNoteTypeStyles()
         showDictionaries()
-        if (page == null) showHome()
+        when (page) {
+            null -> showHome()
+            Page.SETTINGS -> showSettings()
+            else -> {}
+        }
+        StarterDownload.listener = ::showStarterDownload
+        if (followingStarters || StarterDownload.state is StarterDownload.State.Working) showStarterDownload()
+    }
+
+    override fun onPause() {
+        StarterDownload.listener = null
+        super.onPause()
     }
 
     /** Imports the dictionary, or collection, that [open] reads, of [size] bytes (0 if unknown). */
@@ -2380,6 +2451,11 @@ class MainActivity : Activity() {
         val installed = dictionaries.dictionaries()
         if (installed.isEmpty()) {
             list.addView(TextView(this).apply { setText(R.string.no_dictionaries_installed) })
+        }
+        val missing = StarterDictionaries.missing(installed)
+        findViewById<Button>(R.id.download_starters).apply {
+            visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
+            text = getString(R.string.starter_download_missing, missing.joinToString(", ") { it.name }, fileSize(missing.sumOf { it.bytes }))
         }
         showSorting()
         showGrouping()
@@ -2862,6 +2938,19 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Asks which language to translate into; [chosen] once one is */
+    private fun chooseTargetLanguage(chosen: () -> Unit) {
+        val settings = TranslationSettings(this)
+        val languages = TargetLanguage.ALL
+        AlertDialog.Builder(this)
+            .setSingleChoiceItems(languages.map { it.name }.toTypedArray(), languages.indexOfFirst { it.code == settings.target }) { dialog, which ->
+                settings.target = languages[which].code
+                chosen()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     /** The language to translate into, the services in their order, automatic translation and Firefox's models. */
     private fun setUpTranslation() {
         val settings = TranslationSettings(this)
@@ -2869,15 +2958,10 @@ class MainActivity : Activity() {
         fun showTarget() { target.text = getString(R.string.translation_target, TargetLanguage.of(settings.target).name) }
         showTarget()
         target.setOnClickListener {
-            val languages = TargetLanguage.ALL
-            AlertDialog.Builder(this)
-                .setSingleChoiceItems(languages.map { it.name }.toTypedArray(), languages.indexOfFirst { it.code == settings.target }) { dialog, which ->
-                    settings.target = languages[which].code
-                    showTarget()
-                    showModel()
-                    dialog.dismiss()
-                }
-                .show()
+            chooseTargetLanguage {
+                showTarget()
+                showModel()
+            }
         }
         val services = findViewById<Button>(R.id.translation_services)
         fun showServices() {
@@ -3403,12 +3487,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Asks the system rather than checking for a running service, which binds a moment after the app starts. */
-    private fun accessibilityServiceEnabled(): Boolean {
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        val component = ComponentName(this, HiroiAccessibilityService::class.java)
-        return enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
-    }
+    private fun accessibilityServiceEnabled(): Boolean = HiroiAccessibilityService.isEnabled(this)
 
     /**
      * Whether Android lets Hiroi run in the background: no battery optimisation for it, and not
@@ -3426,16 +3505,17 @@ class MainActivity : Activity() {
     object Pages {
         /** Translation's settings (from the Translate page) */
         fun translation(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.TRANSLATION.name)
-    }
 
-    /** A picture or an animation in Help (res/raw, WebP), under its section's line [after], or above them all if -1 */
-    private class HelpPicture(val raw: Int, val description: Int, val after: Int = -1)
+        /** The dictionaries, for importing one's own files (from the first run); back returns there */
+        fun dictionaries(context: Context): Intent =
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.DICTIONARIES.name).putExtra(EXTRA_CLOSE, true)
+    }
 
     /**
      * A part of Help: its title, and its lines, one thing a line, what's before the first ": " in
-     * bold, with [pictures] among them; or, instead of lines, the views [content] (Try it).
+     * bold; or, instead of lines, the views [content] (Try it).
      */
-    private class HelpSection(val title: Int, val text: Int = 0, val pictures: List<HelpPicture> = emptyList(), val content: View? = null)
+    private class HelpSection(val title: Int, val text: Int = 0, val content: View? = null)
 
     /**
      * Try it's sentences and picture, from the layout. [showHelp] moves them into their section,
@@ -3443,24 +3523,17 @@ class MainActivity : Activity() {
      */
     private val helpTry by lazy { findViewById<View>(R.id.help_try) }
 
-    /** Whether [showHelp] opens Try it, scrolled to, instead of the first section (step 5 on the home screen) */
+    /** Whether [showHelp] opens Try it, scrolled to, instead of the first section (scripts/emulator.sh) */
     private var openHelpTry = false
 
     /** Help's sections, each opened and closed by a tap on its title: the first open, or Try it after [openHelpTry] */
     private fun showHelp() {
         val sections = listOf(
-            HelpSection(R.string.help_open, R.string.help_open_text, listOf(HelpPicture(R.raw.help_open, R.string.help_picture_open))),
-            HelpSection(R.string.help_words, R.string.help_words_text, listOf(
-                HelpPicture(R.raw.help_tap, R.string.help_picture_tap, after = 0),
-                HelpPicture(R.raw.help_slide, R.string.help_picture_slide, after = 1),
-            )),
-            HelpSection(R.string.help_boxes, R.string.help_boxes_text, listOf(
-                HelpPicture(R.raw.help_hold, R.string.help_picture_hold, after = 0),
-                HelpPicture(R.raw.help_join, R.string.help_picture_join, after = 1),
-                HelpPicture(R.raw.help_area, R.string.help_picture_area, after = 3),
-            )),
-            HelpSection(R.string.help_round, R.string.help_round_text, listOf(HelpPicture(R.raw.help_round, R.string.help_picture_round))),
-            HelpSection(R.string.help_panel, R.string.help_panel_text, listOf(HelpPicture(R.raw.help_panel, R.string.help_picture_panel))),
+            HelpSection(R.string.help_open, R.string.help_open_text),
+            HelpSection(R.string.help_words, R.string.help_words_text),
+            HelpSection(R.string.help_boxes, R.string.help_boxes_text),
+            HelpSection(R.string.help_round, R.string.help_round_text),
+            HelpSection(R.string.help_panel, R.string.help_panel_text),
             HelpSection(R.string.help_saved, R.string.help_saved_text),
             HelpSection(R.string.page_try, content = helpTry),
         )
@@ -3476,11 +3549,7 @@ class MainActivity : Activity() {
             val body = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, 0, 0, (12 * density).toInt())
-                fun addPictures(after: Int) {
-                    for (picture in section.pictures) if (picture.after == after) addView(helpPicture(picture))
-                }
-                addPictures(-1)
-                if (section.text != 0) for ((n, line) in getString(section.text).split('\n').withIndex()) {
+                if (section.text != 0) for (line in getString(section.text).split('\n')) {
                     addView(TextView(this@MainActivity).apply {
                         text = SpannableString(line).apply {
                             val bold = line.indexOf(": ")
@@ -3488,7 +3557,6 @@ class MainActivity : Activity() {
                         }
                         setPadding(0, 0, 0, (8 * density).toInt())
                     })
-                    addPictures(n)
                 }
                 section.content?.let { content ->
                     // From the layout, or from this section's body before, if Help was shown already
@@ -3517,56 +3585,13 @@ class MainActivity : Activity() {
                     val opening = body.visibility != View.VISIBLE
                     body.visibility = if (opening) View.VISIBLE else View.GONE
                     arrow.text = if (opening) "▾" else "▸"
-                    playHelpAnimations(body, opening)
                 }
             }
             container.addView(header)
             container.addView(body)
-            playHelpAnimations(body, open)
             if (open && openTry) scrollTo = header
         }
         scrollTo?.let { header -> header.post { findViewById<ScrollView>(Page.USAGE.view).scrollTo(0, container.top + header.top) } }
-    }
-
-    /**
-     * One of Help's pictures, as wide as the page at most and framed, so a screenshot stands apart
-     * from the page. An animation plays while its section is open, unless Android's animations are
-     * off; a tap stops or starts it.
-     */
-    private fun helpPicture(picture: HelpPicture): View {
-        val density = resources.displayMetrics.density
-        val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(resources, picture.raw))
-        val image = ImageView(this).apply {
-            setImageDrawable(drawable)
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = getString(picture.description)
-            maxHeight = (HELP_PICTURE_MAX_HEIGHT_DP * density).toInt()
-            background = GradientDrawable().apply {
-                cornerRadius = 12 * density
-                setStroke((1 * density).toInt(), (themeColor(android.R.attr.textColorPrimary) and 0xFFFFFF) or (0x33 shl 24))
-            }
-            clipToOutline = true
-            val inset = (1 * density).toInt()
-            setPadding(inset, inset, inset, inset)
-            if (drawable is AnimatedImageDrawable) {
-                drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-                tag = drawable
-                setOnClickListener { if (drawable.isRunning) drawable.stop() else drawable.start() }
-            }
-        }
-        return FrameLayout(this).apply {
-            setPadding(0, (4 * density).toInt(), 0, (12 * density).toInt())
-            addView(image, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
-        }
-    }
-
-    /** Starts the animations among a section's pictures as it opens (if Android's animations are on), and stops them as it closes */
-    private fun playHelpAnimations(body: ViewGroup, open: Boolean) {
-        for (i in 0 until body.childCount) {
-            val animation = (body.getChildAt(i) as? ViewGroup)?.getChildAt(0)?.tag as? AnimatedImageDrawable ?: continue
-            if (!open) animation.stop() else if (ValueAnimator.areAnimatorsEnabled()) animation.start()
-        }
     }
 
     private companion object {
@@ -3576,6 +3601,13 @@ class MainActivity : Activity() {
         const val TAG = "HiroiImport"
         const val EXTRA_PAGE = "page"
 
+        /** With [EXTRA_PAGE]: back from that page closes this screen, for the one that opened it */
+        const val EXTRA_CLOSE = "close"
+
+        /** Whether the first run was opened by itself already ([openFirstRun]) */
+        const val FIRST_RUN_PREFS = "first_run"
+        const val KEY_FIRST_RUN = "shown"
+
         /** [EXTRA_PAGE] for Help opened at Try it */
         const val PAGE_TRY = "try"
 
@@ -3584,9 +3616,6 @@ class MainActivity : Activity() {
 
         /** How long after a field's last change its preview is filled in again */
         private const val PREVIEW_DELAY_MS = 600L
-
-        /** How tall Help's pictures are at most, so a phone's screen fits beside its text */
-        const val HELP_PICTURE_MAX_HEIGHT_DP = 480
 
         /** The opacity of the home screen's cards: the text colour, faint */
         const val CARD_ALPHA = 0x14
@@ -3606,8 +3635,7 @@ class MainActivity : Activity() {
         const val CHANGELOG_PREFS = "changelog"
         const val KEY_SEEN_VERSION = "seen"
 
-        /** Imports and deletes run one at a time, and outlive the activity if the user leaves. */
-        val background = Executors.newSingleThreadExecutor()
+        val background get() = DictionaryWorker.executor
 
         /** Update checks, apart from [background], so waiting on the network doesn't hold up the rest */
         val updateChecks = Executors.newSingleThreadExecutor()
