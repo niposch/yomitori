@@ -9,6 +9,12 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 5.13.0
+
+- **The sheet follows your finger**, up and down, and glides on to its place when you let go. It can be pulled down from anywhere on it once its content is at the top, and flung.
+- **The grammar a word is in shows in the small sheet**, such as ～ましょう under 帰りましょう, not only once it's pulled up. It needs *Grammar hints* from *Downloads for offline use*.
+- **A clearer scan animation**: a line of light runs down the screen until its text is read, and the glow round the edges is stronger and follows the screen's rounded corners.
+
 ## 5.12.0
 
 - **Text is split into words properly**: 待つのやめてって is 待つ・の・やめて・って, no longer 待つ・のや・めて・って, as the words that fit together best are taken instead of the longest one at each place. A tap looks up the word shown. With *Grammar hints* downloaded it's better still.

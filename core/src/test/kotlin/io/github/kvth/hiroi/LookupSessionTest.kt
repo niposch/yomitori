@@ -29,6 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -181,6 +182,7 @@ class LookupSessionTest {
         val sentence = "猫は魚を食べたことがない。"
         val found = lookUp("いい天気だ。$sentence", 6 + 4) as Lookup.Found
         assertTrue(found.script, "takotogaaru" in found.script && "いい天気" !in found.script)
+        assertEquals("takotogaaru", found.grammar?.id)
         session.show(found)
         session.handle("""{"type": "grammarSteps", "id": "takotogaaru", "sentence": "$sentence", "start": 6, "end": 12}""")
         host.await { it.startsWith("setGrammarSteps(") && "食べる" in it && "食べた" in it }
@@ -192,6 +194,7 @@ class LookupSessionTest {
         assertTrue("grammar-point" in (lookUp(sentence, 4) as Lookup.Found).script)
         settings.grammar = false
         assertTrue("grammar-point" !in (lookUp(sentence, 4) as Lookup.Found).script)
+        assertNull((lookUp(sentence, 4) as Lookup.Found).grammar)
     }
 
     @Test

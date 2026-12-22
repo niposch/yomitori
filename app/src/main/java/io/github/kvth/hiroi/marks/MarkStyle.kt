@@ -71,6 +71,8 @@ class MarkedTextView(context: Context) : TextView(context) {
     override fun performLongClick(): Boolean {
         val handled = super.performLongClick()
         if (handled && isTextSelectable) {
+            // The finger is the selection's from now on, not the sheet's
+            parent?.requestDisallowInterceptTouchEvent(true)
             heldAt = characterAt(down.x, down.y)
             if (heldAt >= 0) select(wordAt?.invoke(heldAt) ?: (heldAt..heldAt))
         }

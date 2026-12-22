@@ -63,6 +63,8 @@ sealed interface Lookup {
         val notes: MutableMap<Int, MutableList<Long>>,
         /** What the web page the text is from said about it: its furigana, links and section, for cards */
         val page: PageMarkup = PageMarkup(),
+        /** The construction the word is in or beside, of those the page points out */
+        val grammar: Grammar.Point? = null,
     ) : Lookup {
         /** Each result's existing notes with the same first field (Yomitan's duplicate check), by index. */
         val duplicates = HashMap<Int, List<Long>>()
@@ -522,15 +524,16 @@ class LookupSession(
                             // Anki is asked now, while the page is made; its Anki tags and card buttons wait for the answers, hidden
                             val duplicateCheck = checkDuplicates(listed(result), lookup)
                             val deckCheck = checkDeck(listed(result), lookup)
+                            val notes = if (grammar) grammarOf(text, result) else null
                             val results = html.Page(
                                 result, AnkiStatus.ASKING.takeIf { anki.enabled }, styles, anki.cardFormat.complete, frequencies,
                                 dictionaries::findMedia, audioSettings.enabled, pageStyles::contains, tabs(), settings.pitchAccents(), dictionaries::findTags, anki.compactTags,
                                 lookups = { history?.stats(it) }, comments = comments?.let { it::get }, checkingCards = duplicateCheck != null,
                                 tilesSearch = onTileSearch != null, tabPicker = onTabs != null,
-                                grammar = if (grammar) grammarOf(text, result) else null,
+                                grammar = notes,
                             ).also { page = it }
                             val script = results.show(FIRST_PART)
-                            Lookup.Found(result, text, script, results.styledSoFar, notes = HashMap(), page = markup).also {
+                            Lookup.Found(result, text, script, results.styledSoFar, notes = HashMap(), page = markup, grammar = notes?.at(result)).also {
                                 it.duplicateCheck = duplicateCheck
                                 it.deckCheck = deckCheck
                             }
@@ -563,7 +566,7 @@ class LookupSession(
         val (from, to) = settings.sentenceParsing.sentence(text, result.start, result.end)
         val sentence = text.substring(from, to)
         val found = (host.grammar() ?: return null).near(sentence, result.start - from, result.end - from, settings.knownGrammar).ifEmpty { return null }
-        return ResultsHtml.GrammarNotes(sentence, found, host.explainer())
+        return ResultsHtml.GrammarNotes(sentence, found, host.explainer(), result.start - from)
     }
 
     /**

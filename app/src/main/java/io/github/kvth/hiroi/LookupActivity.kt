@@ -96,7 +96,7 @@ import kotlin.math.abs
 class LookupActivity : Activity() {
 
     private lateinit var overlay: OverlayView
-    private lateinit var panel: LinearLayout
+    private lateinit var panel: SheetPanel
     private lateinit var scroll: ScrollView
     private lateinit var textView: MarkedTextView
     private lateinit var editor: EditText // the panel's text being corrected, in its place
@@ -119,6 +119,18 @@ class LookupActivity : Activity() {
     private var allShown = false // all boxes' text ([showAll]), which gets more room than one box's
     private var sheetFullBeforeAll: Boolean? = null // what [sheetFull] was before all boxes' text pulled it up, for the next box
     private lateinit var preview: LinearLayout
+    private lateinit var sheetBody: FrameLayout // [preview] and [panelContent]
+
+    /** How far the sheet is pulled up: the word in short, the box's text and the results too, or over all of the screen */
+    private enum class SheetLevel { SHORT, FULL, MAX }
+
+    /** Where the sheet rests, or is on its way to */
+    private val sheetLevel get() = if (!sheetFull) SheetLevel.SHORT else if (sheetMax) SheetLevel.MAX else SheetLevel.FULL
+
+    /** While it moves: the highest it goes or comes from, which it's laid out as meanwhile, the rest of it below the screen */
+    private var movingLevel: SheetLevel? = null
+    private val laidOut get() = if (compact) SheetLevel.SHORT else maxOf(sheetLevel, movingLevel ?: SheetLevel.SHORT)
+    private var fullHeight = 0 // of the sheet the last time it was laid out as [SheetLevel.FULL]
     private lateinit var previewHead: TextView
     private var previewHeadFull: CharSequence = "" // the preview's line with its mark's rule's name
     private var previewHeadShort: CharSequence = "" // without the name, for when the line wouldn't fit with it
@@ -249,6 +261,10 @@ class LookupActivity : Activity() {
     private var readBlocks: List<TextBlock> = emptyList() // the boxes as read with the screen, before fixes
     private var fixes = BoxFixes() // areas read and boxes removed by hand
     private var scanning = false
+        set(value) {
+            field = value
+            if (::frame.isInitialized) frame.scanning = value
+        }
     private var pendingTap: Pair<Int, Int>? = null // a tap outside the boxes while scanning
     private var pendingSave = false // Save tapped while scanning: saved once the scan is done
     private var pendingShare = false // Save held while scanning: sent to an app once the scan is done
@@ -678,7 +694,6 @@ class LookupActivity : Activity() {
                 alpha = 0.5f
             }, FrameLayout.LayoutParams((32 * dp).toInt(), (4 * dp).toInt(), Gravity.CENTER))
             setOnClickListener { if (sheetMax) setSheetMax(false) else sheetUp() }
-            sheetDraggable(this)
         }
 
         joinHint = TextView(this).apply {
@@ -726,7 +741,7 @@ class LookupActivity : Activity() {
             textSize = 16f
             setTextColor(themeColor(android.R.attr.textColorPrimary))
             minLines = 3
-            maxLines = 4
+            maxLines = 5
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, (2 * dp).toInt(), 0, (8 * dp).toInt())
             // Never lower for the next word, so the sheet doesn't go up and down ([showHint] ends that)
@@ -743,10 +758,18 @@ class LookupActivity : Activity() {
             addView(brief, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             visibility = View.GONE
             setOnClickListener { setSheetFull(true) }
-            sheetDraggable(this)
         }
 
-        panel = LinearLayout(this).apply {
+        // One over the other, for the one to fade into the other as the sheet is pulled up
+        sheetBody = FrameLayout(this).apply {
+            addView(preview, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(panelContent, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+        panel = SheetPanel(this).apply {
+            content = panelContent
+            // A text being corrected isn't closed by a finger slipping on it
+            movesByContent = { !editing }
+            onMoved = ::fadeSheet
             orientation = LinearLayout.VERTICAL
             isClickable = true // keep taps on the panel from reaching the overlay
             setOnClickListener { if (!hasText) closeStats() }
@@ -761,12 +784,15 @@ class LookupActivity : Activity() {
             addView(handle, LinearLayout.LayoutParams(MATCH_PARENT, (24 * dp).toInt()))
             addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(joinHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(preview, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(panelContent, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(sheetBody, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         root.addView(panel)
         // Its height changes with what it shows, and with it the room it has to move in
-        panel.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top != oldBottom - oldTop) positionPanel() }
+        panel.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (laidOut == SheetLevel.FULL && hasText && !editing) fullHeight = bottom - top
+            if (bottom - top != oldBottom - oldTop) positionPanel()
+        }
+        listenForSheetDrags()
         badge = OverlayBadge(
             this,
             themeColor(android.R.attr.colorBackground),
@@ -805,7 +831,7 @@ class LookupActivity : Activity() {
         // The badge over the tray it's the end of
         root.addView(tray, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
         root.addView(badge, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
-        frame = ScanFrame(this, themeColor(android.R.attr.colorAccent))
+        frame = ScanFrame(this).also { it.scanning = scanning }
         root.addView(frame, root.indexOfChild(tray), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         translationPill = TextView(this).apply {
             setText(R.string.showing_translation)
@@ -843,7 +869,7 @@ class LookupActivity : Activity() {
     private fun textScrollView(): ScrollView = object : ScrollView(this) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) return super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            val most = if (sheetMax || editing) TEXT_MOST_LARGE else TEXT_MOST
+            val most = if (laidOut == SheetLevel.MAX || editing) TEXT_MOST_LARGE else TEXT_MOST
             super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec((resources.displayMetrics.heightPixels * most).toInt(), MeasureSpec.AT_MOST))
         }
     }
@@ -1152,7 +1178,7 @@ class LookupActivity : Activity() {
     /**
      * The word looked up in short, in the sheet ([preview]): a line with its headword, its reading
      * and a dot in the colour of its mark with its rule's name, if it's marked ([markOf]); how it's conjugated, if
-     * it is (食べさせられた « causative « passive « past); its first meanings; how many other words
+     * it is (食べさせられた « causative « passive « past); its first meanings; the grammar it's in; how many other words
      * pulling the sheet up shows. 🔊 and + Anki are its results' first one's.
      */
     private fun showBrief(found: Lookup.Found) {
@@ -1178,6 +1204,13 @@ class LookupActivity : Activity() {
                 append("\n")
             }
             if (result.meaning.isNotEmpty()) append(result.meaning)
+            found.grammar?.let {
+                append("\n")
+                val from = length
+                append(getString(R.string.preview_grammar, it.name, it.brief))
+                setSpan(ForegroundColorSpan(themeColor(android.R.attr.colorAccent)), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(RelativeSizeSpan(0.9f), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
             val others = found.result.terms.size - 1
             val more = if (others > 0) resources.getQuantityString(R.plurals.preview_more, others, others) else getString(R.string.preview_all)
             append("\n")
@@ -1405,63 +1438,132 @@ class LookupActivity : Activity() {
 
     private fun positionPanel() {
         if (dragging) return
-        panel.animate().cancel()
-        panel.translationY = panelY()
+        // On its way: to where it now belongs, without a jump
+        if (panel.gliding) panel.glideElsewhere(restPlace()) else panel.place = restPlace()
+        placeSheet()
+    }
+
+    /** Where the sheet rests, though it may be laid out higher still, on its way down there */
+    private fun restPlace(): Float = if (!hasText || editing || laidOut == sheetLevel || compact) panelY() else placeOf(sheetLevel)
+
+    /** How far down the sheet's top is at [level] */
+    private fun placeOf(level: SheetLevel): Float {
+        val room = sheetRoom()
+        return when (level) {
+            SheetLevel.SHORT -> room - (sheetBody.top + preview.height + panel.paddingBottom)
+            SheetLevel.FULL -> room - (fullHeight.takeIf { it > 0 } ?: (room * 2 / 3).toInt())
+            SheetLevel.MAX -> 0f
+        }.coerceAtLeast(0f)
+    }
+
+    private fun sheetRoom(): Float {
+        val height = root.height.takeIf { it > 0 } ?: windowManager.currentWindowMetrics.bounds.height()
+        return (height - systemBars.bottom - systemBars.top).toFloat()
+    }
+
+    /** The sheet at [level] from now on: it glides there, from where it is and as fast as it's moving ([velocity]) */
+    private fun moveSheet(level: SheetLevel, velocity: Float = 0f) {
+        movingLevel = maxOf(laidOut, level)
+        sheetFull = level != SheetLevel.SHORT
+        sheetMax = level == SheetLevel.MAX
+        panel.glideOnceLaidOut(velocity, ::restPlace) {
+            movingLevel = null
+            placeSheet()
+        }
         placeSheet()
     }
 
     /**
-     * [view] (the sheet's handle, its short preview) dragged: the sheet follows the finger down,
-     * and a little up; let go far enough, it goes a step up ([sheetUp]): all of it, then over all
-     * of the screen; or a step down ([sheetDown]), from the word in short closed (back to the
-     * round button, as Back is).
+     * The sheet follows a finger up and down, showing what it's pulled up to on the way. Let go,
+     * it goes on to the next level the way it was flung or pulled ([SheetLevel]), else to the
+     * nearest; below the word in short it closes (back to the round button, as Back does).
      */
-    private fun sheetDraggable(view: View) {
-        var startY = 0f
+    private fun listenForSheetDrags() {
+        var start = 0f
         var moved = 0f
-        view.draggable(
-            onStart = {
-                dragging = true
-                panel.animate().cancel()
-                startY = panel.translationY
-            },
-            onDrag = { _, dy ->
-                moved = dy
-                panel.translationY = startY + if (dy > 0) dy else dy / 4
-            },
-            onDrop = {
-                dragging = false
-                val step = SHEET_STEP_DP * dp
-                // Its height changes with what it shows, and it's placed for that once laid out ([positionPanel])
-                when {
-                    moved < -step && hasText && !editing && !sheetMax -> sheetUp()
-                    moved > step && hasText && !editing && (sheetMax || sheetFull && hasPreview) -> sheetDown()
-                    moved > step -> return@draggable panel.animate().translationY(root.height.toFloat()).setDuration(150).withEndAction {
-                        if (hasText) showHint() else closeStats()
-                        positionPanel()
-                    }.start()
-                    else -> return@draggable panel.animate().translationY(panelY()).setDuration(150).withEndAction { placeSheet() }.start()
+        fun levels() = hasText && !editing
+        panel.onDragStart = { up ->
+            dragging = true
+            moved = 0f
+            start = panel.place
+            if (levels()) {
+                movingLevel = maxOf(laidOut, if (up && sheetLevel == SheetLevel.SHORT) SheetLevel.FULL else if (up) SheetLevel.MAX else SheetLevel.SHORT)
+                placeSheet()
+            }
+        }
+        panel.onDrag = { dy ->
+            moved = dy
+            val to = (start + dy).coerceAtLeast(if (levels()) 0f else panelY())
+            if (levels() && laidOut == SheetLevel.FULL && to < placeOf(SheetLevel.FULL)) {
+                movingLevel = SheetLevel.MAX
+                placeSheet()
+            }
+            panel.place = to
+        }
+        panel.onDrop = { velocity ->
+            dragging = false
+            val now = panel.place
+            // Null: closed
+            val stops: List<Pair<SheetLevel?, Float>> = buildList {
+                if (levels()) {
+                    add(SheetLevel.MAX to 0f)
+                    add(SheetLevel.FULL to placeOf(SheetLevel.FULL))
+                    if (hasPreview) add(SheetLevel.SHORT to placeOf(SheetLevel.SHORT))
+                } else {
+                    add(sheetLevel to panelY())
                 }
-                panel.post { if (!dragging) positionPanel() }
-            },
-        )
+                add(null to sheetRoom())
+            }
+            fun next(up: Boolean) = if (up) stops.lastOrNull { it.second < now - 1 } ?: stops.first() else stops.firstOrNull { it.second > now + 1 } ?: stops.last()
+            val nearest = stops.minByOrNull { abs(it.second - now) }!!
+            val stop = when {
+                abs(velocity) > FLING_DP * dp -> next(up = velocity < 0)
+                nearest.first == (if (levels()) sheetLevel else stops.first().first) && abs(moved) > SHEET_STEP_DP * dp -> next(up = moved < 0)
+                else -> nearest
+            }
+            val level = stop.first
+            when {
+                level == null -> panel.glideTo(root.height.toFloat(), velocity) {
+                    movingLevel = null
+                    if (hasText) showHint() else closeStats()
+                }
+                levels() -> {
+                    sheetFullBeforeAll = null
+                    moveSheet(level, velocity)
+                }
+                else -> panel.glideTo(panelY(), velocity)
+            }
+        }
+    }
+
+    /** Between the word in short and all of it, the one fades into the other as the sheet moves */
+    private fun fadeSheet() {
+        if (!::sheetBody.isInitialized) return
+        val moving = movingLevel != null && laidOut != SheetLevel.SHORT && hasText && !editing && hasPreview
+        val short = placeOf(SheetLevel.SHORT)
+        val full = placeOf(SheetLevel.FULL)
+        val up = if (moving && short > full) ((short - panel.place) / (short - full)).coerceIn(0f, 1f) else 1f
+        panelContent.alpha = ((up - 0.1f) / 0.5f).coerceIn(0f, 1f)
+        sizeButton.alpha = panelContent.alpha
+        if (laidOut != SheetLevel.SHORT || !hasText || editing) {
+            preview.alpha = (1 - up / 0.4f).coerceIn(0f, 1f)
+            // Not to be tapped once it's gone
+            if (hasText && !editing) preview.visibility = if (preview.alpha > 0f) View.VISIBLE else View.INVISIBLE
+        } else {
+            preview.alpha = 1f
+        }
     }
 
     /** Pulled up ([on]): the box's text, its translation and all results, for this word and the next; else the word in short */
     private fun setSheetFull(on: Boolean) {
         if (!hasText) return
-        sheetFull = on
-        if (!on) sheetMax = false
         sheetFullBeforeAll = null
-        placeSheet()
+        moveSheet(if (!on) SheetLevel.SHORT else if (sheetFull) sheetLevel else SheetLevel.FULL)
     }
 
     /** Over all of the screen, or back to its usual height */
     private fun setSheetMax(on: Boolean) {
-        if (!hasText) return
-        if (on) sheetFull = true
-        sheetMax = on
-        placeSheet()
+        if (hasText) moveSheet(if (on) SheetLevel.MAX else SheetLevel.FULL)
     }
 
     /** Whether there's a word to show in short: not before one is tapped in all boxes' text */
@@ -1483,10 +1585,10 @@ class LookupActivity : Activity() {
      * results get a set height too, so another word moves nothing.
      */
     private fun sizeSheet() {
-        if (!::panelContent.isInitialized || !::panel.isInitialized) return
+        if (!::sheetBody.isInitialized || !::panel.isInitialized) return
         val screen = root.height.takeIf { it > 0 } ?: windowManager.currentWindowMetrics.bounds.height()
-        val open = hasText && !editing && sheetFull && !compact
-        val max = open && sheetMax
+        val open = hasText && !editing && laidOut != SheetLevel.SHORT
+        val max = open && laidOut == SheetLevel.MAX
         val large = max || open && allShown
         val results = resultsWebFrame.visibility == View.VISIBLE || resultsScroll.visibility == View.VISIBLE
         fun size(view: View, height: Int, weight: Float = 0f) {
@@ -1504,9 +1606,16 @@ class LookupActivity : Activity() {
             }
         }
         when {
-            max -> size(panelContent, 0, 1f)
-            large -> size(panelContent, (screen * ALL_HEIGHT).toInt())
-            else -> size(panelContent, WRAP_CONTENT)
+            max -> size(sheetBody, 0, 1f)
+            large -> size(sheetBody, (screen * ALL_HEIGHT).toInt())
+            else -> size(sheetBody, WRAP_CONTENT)
+        }
+        panelContent.layoutParams.let {
+            val height = if (large) MATCH_PARENT else WRAP_CONTENT
+            if (it.height != height) {
+                it.height = height
+                panelContent.layoutParams = it
+            }
         }
         if (open && allShown) size(scroll, 0, if (results) 2f else 1f) else size(scroll, WRAP_CONTENT)
         for (view in listOf(resultsScroll, resultsWebFrame)) {
@@ -1520,11 +1629,11 @@ class LookupActivity : Activity() {
      * the frozen screen moved up so the box tapped shows above it ([liftScreen]).
      */
     private fun placeSheet() {
-        if (!::preview.isInitialized) return
-        val full = !hasText || editing || (sheetFull && !compact)
+        if (!::panel.isInitialized) return
+        val full = !hasText || editing || laidOut != SheetLevel.SHORT
         panelContent.visibility = if (full) View.VISIBLE else View.GONE
         showTabsButton()
-        preview.visibility = if (!full && hasText) View.VISIBLE else View.GONE
+        preview.visibility = if (!hasText || editing) View.GONE else if (full) View.INVISIBLE else View.VISIBLE
         actions.visibility = if (hasText && !editing) View.VISIBLE else View.GONE
         sizeButton.visibility = if (full && hasText && !joining) View.VISIBLE else View.GONE
         sizeButton.setImageResource(if (sheetMax) R.drawable.ic_full_screen_exit else R.drawable.ic_full_screen)
@@ -1532,7 +1641,8 @@ class LookupActivity : Activity() {
         sizeButton.tooltipText = sizeButton.contentDescription
         sizeSheet()
         // Over all of the screen, the picture behind it stays as it is
-        if (!sheetMax) liftScreen()
+        if (!sheetMax && !dragging) liftScreen()
+        fadeSheet()
     }
 
     /**
@@ -1551,15 +1661,16 @@ class LookupActivity : Activity() {
         // Where it is on the screen as it is, not moved up
         val shown = overlay.shown(area).apply { offset(-at[0], -at[1] + overlay.lift.toInt()) }
         val gap = (12 * dp).toInt() + if (overlay.handles) (2 * OverlayView.HANDLE_KNOB * dp).toInt() else 0
-        val sheetTop = panel.top + panelY()
+        val sheetTop = panel.top + restPlace()
         val most = (shown.top - room().top).toFloat().coerceAtLeast(0f)
         animateLift((shown.bottom + gap - sheetTop).coerceIn(0f, most))
     }
 
     private fun animateLift(to: Float) {
+        // Even if it's there already: it may be on its way elsewhere
+        liftAnimation?.cancel()
         val from = overlay.lift
         if (abs(to - from) < 1f) return
-        liftAnimation?.cancel()
         liftAnimation = ValueAnimator.ofFloat(from, to).apply {
             duration = 200
             addUpdateListener { overlay.lift = it.animatedValue as Float }
@@ -1593,7 +1704,18 @@ class LookupActivity : Activity() {
 
     /** The panel while a box's text (or the stats) shows; the badge while no box's does, with its icons beside it. */
     private fun showPanelOrBadge() {
-        panel.visibility = if (hasText || statsShown) View.VISIBLE else View.GONE
+        val shown = hasText || statsShown
+        if (shown && panel.visibility != View.VISIBLE) {
+            // Up from below the screen
+            movingLevel = null
+            panel.place = root.height.toFloat()
+            panel.glideOnceLaidOut(target = ::restPlace)
+        }
+        if (!shown) {
+            movingLevel = null
+            panel.stop()
+        }
+        panel.visibility = if (shown) View.VISIBLE else View.GONE
         badge.visibility = if (hasText) View.GONE else View.VISIBLE
         val trayShown = !hasText
         if (trayShown && tray.visibility != View.VISIBLE) scrollTrayHome()
@@ -3898,6 +4020,9 @@ class LookupActivity : Activity() {
 
         /** How far (dp) the sheet is dragged to pull it up or slide it down a step */
         private const val SHEET_STEP_DP = 48
+
+        /** How fast (dp a second) it's flung a step, however far */
+        private const val FLING_DP = 500
 
         /** The sheet's results' height, of the screen */
         private const val RESULTS_HEIGHT = 0.4f

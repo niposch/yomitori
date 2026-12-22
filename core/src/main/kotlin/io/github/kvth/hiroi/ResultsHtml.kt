@@ -1202,8 +1202,11 @@ class ResultsHtml(
             "</div>"
     }
 
-    /** The grammar to point out above the results: the constructions [found] in [sentence], and who can be asked about it ([LookupHost.explainer]) */
-    class GrammarNotes(val sentence: String, val found: List<Grammar.Found>, val explainer: String? = null)
+    /** The grammar to point out above the results: the constructions [found] in [sentence], and who can be asked about it ([LookupHost.explainer]); the word looked up starts at [word] in it */
+    class GrammarNotes(val sentence: String, val found: List<Grammar.Found>, val explainer: String? = null, private val word: Int = 0) {
+        /** The first one that [result]'s word is in, or right beside */
+        fun at(result: LookupResult): Grammar.Point? = found.firstOrNull { it.start <= word + result.end - result.start && it.end >= word }?.point
+    }
 
     /** A word's forms from the dictionary's to the sentence's, for a construction's row (setGrammarSteps) */
     fun grammarSteps(steps: List<Grammar.Step>): String = steps.joinToString("") { step ->

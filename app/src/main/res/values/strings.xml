@@ -1042,6 +1042,8 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="translate_box_off">Show this box\'s own text</string>
     <string name="select_all">Select all</string>
     <string name="preview_audio">Listen</string>
+    <!-- The grammar the word is in: ～ましょう, let's -->
+    <string name="preview_grammar">Grammar: %1$s  %2$s</string>
     <string name="preview_all">Pull up for all of it</string>
     <string name="preview_looked_up">Looked up often</string>
     <string name="tabs_all">All</string>
