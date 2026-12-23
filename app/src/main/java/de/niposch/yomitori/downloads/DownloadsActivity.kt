@@ -41,7 +41,6 @@ class DownloadsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Downloads.listeners += changed
-        Downloads.check()
         show()
     }
 

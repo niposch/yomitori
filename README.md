@@ -30,7 +30,7 @@ Yomitori reads the Japanese on your screen, in apps, web pages, games, videos an
 
 ## What leaves your phone
 
-Your screen is read on the phone, and screenshots never leave it by themselves. Two things ask the internet about single words: example sentences under a result (Immersion Kit, Tatoeba) and the speaker button (JapanesePod101). You can turn both off under *Anki → Cards* and *Audio*. Writing kanji by hand uses Google's ML Kit, which [sends Google usage and device information](https://developers.google.com/ml-kit/android-data-disclosure). Sharing text, online translation services such as DeepL, and an Anki on another computer only get text when you set them up or use them.
+Your screen is read on the phone, and screenshots never leave it by themselves. Two things ask the internet about single words: example sentences under a result (Immersion Kit, Tatoeba) and the speaker button (JapanesePod101). You can turn both off under *Anki → Cards* and *Audio*. Sharing text, online translation services such as DeepL, and an Anki on another computer only get text when you set them up or use them.
 
 ## Get started
 
@@ -65,7 +65,7 @@ docker build -f Containerfile.android --target out -o build/outputs .
 
 The APKs land in `build/outputs`. The first build downloads a few GB. [Building](docs/building.md) has the details, the tests and an emulator to try it in.
 
-Please don't pass on the APKs you build: they contain Google's closed-source ML Kit for handwriting, which doesn't fit the GPL ([more](docs/credits.md)).
+If you want to pass on an APK you built, build it with `--no-lfm2`: LFM2, one of the translation models, has a licence of its own that isn't open source ([more](docs/credits.md)).
 
 ## Based on Hiroi
 

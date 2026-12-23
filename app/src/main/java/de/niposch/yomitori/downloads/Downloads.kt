@@ -13,7 +13,6 @@ import de.niposch.yomitori.dictionary.StarterDictionaries
 import de.niposch.yomitori.dictionary.StarterDictionaries.Kind
 import de.niposch.yomitori.dictionary.StarterDictionaries.Starter
 import de.niposch.yomitori.dictionary.get
-import de.niposch.yomitori.handwriting.HandwritingRecognizer
 import de.niposch.yomitori.japanese.SudachiWords
 import de.niposch.yomitori.translation.OnDeviceTranslation
 import de.niposch.yomitori.translation.TranslationSettings
@@ -29,7 +28,7 @@ object DictionaryWorker {
 
 /**
  * Everything Yomitori downloads to work without a connection, in one place: the recommended
- * dictionaries, the translation's models, the handwriting pad's and Tatoeba's sentences. They
+ * dictionaries, the translation's models and Tatoeba's sentences. They
  * download side by side, and a dictionary is imported as soon as it's there, while the others
  * still download; the imports themselves go one after the other ([DictionaryWorker]), each using
  * several threads already. It goes on whichever screen shows, and with Yomitori in the background
@@ -54,7 +53,6 @@ object Downloads {
     enum class Step { WAITING, DOWNLOADING, ADDING }
 
     const val EXAMPLES = "examples"
-    const val HANDWRITING = "handwriting"
     const val TRANSLATION = "translation"
     const val GRAMMAR = "grammar"
 
@@ -74,8 +72,6 @@ object Downloads {
 
     /** What was asked for since nothing was going last, for how far all of it is */
     private val asked = LinkedHashSet<String>()
-
-    private var handwriting = false
 
     /** Told on the main thread each time a state changes */
     val listeners = LinkedHashSet<() -> Unit>()
@@ -103,7 +99,6 @@ object Downloads {
             context.getString(R.string.download_translation), context.getString(R.string.download_translation_about),
             if (settings.target == "en") 70_000_000 else 110_000_000,
         )
-        out[HANDWRITING] = Item(context.getString(R.string.download_handwriting), context.getString(R.string.download_handwriting_about), 20_000_000)
         out[EXAMPLES] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), 14_000_000)
         out[GRAMMAR] = Item(context.getString(R.string.download_grammar), context.getString(R.string.download_grammar_about), SudachiWords.DICTIONARY_BYTES)
         return out
@@ -123,7 +118,6 @@ object Downloads {
 
     val OTHERS = listOf(
         Group(R.string.download_translation, R.string.download_translation_about, listOf(TRANSLATION)),
-        Group(R.string.download_handwriting, R.string.download_handwriting_about, listOf(HANDWRITING)),
         Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES)),
         Group(R.string.download_grammar, R.string.download_grammar_about, listOf(GRAMMAR)),
     )
@@ -148,7 +142,6 @@ object Downloads {
 
     private fun isInstalled(context: Context, id: String): Boolean = when (id) {
         EXAMPLES -> OfflineExamples.enabled(context) && OfflineExamples.status(context).sentences > 0
-        HANDWRITING -> handwriting
         GRAMMAR -> GrammarData.isReady(context)
         TRANSLATION -> OnDeviceTranslation.isReady(context, TranslationSettings(context).target)
         else -> StarterDictionaries.ALL.first { it.name == id }.isIn(DictionaryDb.get(context).dictionaries())
@@ -157,15 +150,7 @@ object Downloads {
     /** What's ticked to begin with: all but the dictionaries that aren't recommended, or aren't needed with those there are */
     fun preselected(context: Context): Set<String> {
         val dictionaries = StarterDictionaries.preselected(DictionaryDb.get(context).dictionaries()).map { it.name }
-        return (dictionaries + listOf(TRANSLATION, HANDWRITING, EXAMPLES)).filterTo(LinkedHashSet()) { state(context, it).let { s -> s == State.Missing || s is State.Failed } }
-    }
-
-    /** Asks ML Kit whether the handwriting pad's model is there, which it says later */
-    fun check() = HandwritingRecognizer.isDownloaded { there ->
-        if (there != handwriting) {
-            handwriting = there
-            tell()
-        }
+        return (dictionaries + listOf(TRANSLATION, EXAMPLES)).filterTo(LinkedHashSet()) { state(context, it).let { s -> s == State.Missing || s is State.Failed } }
     }
 
     val working get() = states.values.any { it is State.Working }
@@ -214,16 +199,6 @@ object Downloads {
                     if (!OfflineExamples.enabled(app)) OfflineExamples.setEnabled(app, true)
                     OfflineExamples.download(app)
                     followExamples(app)
-                }
-                HANDWRITING -> {
-                    set(id, State.Working(Step.DOWNLOADING, null, 0f))
-                    HandwritingRecognizer.download(
-                        done = {
-                            handwriting = true
-                            set(id, null)
-                        },
-                        failed = { set(id, State.Failed(it)) },
-                    )
                 }
                 TRANSLATION -> work(app, id) {
                     main.post { set(id, State.Working(Step.DOWNLOADING, null, 0f)) }

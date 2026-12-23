@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.RectF
 import android.view.Gravity
 import android.view.MotionEvent
@@ -17,14 +18,13 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.google.mlkit.vision.digitalink.recognition.Ink
 import de.niposch.yomitori.R
 import de.niposch.yomitori.iconButton
-import de.niposch.yomitori.japanese.WrittenKanji
+import de.niposch.yomitori.japanese.HandwrittenKanji
 
 /**
  * A box to write a kanji (or a radical) in with a finger, as dictionary apps have: after each
- * stroke, the kanji it may be show in a row above it, the likeliest first ([WrittenKanji]: no
+ * stroke, the kanji it may be show in a row above it, the likeliest first ([HandwrittenKanji]: no
  * kana, letters or words), and tapping one hands it to [onCandidate] and marks it, the strokes
  * staying for another to be tried. Stroke order and count don't matter. Beside the box: undo
  * the last stroke, and clear the box for the next kanji.
@@ -38,11 +38,9 @@ class HandwritingPad(
     private val primary = themeColor(android.R.attr.textColorPrimary)
     private val secondary = themeColor(android.R.attr.textColorSecondary)
     private val accent = themeColor(android.R.attr.colorAccent)
-    private val recognizer = HandwritingRecognizer()
-    private var preparing = false
-    private var generation = 0
+    private val recognizer = HandwritingRecognizer(activity)
 
-    /** Shown over the box: the model downloading, or why recognizing failed */
+    /** Shown over the box: why recognizing failed */
     private var message: String? = null
 
     private val ink = InkView()
@@ -86,34 +84,13 @@ class HandwritingPad(
         }, LinearLayout.LayoutParams(MATCH_PARENT, height))
     }
 
-    /** Gets the recognizer ready (downloading its model the first time) */
+    /** Gets the recognizer ready */
     fun start() {
         showStatus()
-        prepare()
+        recognizer.prepare()
     }
 
-    fun close() {
-        generation++
-        recognizer.close()
-    }
-
-    private fun prepare() {
-        if (recognizer.isReady || preparing) return
-        preparing = true
-        recognizer.prepare(
-            downloading = { showStatus(activity.getString(R.string.handwriting_downloading)) },
-            ready = {
-                preparing = false
-                showStatus(null)
-                recognize()
-            },
-            failed = { error ->
-                // The next stroke, or showing the pad again, tries again.
-                preparing = false
-                showStatus(activity.getString(R.string.handwriting_failed, error))
-            },
-        )
-    }
+    fun close() = recognizer.close()
 
     /** [message] over the box, or the hint to write there while it's empty */
     private fun showStatus(message: String? = this.message) {
@@ -124,23 +101,20 @@ class HandwritingPad(
 
     /** What's written in the box, as candidates above it */
     private fun recognize() {
-        val generation = ++generation
         chosen = null
         val strokes = ink.strokes()
-        if (strokes == null) {
+        if (strokes.isEmpty()) {
+            recognizer.cancel()
             showCandidates(emptyList())
             return
         }
-        if (!recognizer.isReady) return prepare()
         recognizer.recognize(
-            strokes, ink.width.toFloat(), ink.height.toFloat(),
-            done = { texts ->
-                if (generation == this.generation) {
-                    if (message != null) showStatus(null)
-                    showCandidates(WrittenKanji.of(texts).take(MAX_SHOWN))
-                }
+            strokes,
+            done = { kanji ->
+                if (message != null) showStatus(null)
+                showCandidates(kanji.take(MAX_SHOWN))
             },
-            failed = { error -> if (generation == this.generation) showStatus(activity.getString(R.string.handwriting_failed, error)) },
+            failed = { error -> showStatus(activity.getString(R.string.handwriting_failed, error)) },
         )
     }
 
@@ -195,9 +169,9 @@ class HandwritingPad(
 
     /** The box: a frame with a dashed cross to center the character on, and the strokes written so far */
     private inner class InkView : View(activity) {
-        /** Each stroke's points as written (x, y, time) and as drawn */
+        /** Each stroke's points as written and as drawn */
         private inner class Stroke {
-            val points = mutableListOf<Ink.Point>()
+            val points = mutableListOf<PointF>()
             val path = Path()
         }
 
@@ -225,16 +199,9 @@ class HandwritingPad(
 
         val isEmpty get() = written.isEmpty() && current == null
 
-        /** The strokes for the recognizer; null if there are none */
-        fun strokes(): Ink? {
-            if (written.isEmpty()) return null
-            val builder = Ink.builder()
-            for (stroke in written) {
-                val inkStroke = Ink.Stroke.builder()
-                stroke.points.forEach(inkStroke::addPoint)
-                builder.addStroke(inkStroke.build())
-            }
-            return builder.build()
+        /** The strokes for the recognizer */
+        fun strokes(): List<HandwrittenKanji.Stroke> = written.map { stroke ->
+            HandwrittenKanji.Stroke(FloatArray(stroke.points.size) { stroke.points[it].x }, FloatArray(stroke.points.size) { stroke.points[it].y })
         }
 
         fun undo() {
@@ -263,19 +230,19 @@ class HandwritingPad(
                     parent.requestDisallowInterceptTouchEvent(true)
                     current = Stroke().also {
                         it.path.moveTo(event.x, event.y)
-                        it.points += Ink.Point.create(event.x, event.y, event.eventTime)
+                        it.points += PointF(event.x, event.y)
                     }
                     if (message == null) status.visibility = View.GONE
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val stroke = current ?: return true
                     // The points between frames too, for smooth curves
-                    for (i in 0 until event.historySize) add(stroke, event.getHistoricalX(i), event.getHistoricalY(i), event.getHistoricalEventTime(i))
-                    add(stroke, event.x, event.y, event.eventTime)
+                    for (i in 0 until event.historySize) add(stroke, event.getHistoricalX(i), event.getHistoricalY(i))
+                    add(stroke, event.x, event.y)
                 }
                 MotionEvent.ACTION_UP -> {
                     val stroke = current ?: return true
-                    add(stroke, event.x, event.y, event.eventTime)
+                    add(stroke, event.x, event.y)
                     current = null
                     written += stroke
                     invalidate()
@@ -289,9 +256,9 @@ class HandwritingPad(
             return true
         }
 
-        private fun add(stroke: Stroke, x: Float, y: Float, time: Long) {
+        private fun add(stroke: Stroke, x: Float, y: Float) {
             stroke.path.lineTo(x, y)
-            stroke.points += Ink.Point.create(x, y, time)
+            stroke.points += PointF(x, y)
             invalidate()
         }
 

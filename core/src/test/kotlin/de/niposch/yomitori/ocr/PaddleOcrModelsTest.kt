@@ -7,6 +7,8 @@ import ai.onnxruntime.OrtSession
 import de.niposch.yomitori.Box
 import de.niposch.yomitori.OcrBlocks
 import de.niposch.yomitori.ScreenBlock
+import de.niposch.yomitori.japanese.HandwrittenKanji
+import de.niposch.yomitori.japanese.KanjiStrokes
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,6 +66,58 @@ class PaddleOcrModelsTest {
         assertTrue(title.joinToString { it.text }, title.any { it.text == "犇" && it.bounds.height > 200 })
         val cards = ocr.read(picture("p3")!!).map { it.text }
         for (kanji in listOf("犇", "轟", "猫", "龍", "雪", "薔薇")) assertTrue("$kanji: $cards", kanji in cards)
+    }
+
+    /** Kanji drawn with KanjiVG's strokes, unsteadily: in any order, and with two strokes run together */
+    @Test
+    fun readsHandwrittenKanji() {
+        assumeTrue("no OCR models (the build's ocrModels task)", models != null)
+        val ocr = ocr(models!!)
+        val handwritten = HandwrittenKanji(ocr::character)
+        val random = kotlin.random.Random(1)
+        val missed = mutableListOf<String>()
+        val kanji = "日本語食飲学校駅電車猫鳥魚愛夢海空雪花森薔薇檸檬鬱轟犇"
+        // The text recognizer doesn't know these: only their strokes tell
+        val rare = "凩閊峺硴"
+        for (k in (kanji + rare).map { it.toString() }) {
+            val strokes = KanjiStrokes.get().get(k)!!.strokes.map { path ->
+                val points = points(path)
+                val (dx, dy) = List(2) { random.nextFloat() * 4 - 2 }
+                HandwrittenKanji.Stroke(FloatArray(points.size) { points[it].first + dx }, FloatArray(points.size) { points[it].second + dy })
+            }
+            val ways = mutableMapOf("in order" to strokes, "in any order" to strokes.shuffled(random))
+            if (k in kanji) ways["joined"] = listOf(HandwrittenKanji.Stroke(strokes[0].x + strokes[1].x, strokes[0].y + strokes[1].y)) + strokes.drop(2)
+            for ((way, drawn) in ways) handwritten.of(drawn).take(10).let { if (k !in it) missed += "$k $way: $it" }
+        }
+        assertTrue(missed.toString(), missed.size <= 3)
+    }
+
+    /** Points along an SVG path of moves and cubic curves, as KanjiVG's are */
+    private fun points(path: String): List<Pair<Float, Float>> {
+        val shape = java.awt.geom.Path2D.Float()
+        var x = 0f
+        var y = 0f
+        var control: Pair<Float, Float>? = null
+        for ((command, numbers) in Regex("([A-Za-z])([^A-Za-z]*)").findAll(path).map { it.destructured }) {
+            val values = Regex("-?(?:\\d+\\.?\\d*|\\.\\d+)").findAll(numbers).map { it.value.toFloat() }.toList()
+            val relative = command[0].isLowerCase()
+            for (group in values.chunked(when (command.uppercase()) { "M" -> 2; "C" -> 6; "S" -> 4; else -> error(path) })) {
+                val p = group.chunked(2).map { (px, py) -> if (relative) x + px to y + py else px to py }
+                if (p.size == 1) shape.moveTo(p[0].first, p[0].second) else {
+                    val first = if (p.size == 3) p[0] else control?.let { 2 * x - it.first to 2 * y - it.second } ?: (x to y)
+                    val second = p[p.size - 2]
+                    shape.curveTo(first.first, first.second, second.first, second.second, p.last().first, p.last().second)
+                    control = second
+                }
+                x = p.last().first
+                y = p.last().second
+            }
+        }
+        val out = mutableListOf<Pair<Float, Float>>()
+        val at = FloatArray(6)
+        val flat = shape.getPathIterator(null, 0.5)
+        while (!flat.isDone) { flat.currentSegment(at); out += at[0] to at[1]; flat.next() }
+        return out
     }
 
     @Test

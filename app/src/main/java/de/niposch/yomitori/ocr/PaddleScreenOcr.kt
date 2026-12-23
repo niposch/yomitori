@@ -49,6 +49,14 @@ object PaddleScreenOcr {
         return lines.map { textBlock(if (scale == 1f && dx == 0f && dy == 0f) it else it.mapped(scale, dx, dy)) }
     }
 
+    /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */
+    fun character(context: Context, picture: Picture): List<String> = load(context).character(picture)
+
+    /** Loads the models, if they aren't yet. Blocks. */
+    fun prepare(context: Context) {
+        load(context)
+    }
+
     /** [bitmap]'s pixels; a screenshot from Android is a hardware bitmap, whose pixels can't be read */
     private fun picture(bitmap: Bitmap): Picture {
         val readable = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap

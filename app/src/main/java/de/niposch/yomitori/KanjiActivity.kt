@@ -277,7 +277,7 @@ class KanjiActivity : Activity() {
         if (tab == KanjiPageSettings.WRITE) startWriting()
     }
 
-    /** The pad, made when the tab is first shown (its model may need downloading), with the card under it */
+    /** The pad, made when the tab is first shown (it loads its models), with the card under it */
     private fun startWriting() {
         if (handwriting == null) {
             val pad = HandwritingPad(this, onCandidate = ::showKanji)
