@@ -1,5 +1,6 @@
 package de.niposch.yomitori.stats
 
+import de.niposch.yomitori.keepColumn
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -110,6 +111,7 @@ class StatsActivity : Activity() {
             isAllCaps = false
             setOnClickListener { confirmClear() }
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = pad })
+        content.keepColumn()
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(content)

@@ -160,6 +160,7 @@ class TranslateActivity : Activity() {
             addView(LinearLayout(this@TranslateActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(pad, pad / 2, pad, pad)
+                keepColumn()
                 addView(languageRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 addView(input, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))

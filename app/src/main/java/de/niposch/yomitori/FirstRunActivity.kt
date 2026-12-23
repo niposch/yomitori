@@ -50,6 +50,7 @@ class FirstRunActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_first_run)
+        (findViewById<View>(R.id.first_step).parent as View).keepColumn(560)
         list = DownloadList(this, Downloads.DICTIONARIES, savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this), ::showDictionaries)
         findViewById<LinearLayout>(R.id.first_dictionary_list).addView(list)
         choosing = savedInstanceState?.getBoolean(KEY_CHOOSING) ?: false

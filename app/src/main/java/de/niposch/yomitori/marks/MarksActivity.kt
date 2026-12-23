@@ -1,5 +1,6 @@
 package de.niposch.yomitori.marks
 
+import de.niposch.yomitori.keepColumn
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
@@ -73,6 +74,7 @@ class MarksActivity : Activity() {
             val pad = (24 * dp).toInt()
             setPadding(pad, pad / 2, pad, pad)
         }
+        content.keepColumn()
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(content)

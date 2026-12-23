@@ -123,6 +123,7 @@ class TemplatesActivity : Activity() {
         }
         content.addView(editor, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
+        content.keepColumn()
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(content)

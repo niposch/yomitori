@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.PointF
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.SystemClock
@@ -125,11 +126,15 @@ class LookupActivity : Activity() {
     private enum class SheetLevel { SHORT, FULL, MAX }
 
     /** Where the sheet rests, or is on its way to */
-    private val sheetLevel get() = if (!sheetFull) SheetLevel.SHORT else if (sheetMax) SheetLevel.MAX else SheetLevel.FULL
+    private val sheetLevel get() = if (aside) SheetLevel.MAX else if (!sheetFull) SheetLevel.SHORT else if (sheetMax) SheetLevel.MAX else SheetLevel.FULL
 
     /** While it moves: the highest it goes or comes from, which it's laid out as meanwhile, the rest of it below the screen */
     private var movingLevel: SheetLevel? = null
     private val laidOut get() = if (compact) SheetLevel.SHORT else maxOf(sheetLevel, movingLevel ?: SheetLevel.SHORT)
+
+    /** With a tablet's room on its side, the sheet is a panel there, as high as the screen, and always shows all of it */
+    private val aside by lazy { sideBySide }
+    private var sheetOnLeft = false // which side that is: not the one of the word tapped ([keepClear])
     private var fullHeight = 0 // of the sheet the last time it was laid out as [SheetLevel.FULL]
     private lateinit var previewHead: TextView
     private var previewHeadFull: CharSequence = "" // the preview's line with its mark's rule's name
@@ -408,6 +413,7 @@ class LookupActivity : Activity() {
         super.onStart()
         showing = true
         leftOpen = null
+        YomitoriAccessibilityService.instance?.sheetShows(panel.visibility == View.VISIBLE)
     }
 
     override fun onResume() {
@@ -434,6 +440,7 @@ class LookupActivity : Activity() {
         // Opening again with another profile's settings decides in onResume
         if (!isChangingConfigurations) MediaPause.release(this)
         showing = false
+        YomitoriAccessibilityService.instance?.sheetShows(false)
         // The keyboard Yomitori hid for the capture may show again, for the app it belongs to.
         YomitoriAccessibilityService.instance?.restoreKeyboard()
         super.onStop()
@@ -766,11 +773,14 @@ class LookupActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(themeColor(android.R.attr.colorBackground))
                 val r = 20 * dp
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                val foot = if (aside) r else 0f
+                cornerRadii = floatArrayOf(r, r, r, r, foot, foot, foot, foot)
             }
             val pad = (16 * dp).toInt()
             setPadding(pad, 0, pad, (4 * dp).toInt())
-            addView(handle, LinearLayout.LayoutParams(MATCH_PARENT, (24 * dp).toInt()))
+            // At the side there's nothing to pull
+            if (aside) setPadding(pad, (8 * dp).toInt(), pad, pad)
+            else addView(handle, LinearLayout.LayoutParams(MATCH_PARENT, (24 * dp).toInt()))
             addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(joinHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(misreadRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -1386,6 +1396,7 @@ class LookupActivity : Activity() {
     private fun highlightOnScreen(start: Int, end: Int) {
         overlay.highlight = shownBlock?.let { OverlayView.Highlight(it.lineRects(start, end), it.isVertical()) }
         showHandles()
+        shownBlock?.let { keepClear(it, overlay.highlight?.lines.orEmpty()) }
         placeSheet()
     }
 
@@ -1410,11 +1421,22 @@ class LookupActivity : Activity() {
         return Rect(systemBars.left + margin, systemBars.top + margin, width - systemBars.right - margin, height - systemBars.bottom - margin)
     }
 
-    /** The panel across the bottom of the screen, above the navigation bar, the badge where it goes; not while one is being dragged. */
+    /**
+     * The panel across the bottom of the screen, above the navigation bar (a tablet's no wider than
+     * is good to read), or at its side ([aside]), the badge where it goes; not while one is being dragged.
+     */
     private fun place() {
         if (dragging) return
-        panel.layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP).apply {
-            setMargins(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        panel.side = if (!aside) 0 else if (sheetOnLeft) -1 else 1
+        panel.layoutParams = if (aside) {
+            val gap = (ASIDE_GAP_DP * dp).toInt()
+            FrameLayout.LayoutParams((ASIDE_DP * dp).toInt(), WRAP_CONTENT, Gravity.TOP or if (sheetOnLeft) Gravity.LEFT else Gravity.RIGHT).apply {
+                setMargins(systemBars.left + gap, systemBars.top + gap, systemBars.right + gap, systemBars.bottom + gap)
+            }
+        } else {
+            FrameLayout.LayoutParams(if (isTablet) (TABLET_SHEET_DP * dp).toInt() else MATCH_PARENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                setMargins(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            }
         }
         (translationPill.layoutParams as FrameLayout.LayoutParams).topMargin = systemBars.top + (8 * dp).toInt()
         translationPill.requestLayout()
@@ -1424,10 +1446,27 @@ class LookupActivity : Activity() {
 
     /** How far down the panel goes: to the bottom; to the top while its text is corrected, above the keyboard */
     private fun panelY(): Float {
+        if (aside) return 0f
         if (editing) return (8 * dp)
         val height = root.height.takeIf { it > 0 } ?: windowManager.currentWindowMetrics.bounds.height()
         return maxOf(0, height - systemBars.bottom - systemBars.top - panel.height).toFloat()
     }
+
+    /** The panel at the side goes to the other one if it's to open, or is, over [lines] of [block] (all of it, if there are none) */
+    private fun keepClear(block: TextBlock, lines: List<RectF>) {
+        if (!aside) return
+        val word = overlay.shown(areaOf(block, lines))
+        val width = root.width.takeIf { it > 0 } ?: windowManager.currentWindowMetrics.bounds.width()
+        val now = sheetOnLeft.takeIf { hasText && panel.visibility == View.VISIBLE && !sheetClosing }
+        val onLeft = SheetSide.onLeft(word.left, word.right, width, ((ASIDE_DP + 2 * ASIDE_GAP_DP) * dp).toInt(), now)
+        if (onLeft == sheetOnLeft) return
+        sheetOnLeft = onLeft
+        place()
+    }
+
+    /** Where [lines] of [block] are on the screen as captured, or all of it if there are none */
+    private fun areaOf(block: TextBlock, lines: List<RectF>): Rect =
+        if (lines.isEmpty()) Rect(block.bounds) else Rect().also { r -> lines.forEach { r.union(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) } }
 
     private fun positionPanel() {
         if (dragging) return
@@ -1599,15 +1638,18 @@ class LookupActivity : Activity() {
             params.weight = weight
             view.layoutParams = params
         }
+        // At the side it's as high for a word in short, while a finger slides over the text
+        val tall = max || aside && hasText && !editing
         panel.layoutParams?.let {
-            val height = if (max) screen - systemBars.top - systemBars.bottom else WRAP_CONTENT
+            val gaps = if (aside) (2 * ASIDE_GAP_DP * dp).toInt() else 0
+            val height = if (tall) screen - systemBars.top - systemBars.bottom - gaps else WRAP_CONTENT
             if (it.height != height) {
                 it.height = height
                 panel.layoutParams = it
             }
         }
         when {
-            max -> size(sheetBody, 0, 1f)
+            tall -> size(sheetBody, 0, 1f)
             large -> size(sheetBody, (screen * ALL_HEIGHT).toInt())
             else -> size(sheetBody, WRAP_CONTENT)
         }
@@ -1637,7 +1679,7 @@ class LookupActivity : Activity() {
         preview.visibility = if (!hasText || editing) View.GONE else if (full) View.INVISIBLE else View.VISIBLE
         actions.visibility = if (hasText && !editing) View.VISIBLE else View.GONE
         // Over the glow round the screen all the way down, as it is on its sides; at the top, above the keyboard, there's screen below it
-        panel.footColor = if (editing) null else themeColor(android.R.attr.colorBackground)
+        panel.footColor = if (editing || aside) null else themeColor(android.R.attr.colorBackground)
         misreadRow.visibility = if (hasText && !editing && !joining && misread.childCount > 0) View.VISIBLE else View.GONE
         sizeSheet()
         // Over all of the screen, the picture behind it stays as it is
@@ -1652,11 +1694,10 @@ class LookupActivity : Activity() {
      */
     private fun liftScreen() {
         val block = shownBlock
-        val open = hasText && block != null && overlay.frozen != null && panel.visibility == View.VISIBLE && !editing && panel.height > 0
+        val open = hasText && block != null && overlay.frozen != null && panel.visibility == View.VISIBLE && !editing && panel.height > 0 && !aside // which covers no word
         overlay.maxLift = if (open) root.height * MAX_LIFT else 0f
         if (!open) return animateLift(0f)
-        val lines = overlay.highlight?.lines.orEmpty()
-        val area = if (lines.isEmpty()) Rect(block!!.bounds) else Rect().also { r -> lines.forEach { r.union(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) } }
+        val area = areaOf(block!!, overlay.highlight?.lines.orEmpty())
         val at = IntArray(2).also(root::getLocationOnScreen)
         // Where it is on the screen as it is, not moved up
         val shown = overlay.shown(area).apply { offset(-at[0], -at[1] + overlay.lift.toInt()) }
@@ -1720,6 +1761,7 @@ class LookupActivity : Activity() {
             panel.stop()
         }
         panel.visibility = if (shown) View.VISIBLE else View.GONE
+        if (showing) YomitoriAccessibilityService.instance?.sheetShows(shown)
         badge.visibility = if (hasText) View.GONE else View.VISIBLE
         val trayShown = !hasText
         if (trayShown && tray.visibility != View.VISIBLE) scrollTrayHome()
@@ -2597,6 +2639,7 @@ class LookupActivity : Activity() {
     private fun showBlock(block: TextBlock, offset: Int?, tap: Boolean = false, lookupFollows: Boolean = offset != null) {
         translateInBackground(first = block.text)
         overlay.selected = block
+        keepClear(block, if (offset != null && offset < block.text.length) block.lineRects(offset, offset + 1) else emptyList())
         setPanelText(block.text, isText = true, keepResults = lookupFollows)
         shownBlock = block
         showBoxActions()
@@ -3430,7 +3473,8 @@ class LookupActivity : Activity() {
         undoText.text = message
         val margin = (12 * dp).toInt()
         val atTop = badgeBelow()
-        undoBar.layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, if (atTop) Gravity.TOP else Gravity.BOTTOM).apply {
+        val width = if (isTablet) (UNDO_TABLET_DP * dp).toInt() else MATCH_PARENT
+        undoBar.layoutParams = FrameLayout.LayoutParams(width, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (atTop) Gravity.TOP else Gravity.BOTTOM).apply {
             if (atTop) setMargins(systemBars.left + margin, systemBars.top + margin, systemBars.right + margin, 0)
             else setMargins(systemBars.left + margin, 0, systemBars.right + margin, systemBars.bottom + margin)
         }
@@ -3945,6 +3989,12 @@ class LookupActivity : Activity() {
 
         /** How long Undo shows after Save, and its colour on the dark bar */
         private const val UNDO_MS = 5000L
+
+        /** On a tablet: how wide the bar with Undo is, the sheet, the panel at the side, and how far that is from the edges */
+        private const val UNDO_TABLET_DP = 480
+        private const val TABLET_SHEET_DP = 640
+        private const val ASIDE_DP = 420
+        private const val ASIDE_GAP_DP = 16
         private const val UNDO_COLOR = 0xFFA9C4FF.toInt()
 
         /** How many boxes' texts Translate sends to the services at once */

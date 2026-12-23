@@ -1,5 +1,8 @@
 package de.niposch.yomitori.downloads
 
+import android.view.View
+import de.niposch.yomitori.sideBySide
+import de.niposch.yomitori.keepColumn
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -25,6 +28,8 @@ class DownloadsActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloads)
         actionBar?.setDisplayHomeAsUpEnabled(true)
+        // Beside each other, the lists have their own column
+        if (!sideBySide) (findViewById<View>(R.id.downloads_ring).parent as View).keepColumn()
         val ticked = savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this)
         dictionaries = DownloadList(this, Downloads.DICTIONARIES, ticked, ::showButton)
         others = DownloadList(this, Downloads.OTHERS, ticked, ::showButton)

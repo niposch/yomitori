@@ -43,10 +43,21 @@ class SheetPanel(context: Context) : LinearLayout(context) {
     var onMoved: () -> Unit = {}
 
     var place: Float
-        get() = translationY
+        get() = if (side == 0) translationY else translationX * side
         set(value) {
-            translationY = value
+            if (side == 0) translationY = value else translationX = value * side
             onMoved()
+        }
+
+    /** At the left (-1) or right (1) of the screen, it comes from there, and no finger moves it; 0: from the bottom */
+    var side = 0
+        set(value) {
+            if (field == value) return
+            val at = place
+            field = value
+            translationX = 0f
+            translationY = 0f
+            place = at
         }
 
     /**
@@ -91,6 +102,7 @@ class SheetPanel(context: Context) : LinearLayout(context) {
 
     /** Whether the finger moves the sheet */
     private fun follow(event: MotionEvent): Boolean {
+        if (side != 0) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.rawX
@@ -193,7 +205,7 @@ class SheetPanel(context: Context) : LinearLayout(context) {
     fun glideTo(target: Float, velocity: Float = 0f, then: (() -> Unit)? = null) {
         stop()
         this.target = target
-        from = translationY
+        from = place
         speed = velocity
         since = AnimationUtils.currentAnimationTimeMillis()
         onEnd = then
