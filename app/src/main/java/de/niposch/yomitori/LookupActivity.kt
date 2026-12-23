@@ -1539,7 +1539,7 @@ class LookupActivity : Activity() {
             when {
                 level == null -> panel.glideTo(root.height.toFloat(), velocity) {
                     movingLevel = null
-                    if (hasText) showHint() else closeStats()
+                    if (hasText) leaveBox() else closeStats()
                 }
                 levels() -> {
                     sheetFullBeforeAll = null
@@ -1594,8 +1594,19 @@ class LookupActivity : Activity() {
             sheetFullBeforeAll = null
             sheetFull = false
             sheetMax = false
-            showHint()
+            leaveBox()
         }
+    }
+
+    /**
+     * The box's sheet closed: back to the overview, for another box. A video's line is all there is
+     * to look up, so the overlay closes with it and the video goes on.
+     */
+    private fun leaveBox() {
+        if (shownMoment == null) return showHint()
+        finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 
     /** Whether the sheet is on its way out of the screen, after which nothing of it shows */
@@ -3169,7 +3180,7 @@ class LookupActivity : Activity() {
                 pendingTap = x to y
                 if (!hasText && statsShown) closeStats()
             }
-            hasText -> showHint()
+            hasText -> leaveBox()
             statsShown -> closeStats()
         }
         // Tapped as if the app were there: it says it isn't

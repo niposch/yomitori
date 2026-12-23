@@ -57,6 +57,10 @@ Yomitori checks the version it's sent again, and says which of the two apps to u
 
 To change the version: `lookUpVersion` and `lookUpMinVersion` in `app/build.gradle.kts`, which the manifest and `LookUpTextActivity` both take it from.
 
+## Closing it
+
+Back, ✕, a swipe down or a tap beside the sheet closes the whole overlay, not only the sheet as over a screen, and your activity is resumed. Only from a word looked up in a definition does Back go to the word before first.
+
 ## The files
 
 - They're `content://` URIs of a provider of yours, with `grantUriPermissions`. Put them in the intent's `ClipData` too: Android grants the right to read them only for the data and the clip, not for extras.
