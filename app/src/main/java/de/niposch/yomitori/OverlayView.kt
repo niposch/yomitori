@@ -489,13 +489,16 @@ class OverlayView(
         pathEffect = DashPathEffect(floatArrayOf(4 * dp, 4 * dp), 0f)
     }
 
+    /** Black, but on a tablet, where there's screen beside the sheet, as light or dark as the sheet */
+    private val leftBehind = if (context.isTablet) context.themeColorOf(android.R.attr.colorBackground) else Color.BLACK
+
     override fun onDraw(canvas: Canvas) {
         getLocationOnScreen(screenOffset)
-        // Moved, what it leaves is black, not the live app, which would look like part of it
+        // Moved, what it leaves is one colour, not the live app, which would look like part of it
         if (frozen != null && (lift != 0f || scrollShift.x != 0f || scrollShift.y != 0f)) {
             canvas.save()
             canvas.clipRect(liveBars.left, liveBars.top, width - liveBars.right, height - liveBars.bottom)
-            canvas.drawColor(Color.BLACK)
+            canvas.drawColor(leftBehind)
             canvas.restore()
         }
         canvas.translate(scrollShift.x, scrollShift.y)
