@@ -162,6 +162,13 @@ class DictionaryDb(
         entries.replaceAll { it.with(it.info.copy(enabled = it.info.language == language)) }
     }
 
+    /**
+     * Whether there's a dictionary of words in [profile], turned on, or unless [enabledOnly] at least for its language. With only names or
+     * single kanji, as while the setup's dictionaries arrive one by one, a sentence falls apart into those.
+     */
+    fun hasWords(enabledOnly: Boolean = true, profile: Int = profileInUse()): Boolean =
+        dictionaries(profile).filter { it.enabled || !enabledOnly && it.language == language(profile) }.any { it.terms > 0 && DictionaryKind.detect(it.title, "", 0.0) == DictionaryKind.WORDS }
+
     /** The dictionaries lookups use, in their order: those turned on. */
     fun enabledDictionaries(): List<DictionaryInfo> = dictionaries().filter { it.enabled }
 

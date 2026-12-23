@@ -43,7 +43,7 @@ You need Android 11 or newer.
 1. **Install it.** Download the newest `yomitori-….apk` from the [releases](https://github.com/niposch/yomitori/releases/latest) and open it. Later versions install from the app itself.
 2. **Get dictionaries.** Open Yomitori and download the ones it suggests.
 3. **Let it read the screen.** Turn on *Yomitori screen text* in Android's accessibility settings.
-   If the switch is greyed out, open Yomitori's *App info*, tap ⋮ and choose *Allow restricted settings*.
+   If the switch is greyed out, tap it once all the same, then open Yomitori's *App info*, tap ⋮ and choose *Allow restricted settings*.
 4. **Try it.** Open anything Japanese, press the floating bird and tap a word.
 
 If the button disappears after a while, your phone has stopped the app to save battery: allow Yomitori to run in the background.

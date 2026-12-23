@@ -238,6 +238,7 @@ object Downloads {
             states.clear()
         }
         asked += wanted
+        starters(app).filter { it.kind == Kind.WORDS && it.id in wanted }.mapTo(words) { it.id }
         for (id in wanted) states[id] = State.Working(Step.WAITING, null, 0f)
         tell()
         DownloadService.start(app)
@@ -347,5 +348,28 @@ object Downloads {
         tell()
     }
 
-    private fun tell() = listeners.toList().forEach { it() }
+    /** Whether a dictionary of words is on its way; for any thread */
+    @Volatile
+    var wordsComing = false
+        private set
+
+    /** The dictionaries of words asked for, by id: another language's may be on their way */
+    private val words = HashSet<String>()
+
+    private fun tell() {
+        wordsComing = words.any { states[it] is State.Working }
+        listeners.toList().forEach { it() }
+    }
+
+    /** What there is besides the dictionaries that's neither on the phone nor was ever offered ([offered]): new in an update, or left out in the setup */
+    fun new(context: Context): List<String> {
+        val seen = prefs(context).getStringSet(KEY_OFFERED, null).orEmpty()
+        return others().flatMap { it.ids }.filter { it !in seen && state(context, it) == State.Missing }
+    }
+
+    /** All there is to download was on the screen: none of it is [new] any more */
+    fun offered(context: Context) = prefs(context).edit().putStringSet(KEY_OFFERED, others().flatMapTo(prefs(context).getStringSet(KEY_OFFERED, null).orEmpty().toHashSet()) { it.ids }).apply()
+
+    private fun prefs(context: Context) = context.getSharedPreferences("downloads", Context.MODE_PRIVATE)
+    private const val KEY_OFFERED = "offered"
 }

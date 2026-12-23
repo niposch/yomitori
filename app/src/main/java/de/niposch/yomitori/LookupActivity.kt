@@ -61,6 +61,7 @@ import de.niposch.yomitori.anki.Furigana
 import de.niposch.yomitori.anki.YomitanNoteData
 import de.niposch.yomitori.audio.MediaPause
 import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.downloads.DownloadsActivity
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.marks.KnownWords
@@ -149,6 +150,7 @@ class LookupActivity : Activity() {
     private var selectedTab = ""
     private lateinit var previewSpeaker: ImageButton
     private lateinit var previewAnki: TextView
+    private lateinit var previewDownloads: TextView // instead of it where there are no dictionaries yet
     private var liftAnimation: ValueAnimator? = null
     private lateinit var buttons: LinearLayout
     private lateinit var joinDoneButton: ImageButton // while joining, in place of the others
@@ -751,20 +753,8 @@ class LookupActivity : Activity() {
         previewSpeaker = iconButton(R.drawable.ic_volume, R.string.preview_audio) { lookup.playAudio(0) }.apply {
             imageTintList = ColorStateList.valueOf(themeColor(android.R.attr.colorAccent))
         }
-        previewAnki = TextView(this).apply {
-            textSize = 14f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(getColor(R.color.brand_ink))
-            val padX = (14 * dp).toInt()
-            val padY = (7 * dp).toInt()
-            setPadding(padX, padY, padX, padY)
-            background = GradientDrawable().apply {
-                setColor(getColor(R.color.brand_yellow))
-                cornerRadius = 18 * dp
-            }
-            visibility = View.GONE
-            setOnClickListener { lookup.addCard(0) }
-        }
+        previewAnki = chip { lookup.addCard(0) }
+        previewDownloads = chip(::openDownloads).apply { setText(R.string.open_downloads) }
         brief = TextView(this).apply {
             textSize = 16f
             setTextColor(themeColor(android.R.attr.textColorPrimary))
@@ -781,7 +771,7 @@ class LookupActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(previewHead, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 addView(previewSpeaker, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                addView(previewAnki, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = (4 * dp).toInt() })
+                for (chip in listOf(previewAnki, previewDownloads)) addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = (4 * dp).toInt() })
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(brief, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             visibility = View.GONE
@@ -1206,6 +1196,8 @@ class LookupActivity : Activity() {
         }
         previewHeadFull = head(named = true)
         previewHeadShort = head(named = false)
+        previewHead.maxLines = 1
+        previewDownloads.visibility = View.GONE
         fitPreviewHead()
         brief.text = SpannableStringBuilder().apply {
             term?.inflections?.takeIf { it.isNotEmpty() }?.let { names ->
@@ -1291,8 +1283,28 @@ class LookupActivity : Activity() {
         menu.show()
     }
 
-    /** The preview with [text] instead of a word: nothing found, or looking it up */
-    private fun showPreviewMessage(text: CharSequence) {
+    /** A yellow button in the preview's line, not there to begin with */
+    private fun chip(onClick: () -> Unit) = TextView(this).apply {
+        textSize = 14f
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(getColor(R.color.brand_ink))
+        val padX = (14 * dp).toInt()
+        val padY = (7 * dp).toInt()
+        setPadding(padX, padY, padX, padY)
+        background = GradientDrawable().apply {
+            setColor(getColor(R.color.brand_yellow))
+            cornerRadius = 18 * dp
+        }
+        visibility = View.GONE
+        setOnClickListener { onClick() }
+    }
+
+    private fun openDownloads() = startActivity(Intent(this, DownloadsActivity::class.java))
+
+    /** The preview with [text] instead of a word: nothing found, or looking it up; [downloads]: with the button to them */
+    private fun showPreviewMessage(text: CharSequence, downloads: Boolean = false) {
+        previewHead.maxLines = if (downloads) 3 else 1
+        previewDownloads.visibility = if (downloads) View.VISIBLE else View.GONE
         previewHeadFull = text
         previewHeadShort = text
         previewHead.text = text
@@ -1318,9 +1330,9 @@ class LookupActivity : Activity() {
         when (outcome) {
             is Lookup.Message -> {
                 lookedUp = null
-                showPreviewMessage(outcome.text)
+                showPreviewMessage(outcome.text, outcome.downloads)
                 if (compact) return
-                showResultsText(outcome.text)
+                showResultsText(outcome.text, outcome.downloads)
             }
             is Lookup.Found -> {
                 lookedUp = outcome.result.start to outcome.result.end
@@ -1379,13 +1391,17 @@ class LookupActivity : Activity() {
         return boxTexts().map { text -> (at + 1 + text.length).also { at = it } }
     }
 
-    private fun showResultsText(text: CharSequence) {
+    private fun showResultsText(text: CharSequence, downloads: Boolean = false) {
         resultsList.removeAllViews()
         resultsList.addView(TextView(this).apply {
             setTextIsSelectable(true)
             textSize = 16f
             this.text = text
         })
+        if (downloads) resultsList.addView(chip(::openDownloads).apply {
+            setText(R.string.open_downloads)
+            visibility = View.VISIBLE
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = (12 * dp).toInt() })
         showResults(resultsScroll)
         resultsScroll.scrollTo(0, 0)
     }
@@ -2343,7 +2359,7 @@ class LookupActivity : Activity() {
         val furigana = button == ScannerButton.FURIGANA
         val on = getString(if (furigana) R.string.furigana_shown else R.string.words_shown)
         val why = when {
-            !DictionaryDb.get(this).hasDictionaries() -> R.string.readings_no_dictionaries
+            !DictionaryDb.get(this).hasWords() -> R.string.readings_no_dictionaries
             count == 0 -> if (furigana) R.string.furigana_none else R.string.words_none
             overlay.blocks.any(::translatedOver) -> R.string.readings_translated
             else -> null
@@ -2720,6 +2736,8 @@ class LookupActivity : Activity() {
         val block = overlay.blocks.firstOrNull { !it.ocr && it.cursor != null && it.hasText() } ?: return false
         val at = FieldCursor.character(block.text, block.cursor!! - block.textOffset) ?: return false
         showBlock(block, null)
+        // The lookup says why
+        if (!lookup.splits()) return true.also { lookUpAt(at) }
         // The words around it are enough in a long text
         val from = maxOf(0, at - CURSOR_CONTEXT)
         val to = minOf(block.text.length, at + CURSOR_CONTEXT)

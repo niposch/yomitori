@@ -13,6 +13,11 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 - **The setup shows everything there is to download**: its new last step, *Get more*, has the translation, the better translation (LFM2), example sentences and grammar hints, each with its size and a box to tick.
 - **One scan line**: opening the overlay, the whole screen slid up first, its bright edge like a second line, and the line itself ran down again and again while a large screen was read. Now the overlay is there and gone at once, and the line runs down once.
+- **Words are no longer torn apart right after the setup**: the names and kanji were often there before the dictionary of words, and Yomitori already looked words up with only those. Now it waits for the words and says that they're still on their way.
+- **No dictionaries yet?** The lookup says so with a button to the downloads, where the text was cut off.
+- **A card on the home screen** tells you once of downloads you haven't been offered, such as the better translation.
+- **Kikitori's subtitles can be translated on the phone**, when YouTube doesn't give a translation.
+- **If the accessibility switch is greyed out**, the setup says to tap it once first: only then does Android show *Allow restricted settings*.
 - **Other apps can ask whether Yomitori is ready** ([how](docs/lookup-intent.md)), as Kikitori does when it's set up.
 
 ## 6.6.0

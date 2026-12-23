@@ -120,7 +120,7 @@ class HomePanel(private val activity: Activity) {
     val updateChanged: () -> Unit = ::show
 
     /** Whether something still needs doing before Yomitori can look anything up */
-    val needsSetup get() = !dictionaries.hasDictionaries()
+    val needsSetup get() = !dictionaries.hasWords(enabledOnly = false)
 
     fun show() {
         notices.removeAllViews()
@@ -130,7 +130,7 @@ class HomePanel(private val activity: Activity) {
             notice(R.drawable.ic_download, R.string.downloads_working, activity.getString(R.string.home_downloads_progress, overallDownloaded())) {
                 activity.startActivity(Intent(activity, DownloadsActivity::class.java))
             }.also { progress = it.findViewById(R.id.home_card_summary) }
-        } else if (downloadedHere && dictionaries.hasDictionaries()) {
+        } else if (downloadedHere && dictionaries.hasWords()) {
             notice(R.drawable.ic_done, R.string.home_downloads_done, activity.getString(R.string.home_downloads_done_summary)) {
                 downloadedHere = false
                 activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_TRY))
@@ -150,6 +150,12 @@ class HomePanel(private val activity: Activity) {
             notice(R.drawable.ic_warning, R.string.home_background, activity.getString(R.string.home_background_summary)) {
                 activity.startActivity(MainActivity.Pages.setup(activity))
             }
+        }
+        // Once, for who set Yomitori up before there was all of this
+        val new = if (needsSetup || Downloads.working) emptyList() else Downloads.new(activity)
+        if (new.isNotEmpty()) {
+            val names = Downloads.items(activity).filterKeys { it in new }.values.joinToString(", ") { it.name }
+            notice(R.drawable.ic_download, R.string.home_more, names) { activity.startActivity(Intent(activity, DownloadsActivity::class.java)) }
         }
         if (YomitoriAccessibilityService.instance?.hasAndroidButton() == true) {
             notice(R.drawable.ic_warning, R.string.home_android_button, activity.getString(R.string.home_android_button_summary)) {

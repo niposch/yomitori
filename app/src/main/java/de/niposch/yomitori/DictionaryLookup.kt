@@ -39,6 +39,7 @@ import de.niposch.yomitori.audio.AudioSource
 import de.niposch.yomitori.audio.AudioSources
 import de.niposch.yomitori.audio.wordAudio
 import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.anki.RecordedAudio
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.Wildcard
@@ -131,6 +132,8 @@ class DictionaryLookup(
 
     fun countLookedUp(found: Lookup.Found, screen: Any) = session.countLookedUp(found, screen)
 
+    fun splits() = session.splits()
+
     fun parse(text: String, onResult: (List<List<Furigana.Segment>>) -> Unit) = session.parse(text, onResult)
 
     fun smallKana(texts: List<String>, onResult: (List<String>) -> Unit) = session.smallKana(texts, onResult)
@@ -141,7 +144,7 @@ class DictionaryLookup(
         if (ActiveLanguage.current.spaced) return onResult(null)
         val around = FieldCursor.stretch(text, at)
         // Without dictionaries nothing is split, and the lookup says so
-        if (around.isEmpty() || DictionaryDb.get(activity).enabledDictionaries().isEmpty()) return onResult(null)
+        if (around.isEmpty() || !splits()) return onResult(null)
         parse(text.substring(around)) { segments ->
             onResult(FieldCursor.word(ScreenWords.of(segments).words, at - around.first)?.let { around.first + it.first..around.first + it.last })
         }
@@ -279,6 +282,8 @@ class DictionaryLookup(
         override fun playbackTime() = source().playbackTime.orEmpty()
 
         override fun sentenceAudio(): (() -> RecordedAudio?)? = moment()?.let { it::audio }
+
+        override fun wordsComing() = Downloads.wordsComing
 
         override fun yomitoriVersion() = YOMITORI_VERSION
 
@@ -428,6 +433,7 @@ class DictionaryLookup(
             LookupText.NO_MATCH -> R.string.no_match
             LookupText.SEARCH_MEANING_UNAVAILABLE -> R.string.search_meaning_unavailable
             LookupText.NO_DICTIONARIES -> R.string.no_dictionaries
+            LookupText.DICTIONARIES_COMING -> R.string.dictionaries_coming
             LookupText.NO_ENABLED_DICTIONARIES -> R.string.no_enabled_dictionaries
             LookupText.NOT_JAPANESE -> R.string.not_japanese
             LookupText.LOOKUP_FAILED -> R.string.lookup_failed

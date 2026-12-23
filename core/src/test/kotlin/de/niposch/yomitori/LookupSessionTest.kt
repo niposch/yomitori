@@ -60,6 +60,8 @@ class LookupSessionTest {
         override fun onMain(action: () -> Unit) = action()
         /** Whether the results are closed, for what's done after */
         @Volatile var gone = false
+        @Volatile var coming = false
+        override fun wordsComing() = coming
         override fun onMain(action: () -> Unit, gone: () -> Unit) = if (this.gone) gone() else action()
         override fun runScript(script: String) {
             scripts += script
@@ -146,15 +148,15 @@ class LookupSessionTest {
     fun close() = session.close()
 
     /** The test dictionary, with [more] terms (each a JSON array after a comma) */
-    private fun import(more: String = "") {
-        val zip = temp.newFile("test.zip")
+    private fun import(more: String = "", title: String = "Test") {
+        val zip = temp.newFile("$title.zip")
         ZipOutputStream(zip.outputStream()).use { out ->
             fun put(name: String, text: String) {
                 out.putNextEntry(ZipEntry(name))
                 out.write(text.toByteArray())
                 out.closeEntry()
             }
-            put("index.json", """{"title":"Test","revision":"1","format":3}""")
+            put("index.json", """{"title":"$title","revision":"1","format":3}""")
             put("term_bank_1.json", """[["食べる","たべる","","v1",0,["to eat"],0,""],["猫","ねこ","","n",0,["cat"],0,""]$more]""")
         }
         dictionaries.import(zip) {}
@@ -926,6 +928,20 @@ class LookupSessionTest {
         host.scripts.clear()
         assertTrue(session.back())
         assertTrue(host.scripts.toString(), host.scripts.contains("setComment(0, \"cat\")"))
+    }
+
+    @Test
+    fun waitsForTheWordsRatherThanFindNames() {
+        host.coming = true
+        assertEquals("DICTIONARIES_COMING", (lookUp("猫") as Lookup.Message).text)
+        import(title = "JMnedict")
+        val early = lookUp("猫") as Lookup.Message
+        assertEquals("DICTIONARIES_COMING", early.text)
+        assertTrue(early.downloads)
+        assertFalse(session.splits())
+        import()
+        assertTrue(session.splits())
+        assertEquals("猫", (lookUp("猫") as Lookup.Found).result.terms.first().expression)
     }
 
     @Test

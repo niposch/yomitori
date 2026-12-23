@@ -27,6 +27,7 @@ class DownloadsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloads)
+        Downloads.offered(this)
         actionBar?.setDisplayHomeAsUpEnabled(true)
         // Beside each other, the lists have their own column
         if (!sideBySide) (findViewById<View>(R.id.downloads_ring).parent as View).keepColumn()

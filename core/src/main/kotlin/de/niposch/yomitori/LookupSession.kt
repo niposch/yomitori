@@ -49,7 +49,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** What a lookup came to: a [Message] to show instead of results, or results [Found] */
 sealed interface Lookup {
-    class Message(val text: String) : Lookup
+    /** [downloads]: what's missing are dictionaries, to be got on the downloads' page */
+    class Message(val text: String, val downloads: Boolean = false) : Lookup
 
     /**
      * [text] is the text the lookup ran on (for a card's sentence), [script] what shows the
@@ -124,6 +125,8 @@ enum class LookupText {
     NO_MATCH,
     SEARCH_MEANING_UNAVAILABLE,
     NO_DICTIONARIES,
+    /** The words' dictionary is being downloaded or added */
+    DICTIONARIES_COMING,
     NO_ENABLED_DICTIONARIES,
     NOT_JAPANESE,
     /** Why (an argument) */
@@ -216,6 +219,9 @@ interface LookupHost {
 
     /** The text said aloud, for {sentence-audio}: waits until it's there, so not on the main thread; null without one */
     fun sentenceAudio(): (() -> RecordedAudio?)? = null
+
+    /** Whether a dictionary of words is being downloaded or added */
+    fun wordsComing(): Boolean = false
 
     /** The version of Yomitori and the commit it was built from, for {yomitori-version} */
     fun yomitoriVersion(): String
@@ -411,17 +417,22 @@ class LookupSession(
 
     /**
      * [text] in words with their readings, as [WordSplitter] splits it, for [onResult]
-     * on the main thread; nothing if there are no dictionaries or it fails.
+     * on the main thread; nothing if it can't be split ([splits]) or it fails.
      */
     fun parse(text: String, onResult: (List<List<Furigana.Segment>>) -> Unit) {
         worker.execute {
             val started = now()
-            val words = runCatching { if (dictionaries.enabledDictionaries().isEmpty()) null else words(text) }
+            val words = runCatching { if (splits()) words(text) else null }
                 .onFailure { host.log("Parsing the text failed", it) }.getOrNull() ?: return@execute
             host.log("Parsing ${text.length} characters took ${now() - started} ms")
             host.onMain { onResult(words) }
         }
     }
+
+    /** Whether there are dictionaries to split text with: not while the words are still to come and there are only names */
+    fun splits(): Boolean = dictionaries.enabledDictionaries().isNotEmpty() && !waitsForWords()
+
+    private fun waitsForWords() = host.wordsComing() && !dictionaries.hasWords()
 
     private val splitter = WordSplitter(translator, morphemes = { host.grammar()?.split })
 
@@ -515,7 +526,9 @@ class LookupSession(
             // Formatting big structured-content glossaries takes a while too, so it happens here as well.
             val outcome = runCatching {
                 when {
-                    !dictionaries.hasDictionaries() -> Lookup.Message(host.text(LookupText.NO_DICTIONARIES))
+                    // The names, there before the words, would be found instead of them
+                    waitsForWords() -> Lookup.Message(host.text(LookupText.DICTIONARIES_COMING), downloads = true)
+                    !dictionaries.hasDictionaries() -> Lookup.Message(host.text(LookupText.NO_DICTIONARIES), downloads = true)
                     dictionaries.enabledDictionaries().isEmpty() -> Lookup.Message(host.text(LookupText.NO_ENABLED_DICTIONARIES))
                     else -> when (val result = search(::post).also { searched = now() }) {
                         null -> Lookup.Message(host.text(LookupText.NOT_JAPANESE))
