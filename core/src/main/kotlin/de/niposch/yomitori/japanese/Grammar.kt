@@ -98,6 +98,11 @@ object Grammar {
             .distinctBy { it.point.id }
             .take(max)
 
+        /** The constructions of [sentence] worth pointing out, in order: none [known] or too plain to learn from ([QUIET]); each once */
+        fun notable(sentence: String, known: Set<String> = emptySet()): List<Found> = find(sentence)
+            .filter { it.point.id !in known && it.point.id !in QUIET }
+            .distinctBy { it.point.id }
+
         private fun distance(found: Found, start: Int, end: Int) = maxOf(found.start - end, start - found.end, 0)
     }
 

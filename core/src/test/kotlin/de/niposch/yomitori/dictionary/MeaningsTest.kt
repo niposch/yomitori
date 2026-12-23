@@ -69,4 +69,13 @@ class MeaningsTest {
         assertFalse(Meanings.inLatinLetters(null, listOf("""["食べ物を口に入れて、かんで飲み込む。eat"]""")))
         assertFalse(Meanings.inLatinLetters(null, emptyList()))
     }
+
+    @Test
+    fun aSenseInAFewWords() {
+        assertEquals("to depend on; to need", Meanings.brief("to depend on; to need"))
+        assertEquals("a; b; c", Meanings.brief("a; b; c; d"))
+        assertEquals("fermentation", Meanings.brief("fermentation; ${"x".repeat(60)}"))
+        assertEquals(60, Meanings.brief("y".repeat(80)).length)
+        assertEquals("①一行目", Meanings.brief("①一行目\n②二行目"))
+    }
 }

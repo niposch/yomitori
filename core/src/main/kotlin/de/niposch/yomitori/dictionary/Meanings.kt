@@ -87,6 +87,14 @@ object Meanings {
         return out
     }
 
+    /** The start of [sense] that fits on a line, whole glosses if it can be: "to depend on; to need" */
+    fun brief(sense: String, longest: Int = 60): String {
+        val glosses = sense.substringBefore('\n').split("; ")
+        var out = glosses.first()
+        for (gloss in glosses.drop(1).take(2)) if (out.length + 2 + gloss.length <= longest) out += "; $gloss" else break
+        return if (out.length <= longest) out else out.take(longest - 1).trimEnd() + "…"
+    }
+
     /** Adds a line for each gloss list under [node], or for each item of a list of senses ([SENSE_LIST]) */
     private fun listedSenses(node: Any?, out: MutableList<String>) {
         when (node) {

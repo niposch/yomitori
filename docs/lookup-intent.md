@@ -83,6 +83,18 @@ contentResolver.call(uri, "translate", "en", Bundle().apply {
 
 The answer has as many texts, in the same order. It's null if the models aren't there, or for another language than `ja`. Nothing is downloaded for it and nothing leaves the phone. It takes a moment for each line, so call it off the main thread, a few lines at a time.
 
+## What's in the lines
+
+An experiment, which may change: the same provider says which words and grammar are in a text's lines, so an app can show some of them before a video is watched. All three take a moment, so call them off the main thread. They return null in a Yomitori without them, or without what they need.
+
+| Method | Given | Returned |
+|---|---|---|
+| `words` | `LANGUAGE` (`ja`), `TEXTS` (at most 100, of 500 characters each) | `LINES` (the index in `TEXTS`), `STARTS` and `ENDS` (characters in it), `WORDS` (dictionary form), `READINGS`, `RANKS` (the place by the frequency dictionaries, 0 if they don't have it), `STATES` (`known`, `learning`, `new` or `none`, by the cards in Anki) and the boolean `ANKI`: false if there's no Anki to go by, and `none` says nothing then |
+| `meanings` | `WORDS`, `READINGS` (at most 100) | `MEANINGS`: the first sense in a few words, `""` if there's none |
+| `grammar` | as `words` | `LINES`, `STARTS`, `ENDS`, `IDS`, `NAMES` (〜たことがある), `MEANINGS`, `LEVELS` (the JLPT's, 5 to 1, or 0). Not what's too plain to point out, nor what *Got it* was tapped on. It needs the grammar hints' download |
+
+The arrays go together: one entry in each for one word, or construction, in one line. Particles and names are left out.
+
 ## Closing it
 
 Back, ✕, a swipe down or a tap beside the sheet closes the whole overlay, not only the sheet as over a screen, and your activity is resumed. Only from a word looked up in a definition does Back go to the word before first.

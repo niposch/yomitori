@@ -14,7 +14,7 @@ import kotlin.math.ln
  */
 class WordSplitter(private val translator: Translator, private val morphemes: () -> ((String) -> List<Morpheme>)? = { null }) {
     /** A word up to [end], or a character that's in none ([known] false); [found]: false for a [FUNCTION_WORDS] one no dictionary has (でした) */
-    private class Word(val end: Int, val cost: Double, val known: Boolean, val found: Boolean = false)
+    private class Word(val end: Int, val cost: Double, val known: Boolean, val found: Boolean = false, val match: Translator.Match? = null)
 
     /** [text] in words with their readings; text no word starts in is one until the next word */
     fun split(text: String): List<List<Furigana.Segment>> {
@@ -43,6 +43,27 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
         }
         flush()
         return out
+    }
+
+    /**
+     * A dictionary's word in a text, from [start] to [end] there, in its dictionary form and with
+     * its [rank] by the frequency dictionaries (null: in none of them). [name]: only a dictionary of names has it.
+     */
+    class Found(val start: Int, val end: Int, val expression: String, val reading: String, val rank: Int?, val name: Boolean)
+
+    /** The words of [text] that say something, in order: without particles, the copula and the like, and what no dictionary has */
+    fun words(text: String): List<Found> = stretches(text).flatMap { stretch ->
+        val part = text.substring(stretch)
+        if (part.none(Japanese::isJapanese)) return@flatMap emptyList()
+        var at = 0
+        best(part, edges(part)).second.mapNotNull { word ->
+            val start = at
+            at = word.end
+            val match = word.match ?: return@mapNotNull null
+            if (match.source in FUNCTION_WORDS && match.entry.expression == match.source) return@mapNotNull null
+            val inKana = Japanese.isKanaOnly(match.source) && !Japanese.isKanaOnly(match.entry.expression)
+            Found(stretch.first + start, stretch.first + word.end, match.entry.expression, match.entry.reading.ifEmpty { match.entry.expression }, rank(match, inKana)?.toInt(), match.name)
+        }
     }
 
     /**
@@ -124,7 +145,8 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
             for (word in FUNCTION_WORDS) if (text.startsWith(word, i)) offer(Word(i + word.length, FUNCTION_COST, known = true))
             for ((source, matches) in translator.matches(text, i).groupBy { it.source }) {
                 if (source.isEmpty() || source.length == 1 && !Japanese.isJapanese(text[i])) continue
-                offer(Word(i + source.length, matches.minOf(::cost), known = true, found = true))
+                val likeliest = matches.minBy(::cost)
+                offer(Word(i + source.length, cost(likeliest), known = true, found = true, match = likeliest))
             }
         }
         val words = mutableListOf<Word>()

@@ -54,4 +54,16 @@ class WordSplitterTest {
         assertEquals(text, split.joinToString("") { word -> word.joinToString("") { it.text } })
         assertEquals(listOf("えいが", "ま"), split.flatten().mapNotNull { it.reading })
     }
+
+    @Test
+    fun findsWordsInTheirDictionaryForm() {
+        val text = "あの映画で…OK？ やめて！"
+        val words = WordSplitter(translator).words(text)
+        assertEquals(listOf("映画" to "えいが"), words.filter { it.expression == "映画" }.map { it.expression to it.reading })
+        // Inflected in the text, where it's marked as it is there
+        assertEquals("やめて", words.last().let { text.substring(it.start, it.end) })
+        assertEquals("やめる", words.last().reading)
+        // No particles, nor what isn't Japanese
+        assertEquals(emptyList<String>(), words.map { text.substring(it.start, it.end) }.filter { it == "で" || it == "OK" })
+    }
 }

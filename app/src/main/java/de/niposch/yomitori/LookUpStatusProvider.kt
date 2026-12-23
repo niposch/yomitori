@@ -14,8 +14,8 @@ import de.niposch.yomitori.translation.TargetLanguage
 
 /**
  * For an app that sends its text ([LookUpTextActivity]): whether a lookup would find anything, so it
- * can say in its own setup what's missing, and its lines translated on the phone (docs/lookup-intent.md).
- * Any app may ask; it learns nothing else.
+ * can say in its own setup what's missing, its lines translated on the phone,
+ * and what words and grammar are in them ([VideoWords]; docs/lookup-intent.md).
  */
 class LookUpStatusProvider : ContentProvider() {
     override fun onCreate() = true
@@ -28,8 +28,17 @@ class LookUpStatusProvider : ContentProvider() {
                 putBoolean("COMING", Downloads.wordsComing)
             }
             "translate" -> translate(context, arg ?: return null, extras ?: return null)
+            "words" -> texts(extras)?.let { VideoWords.words(context, it) }
+            "meanings" -> VideoWords.meanings(context, extras?.getStringArray("WORDS") ?: return null, extras.getStringArray("READINGS") ?: return null)
+            "grammar" -> texts(extras)?.let { VideoWords.grammar(context, it) }
             else -> null
         }
+    }
+
+    /** The TEXTS of [extras], if they're Japanese and not too many */
+    private fun texts(extras: Bundle?): List<String>? {
+        if (extras?.getString("LANGUAGE") != TargetLanguage.JAPANESE) return null
+        return extras.getStringArray("TEXTS")?.takeIf { it.size <= MOST_TEXTS }?.map { it.take(MOST_CHARACTERS) }
     }
 
     /** The TEXTS in [target], by the models that are on the phone already; null if they aren't */
