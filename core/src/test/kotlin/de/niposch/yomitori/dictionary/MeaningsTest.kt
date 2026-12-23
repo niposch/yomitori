@@ -36,6 +36,13 @@ class MeaningsTest {
             {"tag": "li", "content": [{"tag": "div", "content": "technische Oberschule"}, {"tag": "details", "data": {"content": "details-entry-examples"}, "content": "Beispiel"}]}]},
             {"tag": "div", "data": {"content": "backlink"}, "content": "Wiktionary"}]}]"""
         assertEquals(listOf("technische Oberschule"), Meanings.glosses(wiktionary))
+        // Its labels in words, without the part of speech
+        val labelled = """[{"type": "structured-content", "content": [{"tag": "ol", "data": {"content": "glosses"}, "content": [
+            {"tag": "li", "content": [{"tag": "div", "content": [{"tag": "div", "data": {"content": "tags"}, "content": [
+                {"tag": "span", "title": "transitive verb", "data": {"content": "tag", "category": "partOfSpeech"}, "content": "vt"},
+                {"tag": "span", "title": "Spain", "data": {"content": "tag", "category": "variety"}, "content": "🇪🇸"},
+                {"tag": "span", "title": "chess", "data": {"content": "tag", "category": "topic"}, "content": "chess"}]}, "to capture a piece"]}]}]}]}]"""
+        assertEquals(listOf("(Spain, chess) to capture a piece"), Meanings.glosses(labelled))
         // Without gloss lists: each line of its text
         assertEquals(listOf("to be", "to exist"), Meanings.glosses("""[{"type": "structured-content", "content": [{"tag": "div", "content": "to be"}, {"tag": "div", "content": "to exist"}]}]"""))
     }

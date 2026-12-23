@@ -142,7 +142,7 @@ object Meanings {
                 if (node.optJSONObject("data")?.optString("content") in GLOSS_LISTS) {
                     val items = node.opt("content")
                     for (item in if (items is JSONArray) List(items.length()) { items.get(it) } else listOf(items)) {
-                        val gloss = StringBuilder().also { text(item, it) }.toString().replace('\n', ' ').trim()
+                        val gloss = StringBuilder().also { text(item, it) }.toString().replace(SPACES, " ").trim()
                         if (gloss.isNotEmpty()) out += gloss
                     }
                 } else if (!aside(node)) {
@@ -160,6 +160,7 @@ object Meanings {
             is JSONObject -> {
                 val tag = node.optString("tag")
                 if (tag == "rt" || tag == "rp" || tag == "img" || aside(node)) return
+                if (node.optJSONObject("data")?.optString("content") == "tag") return label(node, out)
                 if (tag == "br") out.append('\n')
                 val block = tag in BLOCKS
                 if (block) out.append('\n')
@@ -168,6 +169,17 @@ object Meanings {
             }
         }
     }
+
+    /** Wiktionary's label of a sense in full, "(Spain, colloquial) " for its flag and "col"; not the part of speech, which the word has */
+    private fun label(node: JSONObject, out: StringBuilder) {
+        if (node.optJSONObject("data")?.optString("category") == "partOfSpeech") return
+        val label = node.optString("title").ifEmpty { node.opt("content") as? String ?: return }
+        if (out.endsWith(") ")) out.setLength(out.length - 2) else out.append('(')
+        if (!out.endsWith("(")) out.append(", ")
+        out.append(label).append(") ")
+    }
+
+    private val SPACES = Regex("\\s+")
 
     private val BLOCKS = setOf("div", "p", "ul", "ol", "li", "table", "tr", "details", "summary")
 

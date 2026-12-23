@@ -1,5 +1,7 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.settings.Profiles
 import de.niposch.yomitori.settings.Languages
 import de.niposch.yomitori.language.Language
@@ -36,7 +38,7 @@ class LookUpTextActivity : Activity() {
         if (intent.action != ACTION) return finish()
         val fit = LookUpVersion(BuildConfig.LOOKUP_MIN_VERSION, BuildConfig.LOOKUP_VERSION).fit(intent.getIntExtra(EXTRA_VERSION, 1))
         if (fit != LookUpVersion.Fit.UNDERSTOOD) return askToUpdate(fit)
-        if (text.isNullOrBlank()) return finish()
+        if (text.isNullOrBlank()) return setUp()
         // The text's language says whose settings to use; without it, or in Japanese before there were others, the app's
         val sender = referrer?.takeIf { it.scheme == "android-app" }?.host
         val said = intent.getStringExtra(EXTRA_LANGUAGE)?.take(MAX_TIME)
@@ -80,17 +82,33 @@ class LookUpTextActivity : Activity() {
         CompletableFuture.allOf(*opened.toTypedArray()).thenRun { runOnUiThread { finish() } }
     }
 
-    /** A language there's no profile for yet: one is made and set up, if it's wanted */
+    /** No text, but a language: whether Yomitori can look up its words, and else what it takes for that */
+    private fun setUp() {
+        val language = intent.getStringExtra(EXTRA_LANGUAGE)?.take(MAX_TIME)?.let(Language::find) ?: return finish()
+        val profile = Profiles(this).forLanguage(language.code, null)
+        if (profile == null || !DictionaryDb.get(this).hasWords(profile = profile)) return offerLanguage(language)
+        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+        finish()
+    }
+
+    /** A language there's no profile or dictionary for yet: one is made and set up, if it's wanted */
     private fun offerLanguage(language: Language) {
         val name = Languages.english(language)
         AlertDialog.Builder(this, R.style.Yomitori_Dialog)
             .setTitle(getString(R.string.lookup_language_title, name))
             .setMessage(getString(R.string.lookup_language_text, name))
             .setPositiveButton(R.string.lookup_language_set_up) { _, _ ->
-                // Beside the one read elsewhere, which stays the default
-                val before = Profiles(this).default
-                Languages.learn(this, language)
-                startActivity(FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES).putExtra(FirstRunActivity.EXTRA_BACK_TO, before).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val dictionaries = DictionaryDb.get(this)
+                if (Profiles(this).list().none { dictionaries.hasWords(profile = it.id) }) {
+                    // Nothing is set up yet: it's the language Yomitori is for
+                    Languages.startWith(this, language)
+                } else {
+                    // Beside the one read elsewhere, which stays the default
+                    setup.putExtra(FirstRunActivity.EXTRA_BACK_TO, Profiles(this).default)
+                    Languages.learn(this, language)
+                }
+                startActivity(setup)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { finish() }
