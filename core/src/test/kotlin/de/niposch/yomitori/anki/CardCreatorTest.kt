@@ -209,6 +209,21 @@ class CardCreatorTest {
     }
 
     @Test
+    fun storesTheLineSaidAloudOnlyForAFieldWithItsMarker() {
+        fun data(asked: () -> Unit) = CardData(TermGroup("届く", "とどく", "届く", emptyList(), emptyList(), emptyList()), "届く", 0, 2, sentenceAudio = { asked(); RecordedAudio(byteArrayOf(3), "m4a") })
+        val renderer = NoteRenderer { data, _, _ -> RenderedNote(mapOf("Word" to data.term.expression, "Audio" to yomitoriMarkers(mapOf("Audio" to "{sentence-audio}"), data).first.getValue("Audio")), emptyList(), JSONArray()) }
+        var asked = 0
+        CardCreator(format, anki, renderer).add(data { asked++ }, null)
+        assertEquals(0, asked)
+        val wanted = data { asked++ }
+        CardCreator(format.copy(fields = linkedMapOf("Word" to "{expression}", "Audio" to "{sentence-audio}")), anki, renderer).add(wanted, null)
+        assertEquals(1, asked)
+        val stored = requests.single { it.getString("action") == "storeMediaFile" }.getJSONObject("params").getString("filename")
+        assertTrue(stored, Regex("yomitori_sentence_audio_\\d+\\.m4a").matches(stored))
+        assertEquals("[sound:$stored]", requests.last { it.getString("action") == "addNote" }.getJSONObject("params").getJSONObject("note").getJSONObject("fields").getString("Audio"))
+    }
+
+    @Test
     fun rendersTwiceWithTheMediaTheFieldsNeed() {
         val added = creator().add(card("届く"), null)
         assertEquals(42, added.noteId)

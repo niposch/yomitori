@@ -37,7 +37,7 @@ object MarkerCatalog {
         val guessed = CardFormat.guessTemplates(listOf(fieldName)).values.first().removeSurrounding("{", "}").takeIf { it.isNotEmpty() }
         val more = when {
             has("example") && has("sentences") -> listOf("example-sentences", "tatoeba-sentences", "immersion-kit-sentences")
-            has("sentence") && has("audio") -> listOf("example-sentence-audio")
+            has("sentence") && has("audio") -> listOf("sentence-audio", "example-sentence-audio")
             has("sentence") && has("furigana") -> listOf("sentence-furigana", "sentence-furigana-plain")
             has("sentence") && has("translation", "english", "meaning") -> listOf("sentence-translation", "example-sentence-translation")
             has("sentence") -> listOf("sentence", "sentence-furigana", "cloze-body", "text-block", "sentence-translation")
@@ -139,6 +139,7 @@ object MarkerCatalog {
         "sentence-furigana" to (Group.SENTENCE to "The sentence with furigana (ruby)"),
         "sentence-furigana-plain" to (Group.SENTENCE to "The sentence with readings in brackets"),
         "sentence-translation" to (Group.SENTENCE to "The sentence translated"),
+        "sentence-audio" to (Group.SENTENCE to "The line said aloud, if the video app the word was looked up from sent it"),
         "text-block" to (Group.SENTENCE to "The whole text the word was looked up in: the box (with the boxes joined to it), or all"),
         "text-block-prefix" to (Group.SENTENCE to "That text before the word"),
         "text-block-suffix" to (Group.SENTENCE to "That text after the word"),

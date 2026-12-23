@@ -37,6 +37,7 @@ import de.niposch.yomitori.audio.AudioSource
 import de.niposch.yomitori.audio.AudioSources
 import de.niposch.yomitori.audio.wordAudio
 import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.anki.RecordedAudio
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.Wildcard
 import de.niposch.yomitori.dictionary.get
@@ -63,6 +64,8 @@ class DictionaryLookup(
     private val source: () -> ScreenSource = { ScreenSource() },
     /** A finger swiped sideways across the results: to the next word (true) or the one before */
     private val onSwipe: (next: Boolean) -> Unit = {},
+    /** What the app the text is from sent with it: its picture is the {screenshot}, its sound the {sentence-audio} */
+    private val moment: () -> Moment? = { null },
     /** Where on the screen the text is (its box), for a cropped {screenshot}; null for all of it */
     private val screenshotArea: () -> Rect? = { null },
 ) {
@@ -271,9 +274,16 @@ class DictionaryLookup(
 
         override fun playbackTime() = source().playbackTime.orEmpty()
 
+        override fun sentenceAudio(): (() -> RecordedAudio?)? = moment()?.let { it::audio }
+
         override fun yomitoriVersion() = YOMITORI_VERSION
 
         override fun screenshots(): Screenshots {
+            // The video's frame alone: the text isn't in it, so there's no box to cut out
+            moment()?.let { sent ->
+                val frame = sent.picture()?.asScreenshot() ?: return Screenshots()
+                return Screenshots(frame, frame, frame)
+            }
             val full = screenshot() ?: return Screenshots()
             val area = screenshotArea()
             val around = source().pictureAround(area?.box())?.rect()

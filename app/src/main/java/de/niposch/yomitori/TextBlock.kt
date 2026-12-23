@@ -224,12 +224,18 @@ object CaptureStore {
     var pictureDetail: PictureDetail? = null
         private set
 
-    /** The overlay shows a saved screen or a picture, with no app below it to scroll or pause */
-    val notLive get() = replay != null || picture
+    /** What another app sent with the text it had looked up ([showMoment]: a video's line); null for a screen */
+    @Volatile
+    var moment: Moment? = null
+        private set
+
+    /** The overlay shows a saved screen, a picture or text sent to it, with no app below it to scroll or pause */
+    val notLive get() = replay != null || picture || moment != null
 
     /** [raw] boxes as the overlay shows them ([ScreenTextReader.boxes]) */
     fun update(raw: List<TextBlock>, ignored: List<Rect> = emptyList(), via: String = VIA_ACCESSIBILITY, tree: RawScreen? = null) {
         replay = null
+        moment = null
         picture = false
         pictureLabel = null
         pictureDetail = null
@@ -242,6 +248,7 @@ object CaptureStore {
     /** A saved screen, to replay: the app's boxes as [replay] says, OCR reads the screenshot again. */
     fun restore(snapshot: Snapshot, replay: Replay) {
         this.replay = replay
+        moment = null
         picture = false
         pictureLabel = null
         pictureDetail = null
@@ -259,6 +266,7 @@ object CaptureStore {
     /** A picture fitted to the screen ([Snapshot.fitted]), with no boxes: OCR reads it */
     fun showPicture(fitted: Snapshot, label: String?, detail: PictureDetail?) {
         replay = null
+        moment = null
         picture = true
         pictureLabel = label
         pictureDetail = detail
@@ -271,6 +279,32 @@ object CaptureStore {
         assistUrl = null
         screenshot = fitted.screenshot
         onClosed = null
+    }
+
+    /**
+     * [block] from the app [from], which stays visible under the overlay as it is: nothing is
+     * read from the screen. The character to look up is its [TextBlock.selection].
+     */
+    fun showMoment(block: TextBlock, from: String?, source: ScreenSource, moment: Moment) {
+        replay = null
+        picture = false
+        pictureLabel = null
+        pictureDetail = null
+        this.moment = moment
+        via = VIA_ACCESSIBILITY
+        tree = null
+        ignored = emptyList()
+        blocks = listOf(block)
+        this.source = source
+        sourcePackage = from
+        assistUrl = null
+        screenshot = null
+        onClosed = null
+    }
+
+    /** [shown]'s picture and sound let go of, once the overlay showing it closes; not a newer one's */
+    fun releaseMoment(shown: Moment?) {
+        if (moment === shown) moment = null
     }
 
     /** The screenshot and the picture's bigger copy let go of, once the overlay showing them closes */

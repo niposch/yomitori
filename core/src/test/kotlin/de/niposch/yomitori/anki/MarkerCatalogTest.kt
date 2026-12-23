@@ -31,7 +31,7 @@ class MarkerCatalogTest {
         assertEquals("expression", MarkerCatalog.suggestions("Expression", available).first())
         assertEquals("furigana-plain", MarkerCatalog.suggestions("ExpressionFurigana", available).first())
         assertEquals("sentence-furigana", MarkerCatalog.suggestions("SentenceFurigana", available).first())
-        assertEquals(listOf("example-sentence-audio"), MarkerCatalog.suggestions("SentenceAudio", available))
+        assertEquals(listOf("sentence-audio", "example-sentence-audio"), MarkerCatalog.suggestions("SentenceAudio", available))
         assertEquals("document-title", MarkerCatalog.suggestions("MiscInfo", available).first())
         assertTrue("single-frequency-number-jpdb" in MarkerCatalog.suggestions("FreqSort", available))
         assertEquals(listOf("kanji-strokes"), MarkerCatalog.suggestions("KanjiStrokes", available))

@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.6.0
+
+- **Words in a video's subtitles, from Kikitori**: tap one there and Yomitori opens over the video with it looked up. The card gets the video's frame, a link to the moment and, with the new `{sentence-audio}` marker, the line said aloud. Other apps can send their text the same way ([how](docs/lookup-intent.md)).
+
 ## 6.5.0
 
 - **The scanner's bar goes where you want it**: drag it by any part, not only by the round button, and it stays where you let go, over every app. However the screen is turned or split the next time, all of it is on the screen.
