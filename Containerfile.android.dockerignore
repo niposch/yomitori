@@ -1,5 +1,6 @@
 # Keep the build context (COPY . /app) small and free of host build state.
 .git
+.claude
 build
 app/build
 core/build
