@@ -35,10 +35,15 @@ class SearchSteps(private val max: Int = MAX) {
     /**
      * [step] is shown now; the one shown so far, scrolled to [scroll], is kept to go back to
      * unless [step] is it typed on or back. From the empty page, the search kept last typed
-     * again (✕, then the same word) is that one again, not another step.
+     * again (✕, then the same word) is that one again, not another step. [instead]: the one shown
+     * so far was only a guess at what's being drawn, so [step] takes its place.
      */
-    fun show(step: Step, scroll: Int = 0) {
+    fun show(step: Step, scroll: Int = 0, instead: Boolean = false) {
         val now = current
+        if (instead && now != null) {
+            current = step
+            return
+        }
         if (now != null && now.query.isNotEmpty() && !sameSearch(now, step)) {
             before += now.copy(scroll = scroll)
             if (before.size > max) before.removeAt(0)

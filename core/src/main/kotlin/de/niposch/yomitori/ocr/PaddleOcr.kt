@@ -694,16 +694,19 @@ class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel
     }
 
     /**
-     * What the one character in [picture] may be, the likeliest first: each by its best
+     * What the one character in [picture] may be, the likeliest first: each with its best
      * probability anywhere along the picture. For handwriting (HandwrittenKanji).
      */
-    fun character(picture: Picture): List<String> {
+    fun character(picture: Picture): List<Guess> {
         val output = run(picture)
         val count = output.shape[2].toInt()
         val best = FloatArray(min(count, classes.size))
         for (t in 0 until output.shape[1].toInt()) for (k in best.indices) best[k] = max(best[k], output.values[t * count + k])
-        return (1 until best.size).filter { allowed[it] && classes[it].isNotBlank() }.sortedByDescending { best[it] }.take(CANDIDATES).map { classes[it] }
+        return (1 until best.size).filter { allowed[it] && classes[it].isNotBlank() }.sortedByDescending { best[it] }.take(CANDIDATES).map { Guess(classes[it], best[it]) }
     }
+
+    /** A character a picture may be of, and how likely ([character]) */
+    data class Guess(val text: String, val probability: Float)
 
     /** The recognizer's output for [line]: for each step along it, each class's probability */
     private fun run(line: Picture): Tensor {

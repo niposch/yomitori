@@ -3,13 +3,15 @@ package de.niposch.yomitori.japanese
 import com.leafdigital.kanji.InputStroke
 import com.leafdigital.kanji.KanjiInfo
 import com.leafdigital.kanji.KanjiList
+import de.niposch.yomitori.ocr.PaddleOcr.Guess
 import de.niposch.yomitori.ocr.Picture
 import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * What a kanji written by hand may be, from two recognizers that make up for each other:
+ * What a character written by hand may be, from two recognizers that make up for each other:
  *
  * - the text recognition's ([read]: PaddleOcr.character), which reads the strokes drawn as a small
  *   picture. It copes with strokes run together and any stroke order, but doesn't know some of the
@@ -18,8 +20,10 @@ import kotlin.math.roundToInt
  *   KanjiVG's kanji of as many strokes. It knows the rarer ones.
  *
  * Of 500 drawings by people, the right kanji was in the first five of one or the other for all.
+ *
+ * [charactersOf] finds kana as well, with [HandwrittenKana] to tell them from kanji.
  */
-class HandwrittenKanji(private val read: (Picture) -> List<String>) {
+class HandwrittenKanji(private val read: (Picture) -> List<Guess>) {
     /** A stroke's points, in the order they were written */
     class Stroke(val x: FloatArray, val y: FloatArray)
 
@@ -27,9 +31,35 @@ class HandwrittenKanji(private val read: (Picture) -> List<String>) {
     fun of(strokes: List<Stroke>): List<String> {
         val written = strokes.filter { it.x.isNotEmpty() }
         if (written.isEmpty()) return emptyList()
-        val seen = WrittenKanji.of(read(picture(written)))
+        val seen = WrittenKanji.of(read(picture(written)).map { it.text })
         val compared = WrittenKanji.of(compare(written))
         return (0 until max(seen.size, compared.size)).flatMap { listOfNotNull(seen.getOrNull(it), compared.getOrNull(it)) }.distinct()
+    }
+
+    /**
+     * The kana or kanji [strokes] may be, the likeliest first, to write a word one at a time:
+     * [before] is the character it comes after, if any, and [box] the height of the box it's
+     * written in. They tell apart what's written the same: ロ and 口, ー and 一 by the character
+     * before, つ and っ by the size. The other one always comes right after.
+     */
+    fun charactersOf(strokes: List<Stroke>, before: Char? = null, box: Float = 0f): List<String> {
+        val written = strokes.filter { it.x.isNotEmpty() }
+        if (written.isEmpty()) return emptyList()
+        val seen = HashMap<String, Float>()
+        for (guess in read(picture(written))) {
+            val character = WrittenCharacter.of(guess.text) ?: continue
+            seen[character] = max(seen[character] ?: 0f, guess.probability)
+        }
+        val far = HandwrittenKana.distances(written)
+        val likely = (seen.keys + far.keys).associateWith { c ->
+            ln((seen[c] ?: 0f) + UNSEEN) - KANA_WEIGHT * (far[WrittenCharacter.shapeOf(c)] ?: FAR).coerceAtMost(FAR)
+        }
+        val size = maxOf(written.maxOf { it.x.max() } - written.minOf { it.x.min() }, written.maxOf { it.y.max() } - written.minOf { it.y.min() })
+        fun forms(characters: List<String>) = characters.flatMap { WrittenCharacter.forms(it, before, small = size < SMALL * box) }.distinct()
+        val ranked = forms(likely.entries.sortedByDescending { it.value }.map { it.key })
+        val compared = forms(WrittenKanji.of(compare(written)).mapNotNull { WrittenCharacter.of(it) }).iterator()
+        // A kanji of kanjirecog's after every two, for those the text recognition doesn't know
+        return ranked.chunked(2).flatMap { it + listOfNotNull(if (compared.hasNext()) compared.next() else null) }.distinct()
     }
 
     companion object {
@@ -39,12 +69,27 @@ class HandwrittenKanji(private val read: (Picture) -> List<String>) {
         private const val MARGIN = 0.1f
         private const val PEN = 2.5f
 
+        /** How likely what the text recognition didn't see is still */
+        private const val UNSEEN = 1e-3f
+
+        /**
+         * What the distance from a kana counts ([HandwrittenKana]), against the logarithm of the text
+         * recognition's probability, and the distance from which on it's no kana: with these, simple
+         * kanji (十, 刀) stay before the kana like them (ナ, カ) as well.
+         */
+        private const val KANA_WEIGHT = 60f
+        private const val FAR = 0.2f
+
+        /** Written smaller than this much of the box, a kana is a small one */
+        private const val SMALL = 0.45f
+
         /** KanjiVG's kanji by how their strokes start and end, read once (it takes a moment) */
         private val kanji by lazy { KanjiList(HandwrittenKanji::class.java.getResourceAsStream("written-strokes.xml")!!) }
 
         /** Reads what's needed ahead of the first kanji */
         fun load() {
             kanji
+            HandwrittenKana.load()
         }
 
         internal fun compare(strokes: List<Stroke>): List<String> {

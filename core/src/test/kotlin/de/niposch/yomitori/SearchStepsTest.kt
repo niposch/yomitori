@@ -42,6 +42,17 @@ class SearchStepsTest {
     }
 
     @Test
+    fun guessesAtWhatIsDrawnAreNoSteps() {
+        steps.show(Step("猫"), scroll = 0)
+        steps.show(Step("一"), scroll = 80)
+        steps.show(Step("木"), instead = true)
+        steps.show(Step("本"), instead = true)
+        steps.show(Step("本日"))
+        assertEquals(Step("猫", scroll = 80), steps.back())
+        assertNull(steps.back())
+    }
+
+    @Test
     fun forgetsTheSearchShownAndTheOldest() {
         steps.show(Step("猫"))
         steps.show(Step("犬"))

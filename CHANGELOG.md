@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.4.0
+
+- **Draw what you can't type**: the pen in the search box opens a pad in the keyboard's place. Draw one character at a time; the likeliest goes into the box as you draw and is searched already, and tapping another puts that there instead. Kana work too, and a small っ or ゃ is one drawn small.
+
 ## 6.2.0
 
 - **Writing kanji by hand works without Google**: the text recognition that reads pictures reads your strokes now, together with [kanjirecog](https://github.com/quen/kanjirecog) for the rarer kanji. There's nothing to download any more, and Google's ML Kit, which reports usage to Google, is gone from the app.

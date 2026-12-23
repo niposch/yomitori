@@ -726,6 +726,10 @@
     <string name="handwriting_failed">Couldn\'t recognize the handwriting. Write a stroke to try again.\n%1$s</string>
     <string name="handwriting_undo">Undo the last stroke</string>
     <string name="handwriting_clear">Clear</string>
+    <string name="handwriting_draw">Draw characters</string>
+    <string name="handwriting_keyboard">Keyboard</string>
+    <string name="handwriting_hint_word">Draw one character</string>
+    <string name="handwriting_delete">Delete</string>
     <string name="search_history">Recent</string>
     <string name="search_history_found">→ %1$s</string>
     <string name="search_history_remove">Remove %1$s from the recent searches</string>

@@ -11,7 +11,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Recognizes a kanji written by hand on the phone ([HandwrittenKanji]), with the models the app
+ * Recognizes a character written by hand on the phone ([HandwrittenKanji]), with the models the app
  * reads pictures with and nothing to download. On a thread of its own; callbacks come on the main
  * thread.
  */
@@ -35,13 +35,16 @@ class HandwritingRecognizer(context: Context) {
         }
     }
 
-    /** The kanji [strokes] may be, the likeliest first; nothing is called if newer ones are asked for meanwhile */
-    fun recognize(strokes: List<HandwrittenKanji.Stroke>, done: (List<String>) -> Unit, failed: (String) -> Unit) {
+    /**
+     * What [strokes] may be as [read] has it (the kanji, or kana too), the likeliest first; nothing
+     * is called if newer ones are asked for meanwhile
+     */
+    fun recognize(strokes: List<HandwrittenKanji.Stroke>, read: HandwrittenKanji.(List<HandwrittenKanji.Stroke>) -> List<String>, done: (List<String>) -> Unit, failed: (String) -> Unit) {
         val number = asked.incrementAndGet()
         worker.execute {
             if (number != asked.get()) return@execute
             val started = SystemClock.elapsedRealtime()
-            val result = runCatching { kanji.of(strokes) }
+            val result = runCatching { kanji.read(strokes) }
             Log.d(TAG, "${strokes.size} strokes recognized in ${SystemClock.elapsedRealtime() - started} ms")
             main.post {
                 if (number == asked.get()) result.fold(done) { failed(it.message ?: it.javaClass.simpleName) }

@@ -36,7 +36,7 @@ object PaddleScreenOcr {
     }
 
     /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */
-    fun character(context: Context, picture: Picture): List<String> = load(context).character(picture)
+    fun character(context: Context, picture: Picture): List<PaddleOcr.Guess> = load(context).character(picture)
 
     /** Loads the models, if they aren't yet. Blocks. */
     fun prepare(context: Context) {

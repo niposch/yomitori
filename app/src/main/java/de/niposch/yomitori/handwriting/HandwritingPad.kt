@@ -28,12 +28,33 @@ import de.niposch.yomitori.japanese.HandwrittenKanji
  * kana, letters or words), and tapping one hands it to [onCandidate] and marks it, the strokes
  * staying for another to be tried. Stroke order and count don't matter. Beside the box: undo
  * the last stroke, and clear the box for the next kanji.
+ *
+ * With [word], it writes a word instead, a character at a time, kana too ([Word]).
  */
 @SuppressLint("ViewConstructor")
 class HandwritingPad(
     private val activity: Activity,
+    private val word: Word? = null,
     private val onCandidate: (String) -> Unit,
 ) {
+    /**
+     * The word being written: the likeliest character is in it while it's drawn already ([guess];
+     * null once the box is empty again), so for the word's last one nothing needs tapping. A
+     * candidate tapped takes its place and empties the box for the next.
+     */
+    interface Word {
+        /** The character before the one being drawn; null at the start */
+        val before: Char?
+
+        fun guess(text: String?)
+
+        /** Deletes the character before the cursor: the box is empty already */
+        fun delete()
+
+        /** The word is written */
+        fun done()
+    }
+
     private val dp = activity.resources.displayMetrics.density
     private val primary = themeColor(android.R.attr.textColorPrimary)
     private val secondary = themeColor(android.R.attr.textColorSecondary)
@@ -75,9 +96,14 @@ class HandwritingPad(
         val buttons = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(activity.iconButton(R.drawable.ic_undo, R.string.handwriting_undo) { ink.undo() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
-            addView(activity.iconButton(R.drawable.ic_close, R.string.handwriting_clear) { ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+            if (word == null) {
+                addView(activity.iconButton(R.drawable.ic_close, R.string.handwriting_clear) { ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+            } else {
+                addView(activity.iconButton(R.drawable.ic_backspace, R.string.handwriting_delete) { if (ink.isEmpty) word.delete() else ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+                addView(activity.iconButton(R.drawable.ic_search, R.string.search_title) { word.done() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+            }
         }
-        val height = (activity.resources.displayMetrics.heightPixels * HEIGHT_OF_SCREEN).toInt()
+        val height = (activity.resources.displayMetrics.heightPixels * HEIGHT_OF_SCREEN).toInt().coerceAtLeast((MIN_HEIGHT_DP * dp).toInt())
         addView(LinearLayout(activity).apply {
             addView(box, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
             addView(buttons, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
@@ -92,10 +118,19 @@ class HandwritingPad(
 
     fun close() = recognizer.close()
 
+    /** Empties the box for the next character, what was drawn being in the word or not wanted any more */
+    fun next() {
+        recognizer.cancel()
+        ink.empty()
+        chosen = null
+        showCandidates(emptyList())
+        showStatus(null)
+    }
+
     /** [message] over the box, or the hint to write there while it's empty */
     private fun showStatus(message: String? = this.message) {
         this.message = message
-        status.text = message ?: activity.getString(R.string.handwriting_hint).takeIf { ink.isEmpty }
+        status.text = message ?: activity.getString(if (word == null) R.string.handwriting_hint else R.string.handwriting_hint_word).takeIf { ink.isEmpty }
         status.visibility = if (status.text.isNullOrEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -106,13 +141,20 @@ class HandwritingPad(
         if (strokes.isEmpty()) {
             recognizer.cancel()
             showCandidates(emptyList())
+            word?.guess(null)
             return
         }
+        val before = word?.before
+        val box = ink.height.toFloat()
         recognizer.recognize(
             strokes,
-            done = { kanji ->
+            read = { if (word == null) of(it) else charactersOf(it, before, box) },
+            done = { characters ->
                 if (message != null) showStatus(null)
-                showCandidates(kanji.take(MAX_SHOWN))
+                // The likeliest is in the word already
+                if (word != null) chosen = characters.firstOrNull()
+                showCandidates(characters.take(MAX_SHOWN))
+                word?.guess(chosen)
             },
             failed = { error -> showStatus(activity.getString(R.string.handwriting_failed, error)) },
         )
@@ -132,6 +174,7 @@ class HandwritingPad(
                     chosen = text
                     markChosen()
                     onCandidate(text)
+                    if (word != null) next()
                 }
             }, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
         }
@@ -212,9 +255,15 @@ class HandwritingPad(
 
         fun clear() {
             if (isEmpty) return
+            empty()
+            changed()
+        }
+
+        /** Without telling anyone */
+        fun empty() {
             written.clear()
             current = null
-            changed()
+            invalidate()
         }
 
         private fun changed() {
@@ -276,6 +325,9 @@ class HandwritingPad(
     private companion object {
         /** The box's height, of the screen's */
         const val HEIGHT_OF_SCREEN = 0.3f
+
+        /** The least it's high, for a phone on its side: room for the buttons */
+        const val MIN_HEIGHT_DP = 144
 
         /** The most kanji shown above the box */
         const val MAX_SHOWN = 10

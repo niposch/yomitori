@@ -13,8 +13,10 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.InputType
+import android.text.Spanned
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.text.style.UnderlineSpan
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
@@ -29,6 +31,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -43,6 +46,7 @@ import de.niposch.yomitori.dictionary.ResultTabs
 import de.niposch.yomitori.dictionary.Wildcard
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.downloads.Downloads
+import de.niposch.yomitori.handwriting.HandwritingPad
 import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.japanese.Romaji
 import de.niposch.yomitori.japanese.TextVariants
@@ -67,7 +71,8 @@ import java.util.concurrent.Executors
  * (yomitori://word) opens one word; and new text on the clipboard is searched when the page comes
  * to the front, with Undo. Its options have which dictionaries to search, while the page is open. A
  * tile's word is searched when it's tapped, and Back goes back through the searches made
- * ([SearchSteps]) before it leaves the page.
+ * ([SearchSteps]) before it leaves the page. What can't be typed is drawn, on a pad in the
+ * keyboard's place ([startDrawing]).
  */
 class SearchActivity : Activity() {
 
@@ -86,6 +91,8 @@ class SearchActivity : Activity() {
     private lateinit var content: View
     private lateinit var clear: View
     private lateinit var camera: View
+    private lateinit var draw: ImageButton
+    private lateinit var padPlace: FrameLayout
     private lateinit var scopeRow: LinearLayout
     private lateinit var scopeLabel: TextView
 
@@ -145,6 +152,20 @@ class SearchActivity : Activity() {
     /** While Yomitori puts text in the box itself, which isn't typing */
     private var settingText = false
 
+    /** Where characters are drawn into the box instead of typed; made when it's first opened (it loads its models) */
+    private var pad: HandwritingPad? = null
+    private val drawing get() = padPlace.visibility == View.VISIBLE
+
+    /** Where in the box the likeliest character for what's on the pad is, until it's sure ([keepGuess]) */
+    private var guess: IntRange? = null
+    private val guessLine = UnderlineSpan()
+
+    /** Whether the search shown was for a text with a [guess]: the next takes its place */
+    private var guessSearched = false
+
+    /** While the pad changes the box's text */
+    private var padWrites = false
+
     /** The word a link asked for (yomitori://word), with its reading, while the box has it */
     private var linked: Pair<String, String>? = null
 
@@ -202,11 +223,12 @@ class SearchActivity : Activity() {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     if (!settingText) handed = false
+                    if (!padWrites) dropGuess()
                     showBoxButton()
                     // Search as you type, once typing pauses (and the IME has committed its conversion).
                     rememberNow = false
                     main.removeCallbacks(searchSoon)
-                    main.postDelayed(searchSoon, SEARCH_DELAY_MS)
+                    main.postDelayed(searchSoon, if (guess != null) DRAWN_DELAY_MS else SEARCH_DELAY_MS)
                 }
             })
         }
@@ -214,8 +236,18 @@ class SearchActivity : Activity() {
         clear = iconButton(R.drawable.ic_close, getString(R.string.search_clear)) {
             input.setText("")
             input.requestFocus()
-            getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+            if (!drawing) showKeyboard()
         }
+        draw = iconButton(R.drawable.ic_kanji_writing, getString(R.string.handwriting_draw)) {
+            if (drawing) {
+                stopDrawing()
+                input.requestFocus()
+                showKeyboard()
+            } else {
+                startDrawing()
+            }
+        }
+        padPlace = FrameLayout(this).apply { visibility = View.GONE }
         camera = iconButton(R.drawable.ic_camera, getString(R.string.camera_title)) { startActivity(CameraActivity.intent(this)) }
         val box = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -226,6 +258,7 @@ class SearchActivity : Activity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { marginStart = pad })
             addView(input, LinearLayout.LayoutParams(0, dp(54f), 1f))
+            addView(draw)
             addView(clear)
             addView(camera)
         }
@@ -374,6 +407,7 @@ class SearchActivity : Activity() {
                 addView(lookup.web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(hint, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(padPlace, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         // The insets become the frame's padding, so the content keeps its own.
         setContentView(FrameLayout(this).apply {
@@ -395,6 +429,7 @@ class SearchActivity : Activity() {
         } else {
             takeText(intent)
         }
+        if (savedInstanceState?.getBoolean(STATE_DRAWING) == true) startDrawing()
         if (savedInstanceState == null) openFirstRun()
     }
 
@@ -410,6 +445,7 @@ class SearchActivity : Activity() {
         super.onSaveInstanceState(outState)
         scope?.let { outState.putStringArrayList(STATE_SCOPE, ArrayList(it)) }
         outState.putString(STATE_STEPS, steps.save(lookup.scrollY))
+        outState.putBoolean(STATE_DRAWING, drawing)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -418,9 +454,13 @@ class SearchActivity : Activity() {
         takeText(intent)
     }
 
-    /** Back from results looked up in a definition to those they're from, else to the search before, else as usual */
+    /** Back from the pad, as from the keyboard; from results looked up in a definition to those they're from, else to the search before, else as usual */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (::padPlace.isInitialized && drawing) {
+            hideKeyboard()
+            return
+        }
         if (::lookup.isInitialized && lookup.back()) return
         val before = steps.back()
         if (before != null) goTo(before) else @Suppress("DEPRECATION") super.onBackPressed()
@@ -505,6 +545,7 @@ class SearchActivity : Activity() {
         lookup.close()
         profile.release()
         translation.close()
+        pad?.close()
         super.onDestroy()
     }
 
@@ -520,7 +561,7 @@ class SearchActivity : Activity() {
         source = sourceApp()
         if (text.isNullOrBlank()) {
             // With nothing to search yet, what to do about it shows rather than the keyboard
-            if (home.needsSetup) return
+            if (home.needsSetup || drawing) return
             input.requestFocus()
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             return
@@ -610,14 +651,16 @@ class SearchActivity : Activity() {
         queryView.furigana = false
         if (text.isEmpty()) queryScroll.visibility = View.GONE
         // The search shown before is kept, unless this is it typed on or back
+        if (guessSearched) forgetPending()
         pending?.let { if (text.isEmpty() || !(text.startsWith(it.query) || it.query.startsWith(text))) remember(it) else forgetPending() }
         val first = text.indexOfFirst(Japanese::isJapanese)
         val wildcard = Wildcard.parse(text, questionMarks = !handed)
         if (linked?.first != text) linked = null
         if (!stepping) {
-            steps.show(step(), lookup.scrollY)
+            steps.show(step(), lookup.scrollY, instead = guessSearched)
             returnScroll = null
         }
+        guessSearched = guess != null
         containing.visibility = View.GONE
         when {
             text.isEmpty() -> {
@@ -844,7 +887,8 @@ class SearchActivity : Activity() {
             remembered = entry.query
         } else {
             pending = entry
-            main.postDelayed(rememberSoon, REMEMBER_DELAY_MS)
+            // A guess is kept once it's sure ([keepGuess])
+            if (guess == null) main.postDelayed(rememberSoon, REMEMBER_DELAY_MS)
         }
     }
 
@@ -986,7 +1030,119 @@ class SearchActivity : Activity() {
         if (what == Shown.Hint) showHistory()
     }
 
+    private fun showKeyboard() {
+        getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
+    }
+
+    /**
+     * The pad in the keyboard's place: what's drawn goes where the cursor is, or, once a search is
+     * done, in the place of its text, as typing does.
+     */
+    private fun startDrawing() {
+        val typing = input.hasFocus()
+        input.showSoftInputOnFocus = false
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(input.windowToken, 0)
+        input.requestFocus()
+        if (!typing) input.selectAll()
+        if (pad == null) pad = HandwritingPad(this, drawn, ::putDrawn).also {
+            padPlace.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8f) })
+            it.start()
+        }
+        padPlace.visibility = View.VISIBLE
+        draw.setImageResource(R.drawable.ic_keyboard)
+        getString(R.string.handwriting_keyboard).let {
+            draw.contentDescription = it
+            draw.tooltipText = it
+        }
+    }
+
+    /** The pad away, with what it has drawn kept */
+    private fun stopDrawing() {
+        if (!drawing) return
+        keepGuess()
+        pad?.next()
+        padPlace.visibility = View.GONE
+        input.showSoftInputOnFocus = true
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        draw.setImageResource(R.drawable.ic_kanji_writing)
+        getString(R.string.handwriting_draw).let {
+            draw.contentDescription = it
+            draw.tooltipText = it
+        }
+    }
+
+    /** The word in the box, as the pad writes it */
+    private val drawn = object : HandwritingPad.Word {
+        override val before get() = input.text.getOrNull((guess?.first ?: minOf(input.selectionStart, input.selectionEnd)) - 1)
+
+        override fun guess(text: String?) {
+            // Nothing recognized yet, nothing to take back
+            if (text != null || guess != null) write(text.orEmpty(), sure = false)
+        }
+
+        override fun delete() {
+            val start = minOf(input.selectionStart, input.selectionEnd)
+            val end = maxOf(input.selectionStart, input.selectionEnd)
+            when {
+                start < end -> input.text.delete(start, end)
+                start > 0 -> input.text.delete(Character.offsetByCodePoints(input.text, start, -1), start)
+            }
+        }
+
+        override fun done() {
+            keepGuess()
+            main.removeCallbacks(searchSoon)
+            rememberNow = true
+            search()
+            hideKeyboard()
+        }
+    }
+
+    /** The candidate tapped, [text], for what's on the pad: it's sure now */
+    private fun putDrawn(text: String) {
+        write(text, sure = true)
+        keepGuess()
+    }
+
+    /** [text] in the guess's place, or at the cursor: as the guess, unless it's [sure] */
+    private fun write(text: String, sure: Boolean) {
+        val at = guess ?: (minOf(input.selectionStart, input.selectionEnd) until maxOf(input.selectionStart, input.selectionEnd))
+        if (at.first < 0) return
+        val box = input.text
+        val end = at.first + text.length
+        guess = if (sure || text.isEmpty()) null else at.first until end
+        if (box.substring(at.first, at.last + 1) != text) {
+            padWrites = true
+            box.replace(at.first, at.last + 1, text)
+            padWrites = false
+        }
+        input.setSelection(end)
+        if (guess != null) box.setSpan(guessLine, at.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    /** What was guessed is meant: a search for it is one like any other, kept in the history once it has shown a while */
+    private fun keepGuess() {
+        guess = null
+        input.text.removeSpan(guessLine)
+        // Unless another candidate was tapped than the one searched, which the next search then replaces
+        val text = input.text.toString().trim()
+        if (steps.current?.query == text) guessSearched = false
+        if (pending?.query == text) {
+            main.removeCallbacks(rememberSoon)
+            main.postDelayed(rememberSoon, REMEMBER_DELAY_MS)
+        }
+    }
+
+    /** The box's text changed otherwise: what's on the pad has nothing to do with it any more */
+    private fun dropGuess() {
+        guess = null
+        input.text.removeSpan(guessLine)
+        pad?.next()
+    }
+
     private fun hideKeyboard() {
+        stopDrawing()
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(input.windowToken, 0)
         if (::content.isInitialized) content.requestFocus()
     }
@@ -999,6 +1155,9 @@ class SearchActivity : Activity() {
 
     companion object {
         private const val SEARCH_DELAY_MS = 300L
+
+        /** The same while a character is drawn: longer than between two strokes */
+        private const val DRAWN_DELAY_MS = 700L
 
         /** "Looking up…" shows only for a search that takes longer */
         private const val LOOKING_UP_MS = 400L
@@ -1024,6 +1183,9 @@ class SearchActivity : Activity() {
 
         /** The searches Back goes back through ([steps]), kept while the page is made again */
         private const val STATE_STEPS = "steps"
+
+        /** Whether the pad is open, kept while the page is made again */
+        private const val STATE_DRAWING = "drawing"
 
         /** Whether the first run was opened by itself already ([openFirstRun]) */
         private const val FIRST_RUN_PREFS = "first_run"

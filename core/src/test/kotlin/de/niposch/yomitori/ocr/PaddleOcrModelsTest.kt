@@ -92,6 +92,46 @@ class PaddleOcrModelsTest {
         assertTrue(missed.toString(), missed.size <= 3)
     }
 
+    /** Each kana of HandwrittenKana's, turned, slanted and each stroke off its place; and a few simple kanji, which stay kanji */
+    @Test
+    fun readsHandwrittenKana() {
+        assumeTrue("no OCR models (the build's ocrModels task)", models != null)
+        val handwritten = HandwrittenKanji(ocr(models!!)::character)
+        val random = java.util.Random(1)
+        val kana = HandwrittenKanji::class.java.getResource("kana-strokes.txt")!!.readText().lines().filter { it.isNotEmpty() && it[0] != '#' }
+        val missed = mutableListOf<String>()
+        var first = 0
+        for (line in kana) {
+            val (character, strokes) = line.split('\t')
+            val angle = random.nextGaussian() * 0.07
+            val slant = random.nextGaussian() * 0.1
+            val drawn = strokes.split('|').map { stroke ->
+                val dx = random.nextGaussian() * 2.5
+                val dy = random.nextGaussian() * 2.5
+                val points = stroke.split(' ').map { p -> p.split(',').map { it.toDouble() - 54 } }.map { (x, y) ->
+                    val slanted = x + slant * y
+                    (slanted * Math.cos(angle) - y * Math.sin(angle) + dx).toFloat() to (slanted * Math.sin(angle) + y * Math.cos(angle) + dy).toFloat()
+                }
+                HandwrittenKanji.Stroke(FloatArray(points.size) { points[it].first }, FloatArray(points.size) { points[it].second })
+            }
+            val before = if (character[0] in 'ァ'..'ー') 'ン' else 'ん'
+            val read = handwritten.charactersOf(drawn, before)
+            if (read.first() == character) first++
+            if (character !in read.take(10)) missed += "$character: ${read.take(10)}"
+        }
+        println("Handwritten kana: $first of ${kana.size} first")
+        assertTrue("$first of ${kana.size}", first >= kana.size * 0.85)
+        assertTrue(missed.toString(), missed.size <= 3)
+        val kanji = "人入大小十千土川牛手水木日本語"
+        val taken = kanji.map { it.toString() }.filter { k ->
+            handwritten.charactersOf(KanjiStrokes.get().get(k)!!.strokes.map { path ->
+                val points = points(path)
+                HandwrittenKanji.Stroke(FloatArray(points.size) { points[it].first }, FloatArray(points.size) { points[it].second })
+            }).first() != k
+        }
+        assertTrue(taken.toString(), taken.size <= 2)
+    }
+
     /** Points along an SVG path of moves and cubic curves, as KanjiVG's are */
     private fun points(path: String): List<Pair<Float, Float>> {
         val shape = java.awt.geom.Path2D.Float()
