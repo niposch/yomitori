@@ -82,7 +82,10 @@ class UpdateActivity : Activity() {
             row(github, WRAP_CONTENT)
             keepColumn()
         }
-        setContentView(ScrollView(this).apply { addView(column) })
+        setContentView(ScrollView(this).apply {
+            fitsSystemWindows = true
+            addView(column)
+        })
         val filter = IntentFilter(AppUpdates.ACTION_INSTALL_STATUS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(installStatus, filter, RECEIVER_NOT_EXPORTED)
         // Android 11 and 12 have no such flag: only an app with a permission no other app can have may send it

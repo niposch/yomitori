@@ -1,9 +1,10 @@
-# Builds Yomitori and runs its unit tests, as podman-build-apk.sh does on a computer
+# Builds Yomitori and runs its unit tests, as podman-build-apk.sh does on a computer.
+# A branch named try/… is built too, to see whether it builds here before it goes to master
 name: Build
 
 on:
   push:
-    branches: [master]
+    branches: [master, "try/**"]
   pull_request:
 
 permissions:
