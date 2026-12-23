@@ -1,0 +1,104 @@
+# A version's tag (v1.2.3) becomes a release on GitHub: tested, built, signed and published.
+# How to make one, and how the key is kept: docs/releasing.md
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Runs everybody's code (Gradle, its plugins, the libraries), so it never sees the key
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that the tag is the changelog's newest version, and on master
+        run: |
+          version="$(sed -n 's/^## \([0-9]*\.[0-9]*\.[0-9]*\)[[:space:]]*$/\1/p' CHANGELOG.md | head -1)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but CHANGELOG.md's newest version is $version"; exit 1
+          fi
+          git merge-base --is-ancestor HEAD origin/master || { echo "::error::$GITHUB_REF_NAME isn't on master"; exit 1; }
+      - name: Test and build
+        run: |
+          docker build --ulimit nofile=65536:65536 -f Containerfile.android --target out \
+            --build-arg GIT_COMMIT="$(git rev-parse --short HEAD)" \
+            --build-arg GIT_DATE="$(git log -1 --format=%cs)" \
+            --build-arg UNSIGNED=true \
+            -o type=local,dest=out --progress=plain .
+      - name: Take what's new from the changelog
+        run: awk '/^## /{n++; next} n==1' CHANGELOG.md > out/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: |
+            out/yomitori-release.apk
+            out/notes.md
+          if-no-files-found: error
+          retention-days: 3
+
+  # Has the key, and runs nothing but Android's own tools and GitHub's
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      # The SHA-256 of the certificate every release has (docs/releasing.md)
+      CERTIFICATE: ab39d3444d2dd92293b59d648ca630a1791bf8e7ad3e7afc03b56b9e6060cb64
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: in
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          version="${GITHUB_REF_NAME#v}"
+          apk="out/yomitori-$version.apk"
+          mkdir out
+          "$tools/zipalign" -P 16 -f 4 in/yomitori-release.apk aligned.apk
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
+          (umask 077; printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.p12")
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias yomitori \
+            --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false --out "$apk" aligned.apk
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -qi "certificate SHA-256 digest: $CERTIFICATE" certs.txt || { echo "::error::Not signed with the release key"; exit 1; }
+          # The app that's meant, and nothing that mustn't be passed on
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep "^package: name='de.niposch.yomitori' versionCode='[0-9]*' versionName='$version'" badging.txt
+          if grep -q application-debuggable badging.txt; then echo "::error::A debug build"; exit 1; fi
+          if unzip -l "$apk" | grep -qi '\.gguf'; then echo "::error::LFM2's model is in it"; exit 1; fi
+          # What the app reads to know there's an update (core's AppUpdate)
+          jq -n --arg name "$version" --arg sha "$(sha256sum "$apk" | cut -d' ' -f1)" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/yomitori-$version.apk" \
+            --argjson code "$(sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p" badging.txt)" --argjson size "$(stat -c %s "$apk")" \
+            '{versionCode: $code, versionName: $name, apk: $url, sha256: $sha, size: $size}' | tee out/update.json
+          (cd out && sha256sum "yomitori-$version.apk" > SHA256SUMS)
+      # Says that this workflow built the APK from this commit: gh attestation verify <apk> -R niposch/yomitori
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: out/*.apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* -R "$GITHUB_REPOSITORY" --verify-tag --title "Yomitori ${GITHUB_REF_NAME#v}" --notes-file in/notes.md

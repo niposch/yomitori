@@ -46,6 +46,7 @@ import de.niposch.yomitori.dictionary.ResultTabs
 import de.niposch.yomitori.dictionary.Wildcard
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.downloads.Downloads
+import de.niposch.yomitori.update.AppUpdates
 import de.niposch.yomitori.handwriting.HandwritingPad
 import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.japanese.Romaji
@@ -537,6 +538,8 @@ class SearchActivity : Activity() {
         profile.resume()
         resumedAt = System.currentTimeMillis()
         Downloads.listeners += home.downloadsChanged
+        AppUpdates.listeners += home.updateChanged
+        AppUpdates.checkDaily(this)
         home.show()
         home.checkDuplicates()
         if (hint.visibility == View.VISIBLE) showHistory()
@@ -559,6 +562,7 @@ class SearchActivity : Activity() {
 
     override fun onPause() {
         Downloads.listeners -= home.downloadsChanged
+        AppUpdates.listeners -= home.updateChanged
         cameWithText = false
         super.onPause()
     }

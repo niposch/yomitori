@@ -23,6 +23,20 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- To install Yomitori's own updates, when asked to; Android asks once more each time -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Only Yomitori has it: what Android says about an update's installation comes from it (UpdateActivity) -->
+    <permission android:name="${applicationId}.permission.INSTALL_STATUS" android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.INSTALL_STATUS" />
+
+    <!-- Another app's update page, when its lookup intent is too old (docs/lookup-intent.md) -->
+    <queries>
+        <intent>
+            <action android:name="de.niposch.action.CHECK_UPDATE" />
+        </intent>
+    </queries>
+
     <!-- To pick apps the marks are off for -->
     <queries>
         <intent>
@@ -208,12 +222,28 @@
             android:label="@string/app_name"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <!-- The versions of the intent it understands, for the app sending it -->
+            <meta-data android:name="de.niposch.yomitori.lookup.VERSION" android:value="${lookUpVersion}" />
+            <meta-data android:name="de.niposch.yomitori.lookup.MIN_VERSION" android:value="${lookUpMinVersion}" />
             <intent-filter>
                 <action android:name="de.niposch.yomitori.action.LOOK_UP" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Yomitori's own updates; Kikitori opens it too when it needs a newer Yomitori -->
+        <activity
+            android:name=".update.UpdateActivity"
+            android:exported="true"
+            android:label="@string/update_title"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="de.niposch.action.CHECK_UPDATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- The camera: a photo opens in the overlay, looked up or translated; also picks a picture to open -->
         <activity
             android:name=".CameraActivity"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build's icon: the same bird on green -->
+<resources>
+    <color name="ic_launcher_background">#7FBF7B</color>
+</resources>

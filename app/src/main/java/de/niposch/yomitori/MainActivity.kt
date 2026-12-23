@@ -119,6 +119,8 @@ import de.niposch.yomitori.settings.remove
 import de.niposch.yomitori.share.FileTransfer
 import de.niposch.yomitori.share.ShareTargets
 import de.niposch.yomitori.translation.Lfm2Translation
+import de.niposch.yomitori.update.AppUpdates
+import de.niposch.yomitori.update.UpdateActivity
 import de.niposch.yomitori.translation.OnDeviceTranslation
 import de.niposch.yomitori.translation.OnlineTranslation
 import de.niposch.yomitori.translation.TargetLanguage
@@ -751,6 +753,9 @@ class MainActivity : Activity() {
         row(Page.USAGE)
         val seen = seenVersion()
         row(Page.CHANGELOG, if (seen < currentVersion) getString(R.string.page_changelog_updated, seen.toString(), currentVersion.toString()) else "")
+        list.addView(pageRow(getString(R.string.update_title), AppUpdates.found(this)?.let { getString(R.string.update_found, it.versionName) }.orEmpty()) {
+            startActivity(Intent(this, UpdateActivity::class.java))
+        })
         row(Page.ABOUT, versionName())
     }
 
@@ -862,6 +867,19 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.about_text).apply {
             text = Html.fromHtml(getString(R.string.about_text), Html.FROM_HTML_MODE_LEGACY)
             movementMethod = LinkMovementMethod.getInstance()
+        }
+        findViewById<Button>(R.id.about_licenses).setOnClickListener {
+            val names = assets.list("licenses").orEmpty().sortedBy { it.lowercase() }
+            AlertDialog.Builder(this)
+                .setTitle(R.string.about_licenses)
+                .setItems(names.map { it.removeSuffix(".txt") }.toTypedArray()) { _, which ->
+                    AlertDialog.Builder(this)
+                        .setTitle(names[which].removeSuffix(".txt"))
+                        .setMessage(assets.open("licenses/" + names[which]).bufferedReader().use { it.readText() })
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+                .show()
         }
     }
 
@@ -2859,7 +2877,10 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> settings.background = checked }
         }
         findViewById<Button>(R.id.translation_model_download).setOnClickListener { modelAction(R.string.translation_model_downloading) { OnDeviceTranslation.download(this, it) } }
-        findViewById<Button>(R.id.translation_model_delete).setOnClickListener { modelAction(R.string.translation_model_deleting) { OnDeviceTranslation.deleteModels(this) } }
+        findViewById<Button>(R.id.translation_model_delete).setOnClickListener { modelAction(R.string.translation_model_deleting) {
+            OnDeviceTranslation.deleteModels(this)
+            Lfm2Translation.delete(this)
+        } }
         showModel()
     }
 

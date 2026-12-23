@@ -42,7 +42,7 @@ constexpr int CONTEXT = 2048;
 
 extern "C" {
 
-// The model at offset in the file fd is open on: in the APK, where it's stored uncompressed. Mapped
+// The model at offset in the file fd is open on. Mapped
 // into memory where its data is aligned as llama.cpp maps it (32 bytes), else read into it.
 JNIEXPORT jlong JNICALL Java_de_niposch_yomitori_translation_Llm_load(JNIEnv *env, jobject, jint fd, jlong offset, jint threads) {
   static std::once_flag backend;

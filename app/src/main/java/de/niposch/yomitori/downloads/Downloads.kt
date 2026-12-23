@@ -14,6 +14,8 @@ import de.niposch.yomitori.dictionary.StarterDictionaries.Kind
 import de.niposch.yomitori.dictionary.StarterDictionaries.Starter
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.japanese.SudachiWords
+import de.niposch.yomitori.translation.Lfm2Model
+import de.niposch.yomitori.translation.Lfm2Translation
 import de.niposch.yomitori.translation.OnDeviceTranslation
 import de.niposch.yomitori.translation.TranslationSettings
 import java.io.File
@@ -55,6 +57,7 @@ object Downloads {
     const val EXAMPLES = "examples"
     const val TRANSLATION = "translation"
     const val GRAMMAR = "grammar"
+    const val LFM2 = "lfm2"
 
     private const val TAG = "YomitoriDownloads"
 
@@ -101,6 +104,7 @@ object Downloads {
         )
         out[EXAMPLES] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), 14_000_000)
         out[GRAMMAR] = Item(context.getString(R.string.download_grammar), context.getString(R.string.download_grammar_about), SudachiWords.DICTIONARY_BYTES)
+        if (LFM2_RUNS) out[LFM2] = Item(context.getString(R.string.download_lfm2), context.getString(R.string.download_lfm2_about), Lfm2Model.BYTES)
         return out
     }
 
@@ -116,11 +120,15 @@ object Downloads {
         group(Kind.FREQUENCY, R.string.group_frequency, R.string.group_frequency_about),
     )
 
-    val OTHERS = listOf(
+    /** Whether LFM2 is any use here */
+    private val LFM2_RUNS by lazy { Lfm2Translation.inApk && Lfm2Translation.supported }
+
+    val OTHERS by lazy { listOfNotNull(
         Group(R.string.download_translation, R.string.download_translation_about, listOf(TRANSLATION)),
         Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES)),
         Group(R.string.download_grammar, R.string.download_grammar_about, listOf(GRAMMAR)),
-    )
+        Group(R.string.download_lfm2, R.string.download_lfm2_about, listOf(LFM2)).takeIf { LFM2_RUNS },
+    ) }
 
     /** What tells the dictionaries of a kind apart, where there are several */
     private fun about(starter: Starter) = when (starter.name) {
@@ -143,6 +151,7 @@ object Downloads {
     private fun isInstalled(context: Context, id: String): Boolean = when (id) {
         EXAMPLES -> OfflineExamples.enabled(context) && OfflineExamples.status(context).sentences > 0
         GRAMMAR -> GrammarData.isReady(context)
+        LFM2 -> Lfm2Translation.isReady(context)
         TRANSLATION -> OnDeviceTranslation.isReady(context, TranslationSettings(context).target)
         else -> StarterDictionaries.ALL.first { it.name == id }.isIn(DictionaryDb.get(context).dictionaries())
     }
@@ -209,6 +218,18 @@ object Downloads {
                     GrammarData.download(app) { done, total ->
                         val part = (done.toFloat() / (if (total > 0) total else SudachiWords.DICTIONARY_BYTES)).coerceIn(0f, 1f)
                         main.post { set(id, State.Working(if (part < 1f) Step.DOWNLOADING else Step.ADDING, part.takeIf { it < 1f }, part)) }
+                    }
+                    main.post { set(id, null) }
+                }
+                LFM2 -> work(app, id) {
+                    var told = 0L
+                    Lfm2Translation.download(app) { done, total ->
+                        val now = System.currentTimeMillis()
+                        if (now - told >= TELL_MS) {
+                            told = now
+                            val part = (done.toFloat() / (if (total > 0) total else Lfm2Model.BYTES)).coerceIn(0f, 1f)
+                            main.post { set(id, State.Working(Step.DOWNLOADING, part, part)) }
+                        }
                     }
                     main.post { set(id, null) }
                 }

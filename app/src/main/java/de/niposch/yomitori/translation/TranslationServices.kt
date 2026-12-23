@@ -2,6 +2,7 @@ package de.niposch.yomitori.translation
 
 import android.app.AlertDialog
 import android.content.Context
+import de.niposch.yomitori.downloads.Downloads
 import android.text.InputType
 import android.view.Gravity
 import android.widget.Button
@@ -82,7 +83,7 @@ object TranslationServices {
     private val EDITABLE = setOf("deepl", "libretranslate", "custom")
 
     private fun add(context: Context, onAdded: (TranslationService) -> Unit) {
-        // LFM2 only where the APK has it
+        // LFM2 only where the APK has what runs it
         val types = TranslationService.TYPES.filter { it != "lfm2" || Lfm2Translation.inApk }
         AlertDialog.Builder(context)
             .setTitle(R.string.translation_add_service)
@@ -110,7 +111,10 @@ object TranslationServices {
         AlertDialog.Builder(context)
             .setTitle(R.string.translation_lfm2)
             .setMessage(R.string.translation_lfm2_help)
-            .setPositiveButton(R.string.translation_add_service) { _, _ -> onAdded(TranslationService("lfm2")) }
+            .setPositiveButton(if (Lfm2Translation.isReady(context)) R.string.translation_add_service else R.string.translation_lfm2_download) { _, _ ->
+                Downloads.start(context, listOf(Downloads.LFM2))
+                onAdded(TranslationService("lfm2"))
+            }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }

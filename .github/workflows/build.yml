@@ -1,0 +1,35 @@
+# Builds Yomitori and runs its unit tests, as podman-build-apk.sh does on a computer
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and build
+        run: |
+          docker build --ulimit nofile=65536:65536 -f Containerfile.android --target out \
+            --build-arg GIT_COMMIT="$(git rev-parse --short HEAD)" \
+            --build-arg GIT_DATE="$(git log -1 --format=%cs)" \
+            -o type=local,dest=out --progress=plain .
+      # "Yomitori Debug", which installs beside the released app. Signed with a key made for this build alone
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: yomitori-debug
+          path: out/yomitori-debug.apk
+          retention-days: 7

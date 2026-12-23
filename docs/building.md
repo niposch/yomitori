@@ -1,14 +1,14 @@
 # Building Yomitori
 
-The build runs in podman, so the Android SDK never touches the host (see `Containerfile.android`). It runs the unit tests and then builds the APK. The first run downloads the SDK, the NDK and CMake for the translation's C++, and LFM2's model (230 MB); later runs reuse the cached layers and Gradle's cache. `core`'s tests also run on the host without the SDK: `./gradlew --configure-on-demand :core:test` (the app's native build wants the SDK just to be configured).
+The build runs in podman, so the Android SDK never touches the host (see `Containerfile.android`). It runs the unit tests and then builds the APK. The first run downloads the SDK, and the NDK and CMake for the translation's C++; later runs reuse the cached layers and Gradle's cache. `core`'s tests also run on the host without the SDK: `./gradlew --configure-on-demand :core:test` (the app's native build wants the SDK just to be configured).
 
 ```bash
 ./podman-build-apk.sh            # -> build/outputs/yomitori-<version>-debug.apk, yomitori-<version>-release.apk (and yomitori-<version>-debug-androidTest.apk, the instrumented tests)
 ./podman-build-apk.sh --install  # also adb install -r the debug APK (needs adb on the host)
-./podman-build-apk.sh --no-lfm2  # without LFM2, the better, slower translation: 230 MB smaller
+./podman-build-apk.sh --no-lfm2  # without llama.cpp, which runs LFM2, the better, slower translation
 ```
 
-`yomitori-release.apk` is the release build: not debuggable, and a little smaller. It's signed with the same debug key as `yomitori-debug.apk`, which the build keeps in a cache mount, so either one installs over the other and keeps the app's data. Don't publish it with that key. The APKs are named after the version they are ([Versions](#versions)), with `-no-lfm2` after it when built without LFM2; `yomitori-debug.apk`, `yomitori-release.apk` and `yomitori-debug-androidTest.apk` link to the newest build. Each version's release APK with LFM2 is kept; the other APKs only for the version built last, as a build replaces them.
+`yomitori-debug.apk` is an app of its own, *Yomitori Debug* (`de.niposch.yomitori.debug`, on a green icon), so it installs beside the published Yomitori, with its own settings and dictionaries. Its accessibility service has to be turned on by itself, and it doesn't look for updates. `yomitori-release.apk` is the release build: not debuggable, and a little smaller. Built here it's signed with the debug key, which the build keeps in a cache mount, so it doesn't install over a published one; [Releasing](releasing.md) says how those are signed. The APKs are named after the version they are ([Versions](#versions)), with `-no-lfm2` after it when built without LFM2; `yomitori-debug.apk`, `yomitori-release.apk` and `yomitori-debug-androidTest.apk` link to the newest build. Each version's release APK with LFM2 is kept; the other APKs only for the version built last, as a build replaces them.
 
 The APK knows which commit it was built from: *About* at the bottom of Settings shows it, with its date, the version, Yomitan's code and Android's, and copies that for a bug report. `podman-build-apk.sh` passes it in, since the build container has no `.git`; a build with changes that aren't committed is marked so (`9ebbd92-dirty`).
 
@@ -44,4 +44,4 @@ scripts/emulator.sh fake-anki             # or: a fake AnkiConnect deck (Japanes
 scripts/emulator.sh logcat                # Yomitori's log and crashes
 ```
 
-After a code change: `./podman-build-apk.sh --no-lfm2 && scripts/emulator.sh install` (with LFM2 the APK is nearly three times as big (380 MB) and takes that much longer to install). Run `scripts/emulator.sh` without arguments for all commands.
+After a code change: `./podman-build-apk.sh && scripts/emulator.sh install`. Run `scripts/emulator.sh` without arguments for all commands.

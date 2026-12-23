@@ -1,6 +1,7 @@
 package de.niposch.yomitori
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -13,6 +14,7 @@ import android.util.Log
 import de.niposch.yomitori.anki.RecordedAudio
 import java.io.InputStream
 import java.nio.ByteBuffer
+import de.niposch.yomitori.update.UpdateActivity
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 
@@ -27,7 +29,10 @@ class LookUpTextActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(MAX_TEXT)
-        if (intent.action != ACTION || text.isNullOrBlank()) return finish()
+        if (intent.action != ACTION) return finish()
+        val fit = LookUpVersion(BuildConfig.LOOKUP_MIN_VERSION, BuildConfig.LOOKUP_VERSION).fit(intent.getIntExtra(EXTRA_VERSION, 1))
+        if (fit != LookUpVersion.Fit.UNDERSTOOD) return askToUpdate(fit)
+        if (text.isNullOrBlank()) return finish()
         val offset = intent.getIntExtra(EXTRA_OFFSET, 0).coerceIn(text.indices)
         val block = TextBlock(text, bounds(), characters(text.length), selection = offset..offset)
         val picture = uri(EXTRA_PICTURE)
@@ -61,6 +66,23 @@ class LookUpTextActivity : Activity() {
         read(audio, opened[1], sound, MAX_AUDIO) { bytes, type -> extension(type)?.let { RecordedAudio(bytes, it) } }
         worker.shutdown()
         CompletableFuture.allOf(*opened.toTypedArray()).thenRun { runOnUiThread { finish() } }
+    }
+
+    /** The other app's version of the intent isn't one Yomitori understands: says which of the two is too old, and opens its updates */
+    private fun askToUpdate(fit: LookUpVersion.Fit) {
+        val sender = referrer?.takeIf { it.scheme == "android-app" }?.host
+        val name = sender?.let { runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(it, 0)).toString() }.getOrNull() }
+            ?: getString(R.string.lookup_other_app)
+        val own = fit == LookUpVersion.Fit.YOMITORI_TOO_OLD
+        val update = if (own) Intent(this, UpdateActivity::class.java)
+        else Intent(ACTION_CHECK_UPDATE).setPackage(sender).takeIf { sender != null && it.resolveActivity(packageManager) != null }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(getString(R.string.lookup_update_title, if (own) getString(R.string.app_name) else name))
+            .setMessage(getString(if (own) R.string.lookup_update_own else R.string.lookup_update_other, name))
+            .apply { if (update != null) setPositiveButton(R.string.lookup_update_open) { _, _ -> startActivity(update) } }
+            .setNegativeButton(if (update == null) android.R.string.ok else android.R.string.cancel, null)
+            .setOnDismissListener { finish() }
+            .show()
     }
 
     private fun bounds(): Rect {
@@ -112,6 +134,8 @@ class LookUpTextActivity : Activity() {
         private const val TAG = "YomitoriLookUpText"
         const val ACTION = "de.niposch.yomitori.action.LOOK_UP"
         private const val EXTRA = "de.niposch.yomitori.extra."
+        private const val ACTION_CHECK_UPDATE = "de.niposch.action.CHECK_UPDATE"
+        const val EXTRA_VERSION = EXTRA + "VERSION"
         const val EXTRA_OFFSET = EXTRA + "OFFSET"
         const val EXTRA_TITLE = EXTRA + "TITLE"
         const val EXTRA_URL = EXTRA + "URL"

@@ -30,6 +30,8 @@ import de.niposch.yomitori.downloads.DownloadsActivity
 import de.niposch.yomitori.saved.SavedScreensActivity
 import de.niposch.yomitori.settings.activeProfile
 import de.niposch.yomitori.stats.StatsActivity
+import de.niposch.yomitori.update.AppUpdates
+import de.niposch.yomitori.update.UpdateActivity
 import java.util.concurrent.Executors
 
 /**
@@ -95,6 +97,9 @@ class HomePanel(private val activity: Activity) {
         if (Downloads.working && line != null) line.text = activity.getString(R.string.home_downloads_progress, overallDownloaded()) else show()
     }
 
+    /** A newer Yomitori may have been found */
+    val updateChanged: () -> Unit = ::show
+
     /** Whether something still needs doing before Yomitori can look anything up */
     val needsSetup get() = !dictionaries.hasDictionaries()
 
@@ -130,6 +135,11 @@ class HomePanel(private val activity: Activity) {
         if (YomitoriAccessibilityService.instance?.hasAndroidButton() == true) {
             notice(R.drawable.ic_warning, R.string.home_android_button, activity.getString(R.string.home_android_button_summary)) {
                 activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        }
+        AppUpdates.found(activity)?.let { update ->
+            notice(R.drawable.ic_download, R.string.update_title, activity.getString(R.string.update_found, update.versionName)) {
+                activity.startActivity(Intent(activity, UpdateActivity::class.java))
             }
         }
         val updates = FoundUpdates(activity).pending(dictionaries.dictionaries()).size

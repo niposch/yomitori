@@ -49,8 +49,7 @@
 #
 # Typical round: start, settings, texts (find a box), trigger, tap X Y (the box),
 # texts (find the panel), tap X Y (a word in it), screenshot.
-# After a code change: ./podman-build-apk.sh --no-lfm2 && scripts/emulator.sh install
-# (with LFM2 the APK is nearly three times as big (380 MB) and takes that much longer to install)
+# After a code change: ./podman-build-apk.sh && scripts/emulator.sh install
 
 set -euo pipefail
 
@@ -73,7 +72,9 @@ DATA_SIZE=6144
 # The renderer without the GPU
 SOFTWARE_GPU=swiftshader_indirect
 IMAGE=localhost/yomitori-emulator
-PACKAGE=de.niposch.yomitori
+# The debug build's application ID; its classes are in the release's package
+PACKAGE=de.niposch.yomitori.debug
+CLASSES=de.niposch.yomitori
 APK=build/outputs/yomitori-debug.apk
 OUT=build/emulator
 # Dictionaries imported on this computer, by what they were made from (dictionaries_key)
@@ -318,7 +319,7 @@ install_if_new() {
 # Turns Yomitori's accessibility service on (again: force-stopping the app turns it off) and makes
 # Yomitori the digital assistant.
 enable_yomitori() {
-  adb shell settings put secure enabled_accessibility_services "$PACKAGE/$PACKAGE.YomitoriAccessibilityService"
+  adb shell settings put secure enabled_accessibility_services "$PACKAGE/$CLASSES.YomitoriAccessibilityService"
   adb shell settings put secure accessibility_enabled 1
   adb shell cmd role add-role-holder android.app.role.ASSISTANT "$PACKAGE" 0
   for _ in $(seq 1 10); do
@@ -334,7 +335,7 @@ cmd_ocr_test() {
   [ -f "$APK" ] && [ -f "$tests" ] || die "no APKs yet; build them with ./podman-build-apk.sh"
   cmd_install
   adb install -r "/apk/$(basename "$tests")" | tail -1
-  adb shell am instrument -w -e class "$PACKAGE.SavedScreenOcrTest" "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
+  adb shell am instrument -w -e class "$CLASSES.SavedScreenOcrTest" "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
 }
 
 cmd_import() {
@@ -349,7 +350,7 @@ cmd_import() {
   adb shell rm "/data/local/tmp/$name"
   adb logcat -c
   adb shell am start -a android.intent.action.VIEW -t application/zip \
-    -d "file:///data/user/0/$PACKAGE/cache/$name" -n "$PACKAGE/.MainActivity" >/dev/null 2>&1
+    -d "file:///data/user/0/$PACKAGE/cache/$name" -n "$PACKAGE/$CLASSES.MainActivity" >/dev/null 2>&1
   echo "==> Importing $(basename "$zip") (big dictionaries take a few minutes)"
   local line=""
   for _ in $(seq 1 900); do
@@ -534,7 +535,7 @@ cmd_yomitan() {
   adb shell run-as "$PACKAGE" cp "/data/local/tmp/$name" "cache/$name"
   adb shell rm "/data/local/tmp/$name"
   adb shell am start -a android.intent.action.VIEW -t application/json \
-    -d "file:///data/user/0/$PACKAGE/cache/$name" -n "$PACKAGE/.MainActivity" >/dev/null 2>&1
+    -d "file:///data/user/0/$PACKAGE/cache/$name" -n "$PACKAGE/$CLASSES.MainActivity" >/dev/null 2>&1
   echo "==> Yomitori has the settings; pick the card format in its dialog (texts, then tap)"
 }
 
@@ -565,7 +566,7 @@ cmd_view() {
 
 cmd_app() {
   require_running
-  adb shell am start -n "$PACKAGE/.MainActivity" --es page try >/dev/null 2>&1
+  adb shell am start -n "$PACKAGE/$CLASSES.MainActivity" --es page try >/dev/null 2>&1
 }
 
 cmd_texts() {

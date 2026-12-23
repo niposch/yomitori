@@ -238,7 +238,9 @@
     <string name="translation_no_services">No translation service is set up</string>
     <string name="translation_firefox">Firefox\'s models (on this phone)</string>
     <string name="translation_lfm2">LFM2 (on this phone, better, slower)</string>
-    <string name="translation_lfm2_help">A small language model for Japanese and English. Better with casual speech, slang and names, but it takes a second or two a sentence. Hold 文A to translate a screen with it.</string>
+    <string name="translation_lfm2_help">A small language model for Japanese and English. Better with casual speech, slang and names, but it takes a second or two a sentence. Hold 文A to translate a screen with it. It\'s Liquid AI\'s, under a licence of its own (LFM Open License), and downloaded once from Hugging Face (230 MB).</string>
+    <string name="translation_lfm2_download">Download</string>
+    <string name="translation_lfm2_missing">LFM2 isn\'t on the phone yet. Get it in Settings → Downloads.</string>
     <string name="translation_lfm2_unsupported">This phone\'s processor is too old for LFM2.</string>
     <string name="translation_lfm2_not_screen">Hold 文A to translate a screen with LFM2. Add another service to do it with a tap.</string>
     <string name="translation_lfm2_not_in_apk">LFM2 isn\'t in this build of Yomitori</string>
@@ -871,9 +873,32 @@
     <string name="changelog_title">What\'s new</string>
     <string name="page_changelog_updated">Updated from %1$s to %2$s: see what changed</string>
     <string name="changelog_updated">Updated from %1$s</string>
+    <!-- Yomitori's own updates (UpdateActivity) -->
+    <string name="update_title">App update</string>
+    <string name="update_installed">You have Yomitori %1$s.</string>
+    <string name="update_found">Version %1$s is out</string>
+    <string name="update_none">It was the newest %1$s.</string>
+    <string name="update_checking">Looking for a newer one…</string>
+    <string name="update_downloading">Downloading: %1$d %%</string>
+    <string name="update_installing">Android is installing the update.</string>
+    <string name="update_failed">That didn\'t work: %1$s</string>
+    <string name="update_debug">This is a debug build. It isn\'t updated from the releases.</string>
+    <string name="update_not_installed">Android didn\'t install it</string>
+    <string name="update_other_key">this Yomitori was signed with another key. Export your data, uninstall it and install the release.</string>
+    <string name="update_auto">Look for updates once a day</string>
+    <string name="update_check">Look now</string>
+    <string name="update_install">Install (%1$s)</string>
+    <string name="update_releases">All releases on GitHub</string>
+    <!-- Another app's lookup in a version of the intent Yomitori doesn't understand -->
+    <string name="lookup_other_app">The other app</string>
+    <string name="lookup_update_title">%1$s needs an update</string>
+    <string name="lookup_update_own">%1$s needs a newer version of Yomitori to look words up.</string>
+    <string name="lookup_update_other">This version of %1$s is too old for your Yomitori.</string>
+    <string name="lookup_update_open">Update</string>
     <string name="about_title">About</string>
     <string name="about_version">Yomitori 読み取り %1$s\nBuilt from commit %2$s%3$s\nYomitan\'s code: %4$s\nAndroid %5$s</string>
     <string name="about_dirty">, with changes that weren\'t committed</string>
+    <string name="about_licenses">Licences in full</string>
     <string name="about_copy">Copy</string>
     <string name="about_copied">Copied</string>
     <string name="about_text"><![CDATA[Yomitori is based on <a href="https://github.com/kvth/hiroi">Hiroi 拾い</a> by Kevin Thomas, which most of it comes from. It was changed by niposch from December 2026 on, and isn\'t made or endorsed by Hiroi\'s author.<br><br>
@@ -881,7 +906,7 @@ Hiroi: copyright © 2026 Kevin Thomas. Changes: copyright © 2026 niposch. Yomit
 From <a href="https://github.com/yomidevs/yomitan">Yomitan</a> (GPL-3.0-or-later, © 2023–2026 Yomitan Authors, 2020–2022 Yomichan Authors): the deinflection rules and the Anki note building, with <a href="https://github.com/yomidevs/yomitan-handlebars">yomitan-handlebars</a> and <a href="https://handlebarsjs.com">Handlebars</a> (MIT) and <a href="https://github.com/WebReflection/linkedom">linkedom</a> (ISC), and the fallback sounds; the bloop is by <a href="https://pixabay.com/sound-effects/error-8-206492/">UNIVERSFIELD</a> (Pixabay Content License).<br><br>
 The よ on the icon is from <a href="https://github.com/notofonts/noto-cjk">Noto Sans JP</a> (SIL Open Font License). The kanji parts come from <a href="https://github.com/cjkvi/cjkvi-ids">cjkvi-ids</a>, based on the <a href="https://www.chise.org/ids/">CHISE IDS Database</a> (GPL-2.0-or-later).<br><br>
 The example sentences on the phone are the <a href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus">Tanaka Corpus</a> as the EDRDG distributes it, from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR), with Tatoeba\'s furigana.<br><br>
-The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s PP-OCRv5 models (Apache-2.0), run with <a href="https://onnxruntime.ai">ONNX Runtime</a> (MIT). The on-device translation is Mozilla\'s <a href="https://github.com/mozilla/translations">Firefox Translations</a> models (MPL-2.0), downloaded from Mozilla, run with <a href="https://github.com/DavidVentura/slimt">slimt</a> (GPL-2.0-or-later), <a href="https://github.com/google/sentencepiece">SentencePiece</a> and <a href="https://github.com/google/ruy">ruy</a> (Apache-2.0). LFM2, in builds made with it, is Liquid AI\'s <a href="https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT">LFM2-350M-ENJP-MT</a> (LFM Open License v1.0), run with <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT). The grammar hints are found with <a href="https://github.com/charlie-1206/jplens">jplens</a>\'s rules, changed, on words split by <a href="https://github.com/WorksApplications/Sudachi">Sudachi</a> with SudachiDict, which has parts of UniDic (Copyright The UniDic Consortium, BSD); all under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Kanji written by hand are recognized with PaddleOCR too and with Samuel Marshall\'s <a href="https://github.com/quen/kanjirecog">kanjirecog</a> (GPL-3.0-or-later), whose strokes come from KanjiVG (CC BY-SA 3.0).]]></string>
+The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s PP-OCRv5 models (Apache-2.0), run with <a href="https://onnxruntime.ai">ONNX Runtime</a> (MIT). The on-device translation is Mozilla\'s <a href="https://github.com/mozilla/translations">Firefox Translations</a> models (MPL-2.0), downloaded from Mozilla, run with <a href="https://github.com/DavidVentura/slimt">slimt</a> (GPL-2.0-or-later), <a href="https://github.com/google/sentencepiece">SentencePiece</a> and <a href="https://github.com/google/ruy">ruy</a> (Apache-2.0). LFM2, if you download it, is Liquid AI\'s <a href="https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT">LFM2-350M-ENJP-MT</a> (LFM Open License v1.0, which isn\'t an open source licence), run with <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT). The grammar hints are found with <a href="https://github.com/charlie-1206/jplens">jplens</a>\'s rules, changed, on words split by <a href="https://github.com/WorksApplications/Sudachi">Sudachi</a> with SudachiDict, which has parts of UniDic (Copyright The UniDic Consortium, BSD); all under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Kanji written by hand are recognized with PaddleOCR too and with Samuel Marshall\'s <a href="https://github.com/quen/kanjirecog">kanjirecog</a> (GPL-3.0-or-later), whose strokes come from KanjiVG (CC BY-SA 3.0).]]></string>
     <string name="page_usage">Help</string>
     <string name="page_try">Try it</string>
     <!-- Help: each section's lines, one thing a line; what's before the first ": " is in bold -->
@@ -1221,6 +1246,8 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="download_translation_about">Whole sentences and screens</string>
     <string name="download_examples">Example sentences</string>
     <string name="download_examples_about">For results and Anki cards</string>
+    <string name="download_lfm2">Better translation (LFM2)</string>
+    <string name="download_lfm2_about">Slower, but better with casual speech, slang and names</string>
     <string name="download_grammar">Grammar hints</string>
     <string name="download_grammar_about">Names the grammar in a sentence you look up</string>
     <string name="home_downloads_progress">%1$d%% done</string>

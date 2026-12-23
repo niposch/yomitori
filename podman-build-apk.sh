@@ -6,12 +6,11 @@
 # Usage:
 #   podman-build-apk.sh [--install] [--no-lfm2]
 #     --install  also `adb install -r` the APK (needs adb on the host)
-#     --no-lfm2  leave LFM2 out of the APK, the better, slower translation on the phone:
-#                its model (230 MB, downloaded once into Gradle's cache) and llama.cpp
+#     --no-lfm2  leave out llama.cpp, which runs LFM2, the better, slower translation on the phone
 #
 # Output, named after the version (CHANGELOG.md's newest heading): build/outputs/
-# yomitori-<version>-debug.apk, yomitori-<version>-release.apk (not debuggable, signed with the
-# same debug key, so either installs over the other), and yomitori-<version>-debug-androidTest.apk
+# yomitori-<version>-debug.apk (an app of its own, Yomitori Debug), yomitori-<version>-release.apk (not
+# debuggable, signed with the debug key, so it doesn't install over a published one), and yomitori-<version>-debug-androidTest.apk
 # with the instrumented tests (scripts/emulator.sh ocr-test); "-no-lfm2" after the version
 # without LFM2. yomitori-debug.apk, yomitori-release.apk and yomitori-debug-androidTest.apk link to the
 # newest. The release APKs with LFM2 are kept for every version, the others only for this one.

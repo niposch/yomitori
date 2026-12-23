@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The main one's with the debug build's application ID, which can't be filled in here. Long-press the launcher icon: Search, Translate, Camera, Open a picture, Write a kanji -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="search"
+        android:shortcutLongLabel="@string/search_title"
+        android:shortcutShortLabel="@string/search_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.niposch.yomitori.SearchActivity"
+            android:targetPackage="de.niposch.yomitori.debug" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="translate"
+        android:shortcutLongLabel="@string/translate_title"
+        android:shortcutShortLabel="@string/translate_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.niposch.yomitori.TranslateActivity"
+            android:targetPackage="de.niposch.yomitori.debug" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="camera"
+        android:shortcutLongLabel="@string/camera_title"
+        android:shortcutShortLabel="@string/camera_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.niposch.yomitori.CameraActivity"
+            android:targetPackage="de.niposch.yomitori.debug" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="picture"
+        android:shortcutLongLabel="@string/picture_title"
+        android:shortcutShortLabel="@string/picture_short">
+        <intent
+            android:action="de.niposch.yomitori.action.PICK_PICTURE"
+            android:targetClass="de.niposch.yomitori.CameraActivity"
+            android:targetPackage="de.niposch.yomitori.debug" />
+    </shortcut>
+    <shortcut
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="kanji_writing"
+        android:shortcutLongLabel="@string/kanji_writing_title"
+        android:shortcutShortLabel="@string/kanji_writing_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="de.niposch.yomitori.KanjiWritingActivity"
+            android:targetPackage="de.niposch.yomitori.debug" />
+    </shortcut>
+</shortcuts>

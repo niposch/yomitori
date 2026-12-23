@@ -102,7 +102,7 @@ object DictionaryUpdates {
         }
     }
 
-    private fun httpGet(url: String): String {
+    internal fun httpGet(url: String): String {
         val connection = open(url)
         try {
             if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}: $url")

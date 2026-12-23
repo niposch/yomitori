@@ -28,18 +28,23 @@ Yomitori reads the Japanese on your screen, in apps, web pages, games, videos an
 - **Makes Anki cards** with the word, its sentence, audio and a screenshot, through AnkiDroid or AnkiConnect.
 - **Works offline** once the dictionaries and extras are downloaded.
 
+## Videos, with Kikitori
+
+[Kikitori](https://github.com/niposch/kikitori) is a video player for learning a language, made to go with Yomitori. Tap a word in its subtitles and Yomitori opens over the video. The Anki card gets the video's frame and the line as it was said.
+
 ## What leaves your phone
 
-Your screen is read on the phone, and screenshots never leave it by themselves. Two things ask the internet about single words: example sentences under a result (Immersion Kit, Tatoeba) and the speaker button (JapanesePod101). You can turn both off under *Anki → Cards* and *Audio*. Sharing text, online translation services such as DeepL, and an Anki on another computer only get text when you set them up or use them.
+Your screen is read on the phone, and screenshots never leave it by themselves. Two things ask the internet about single words: example sentences under a result (Immersion Kit, Tatoeba) and the speaker button (JapanesePod101). You can turn both off under *Anki → Cards* and *Audio*. Once a day Yomitori asks GitHub whether there's a newer version, which you can turn off under *App update*. Sharing text, online translation services such as DeepL, and an Anki on another computer only get text when you set them up or use them.
 
 ## Get started
 
-You need Android 11 or newer. There's no ready-made download yet, so [build it](#build-it) first. Then:
+You need Android 11 or newer.
 
-1. **Get dictionaries.** Open Yomitori and download the ones it suggests.
-2. **Let it read the screen.** Turn on *Yomitori screen text* in Android's accessibility settings.
+1. **Install it.** Download the newest `yomitori-….apk` from the [releases](https://github.com/niposch/yomitori/releases/latest) and open it. Later versions install from the app itself.
+2. **Get dictionaries.** Open Yomitori and download the ones it suggests.
+3. **Let it read the screen.** Turn on *Yomitori screen text* in Android's accessibility settings.
    If the switch is greyed out, open Yomitori's *App info*, tap ⋮ and choose *Allow restricted settings*.
-3. **Try it.** Open anything Japanese, press the floating bird and tap a word.
+4. **Try it.** Open anything Japanese, press the floating bird and tap a word.
 
 If the button disappears after a while, your phone has stopped the app to save battery: allow Yomitori to run in the background.
 
@@ -65,7 +70,7 @@ docker build -f Containerfile.android --target out -o build/outputs .
 
 The APKs land in `build/outputs`. The first build downloads a few GB. [Building](docs/building.md) has the details, the tests and an emulator to try it in.
 
-If you want to pass on an APK you built, build it with `--no-lfm2`: LFM2, one of the translation models, has a licence of its own that isn't open source ([more](docs/credits.md)).
+The debug APK installs beside the released app, as *Yomitori Debug*, with its own data. [Releasing](docs/releasing.md) says how a version gets published.
 
 ## Based on Hiroi
 

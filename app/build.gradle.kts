@@ -53,6 +53,46 @@ abstract class ChangelogAsset : DefaultTask() {
     }
 }
 
+/**
+ * Puts the licences' texts in the APK's assets, under licenses/, for About: Yomitori's own, the
+ * libraries' (app/licenses) and those of the C++ it's built with (nativeSources).
+ */
+abstract class LicenseAssets : DefaultTask() {
+    @get:InputFile
+    abstract val gpl: RegularFileProperty
+
+    @get:InputFile
+    abstract val apache: RegularFileProperty
+
+    @get:InputDirectory
+    abstract val libraries: DirectoryProperty
+
+    @get:InputDirectory
+    abstract val native: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = output.get().dir("licenses").asFile
+        out.deleteRecursively()
+        gpl.get().asFile.copyTo(File(out, "Yomitori (GPL 3.0).txt"))
+        apache.get().asFile.copyTo(File(out, "Apache License 2.0.txt"))
+        libraries.get().asFile.listFiles()!!.forEach { it.copyTo(File(out, it.name)) }
+        val sources = native.get().asFile
+        for ((name, dir) in listOf(
+            "slimt" to "slimt", "SentencePiece" to "slimt/3rd-party/sentencepiece", "ruy" to "slimt/3rd-party/ruy",
+            "cpuinfo" to "slimt/3rd-party/ruy/third_party/cpuinfo", "llama.cpp" to "llama.cpp",
+        )) {
+            val from = File(sources, dir)
+            if (!from.isDirectory) continue
+            val license = checkNotNull(from.listFiles { file -> file.isFile && Regex("(LICEN[CS]E|COPYING)(\\.\\w+)?").matches(file.name) }!!.minByOrNull { it.name }) { "No licence in $dir" }
+            license.copyTo(File(out, "$name.txt"))
+        }
+    }
+}
+
 /** Puts the OCR models the root build downloads (its ocrModels task) in the APK's assets, under ocr/ */
 abstract class OcrAssets : DefaultTask() {
     @get:InputDirectory
@@ -95,38 +135,11 @@ object Downloads {
 }
 
 /**
- * Whether the APK has LFM2 in it, the translation model (230 MB) and llama.cpp, which runs it: by
- * default; `./gradlew -Pyomitori.lfm2=false`, or `./podman-build-apk.sh --no-lfm2`, leaves it out, and
- * LFM2 isn't offered then.
+ * Whether the APK has llama.cpp, which runs LFM2, the better, slower translation: by default;
+ * `./gradlew -Pyomitori.lfm2=false`, or `./podman-build-apk.sh --no-lfm2`, leaves it out, and LFM2
+ * isn't offered then. The model itself is never in it: the app downloads it when asked to.
  */
 val lfm2 = providers.gradleProperty("yomitori.lfm2").map(String::toBoolean).getOrElse(true)
-
-/**
- * LFM2's model in the APK's assets, under lfm2/: Liquid AI's LFM2-350M-ENJP-MT (LFM Open License
- * v1.0), downloaded from Hugging Face at the revision below and kept in Gradle's cache, so only the
- * first build needs the network for it (and one where the cached copy isn't as it should be). Stored
- * uncompressed (androidResources.noCompress), so llama.cpp reads it straight from the APK.
- */
-abstract class Lfm2Asset : DefaultTask() {
-    @get:Input
-    abstract val url: Property<String>
-
-    @get:Input
-    abstract val sha256: Property<String>
-
-    @get:Internal
-    abstract val cache: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val output: DirectoryProperty
-
-    @TaskAction
-    fun copy() {
-        val cached = cache.get().file("${sha256.get()}.gguf").asFile
-        logger.lifecycle(if (cached.isFile) "LFM2's model: from Gradle's cache, $cached" else "LFM2's model: downloading it from Hugging Face (230 MB), once")
-        Downloads.fetch(url.get(), sha256.get(), cached).copyTo(output.get().file("lfm2/model.gguf").asFile, overwrite = true)
-    }
-}
 
 /**
  * The sources of the translation's C++ (app/src/main/cpp): slimt, which runs Firefox's models, with
@@ -186,6 +199,19 @@ val nativeSources = tasks.register<NativeSources>("nativeSources") {
     output.set(layout.buildDirectory.dir("native-sources"))
 }
 
+/** `-Pyomitori.unsigned=true`: the release APK isn't signed (.github/workflows/release.yml) */
+val unsigned = providers.gradleProperty("yomitori.unsigned").map(String::toBoolean).getOrElse(false)
+
+/** Where Yomitori's updates come from, with a / at the end; another place only to try updating out */
+val releases = providers.gradleProperty("yomitori.releases").getOrElse("https://github.com/niposch/yomitori/releases/")
+
+/**
+ * The versions of the lookup intent (docs/lookup-intent.md) Yomitori understands. The newest goes up
+ * only when an app written for the one before would go wrong; the oldest when support for it ends.
+ */
+val lookUpVersion = 1
+val lookUpMinVersion = 1
+
 android {
     namespace = "de.niposch.yomitori"
     compileSdk = 35
@@ -202,7 +228,12 @@ android {
         versionName = yomitoriVersionName
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         buildConfigField("String", "GIT_DATE", "\"$gitDate\"")
-        // LFM2 in the APK (unless -Pyomitori.lfm2=false)
+        buildConfigField("String", "RELEASES", "\"$releases\"")
+        buildConfigField("int", "LOOKUP_VERSION", "$lookUpVersion")
+        buildConfigField("int", "LOOKUP_MIN_VERSION", "$lookUpMinVersion")
+        manifestPlaceholders["lookUpVersion"] = lookUpVersion
+        manifestPlaceholders["lookUpMinVersion"] = lookUpMinVersion
+        // What runs LFM2 in the APK (unless -Pyomitori.lfm2=false)
         buildConfigField("boolean", "LFM2", "$lfm2")
         // Instrumented tests (scripts/emulator.sh ocr-test): OCR on saved screens
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -230,17 +261,16 @@ android {
         }
     }
 
-    // LFM2's model is read straight from the APK, so it isn't compressed in it
-    androidResources {
-        noCompress += "gguf"
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key (podman-build-apk.sh keeps it in a cache mount), so it
-            // installs over a debug build and keeps its data. Not a key to publish with.
-            signingConfig = signingConfigs.getByName("debug")
+            // Unsigned for the release workflow, which signs it in a job of its own. Else with the
+            // debug key, to try it out: it doesn't install over a published one, nor the other way round.
+            signingConfig = if (unsigned) null else signingConfigs.getByName("debug")
+        }
+        debug {
+            // An app of its own, beside the published one, with its own data (src/debug: its name and colour)
+            applicationIdSuffix = ".debug"
         }
     }
 
@@ -264,14 +294,13 @@ androidComponents {
             models.set(rootProject.layout.buildDirectory.dir("ocr-models"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(ocr, OcrAssets::output)
-        if (lfm2) {
-            val model = tasks.register<Lfm2Asset>("${variant.name}Lfm2Asset") {
-                url.set("https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/resolve/889c88c3d3681b4f342ae210a1d2a1369aba0e10/LFM2-350M-ENJP-MT-Q4_K_M.gguf")
-                sha256.set("574ef7980dd20d69b494bce82565db5f25124d404be02052bbca62277d33077b")
-                cache.set(File(gradle.gradleUserHomeDir, "caches/hiroi-lfm2"))
-            }
-            variant.sources.assets?.addGeneratedSourceDirectory(model, Lfm2Asset::output)
+        val licenses = tasks.register<LicenseAssets>("${variant.name}LicenseAssets") {
+            gpl.set(rootProject.layout.projectDirectory.file("LICENSE"))
+            apache.set(rootProject.layout.projectDirectory.file("docs/LICENSE-APACHE-2.0.txt"))
+            libraries.set(layout.projectDirectory.dir("licenses"))
+            native.set(nativeSources.flatMap { it.output })
         }
+        variant.sources.assets?.addGeneratedSourceDirectory(licenses, LicenseAssets::output)
     }
 }
 

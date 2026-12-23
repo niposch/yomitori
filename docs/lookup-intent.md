@@ -2,7 +2,7 @@
 
 An app that shows Japanese text of its own, such as a video player with subtitles, can hand Yomitori a text with one character tapped in it. Yomitori opens its overlay over that app, with the word looked up, as if it had read the text from the screen itself. A card made from it can have the video's frame, the line said aloud and a link to the moment.
 
-It's made for Kikitori, a video player for learning a language, but any app may send it. This is version 1.
+It's made for Kikitori, a video player for learning a language, but any app may send it. This is version 1; [Versions](#versions) says how the two apps find out whether they fit.
 
 ## The intent
 
@@ -14,7 +14,7 @@ Start an activity, from an activity of yours, with:
 | Type | `text/plain` |
 | Flags | `FLAG_GRANT_READ_URI_PERMISSION` if there are files. `FLAG_ACTIVITY_NO_USER_ACTION` keeps a video app from going into picture-in-picture, `FLAG_ACTIVITY_NO_ANIMATION` looks calmer |
 
-Find the app by the action (`queryIntentActivities`, with the action under `<queries>` in your manifest) rather than by its package, as debug builds have another one, and set the component you found.
+Find the app by the action (`queryIntentActivities`, with the action under `<queries>` in your manifest), look at its [versions](#versions), and set the component you found. Yomitori's application ID is `de.niposch.yomitori`, and the debug build's `de.niposch.yomitori.debug`; take no other app for it.
 
 | Extra | Type | |
 |---|---|---|
@@ -27,10 +27,35 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 | `…extra.PLAYBACK_TIME` | String | The time in the video as people read it, `12:34` |
 | `…extra.PICTURE` | Uri | The video's frame, without the subtitles: any picture Android can decode, up to 10 MB |
 | `…extra.AUDIO` | Uri | The text said aloud: `audio/mp4`, `audio/mpeg`, `audio/ogg` or `audio/wav`, up to 10 MB |
-| `…extra.VERSION` | int | 1. Not looked at yet |
+| `…extra.VERSION` | int | The version of this page the intent is written in, 1 if left out. The other extras are read as that version has them |
 | `…extra.LANGUAGE` | String | The text's language, `ja`. Not looked at yet |
 
 `…extra.` is `de.niposch.yomitori.extra.`. Anything missing or senseless is left out, and the lookup goes on without it.
+
+## Versions
+
+The version is one number. It goes up only when an app written for the one before would go wrong. A new extra that can be left out doesn't raise it, and extras Yomitori doesn't know are ignored.
+
+Yomitori says which versions it understands in `<meta-data>` of the activity that takes the intent (`queryIntentActivities` with `GET_META_DATA`, then `activityInfo.metaData`), two ints:
+
+| | |
+|---|---|
+| `de.niposch.yomitori.lookup.VERSION` | The newest one, now 1 |
+| `de.niposch.yomitori.lookup.MIN_VERSION` | The oldest one, now 1 |
+
+Without them it's a Yomitori from before its first release: too old.
+
+An app knows its own newest and oldest version too, and sends `v`, the smaller of its newest and `VERSION`:
+
+- `v` below the app's own oldest: Yomitori is too old. Offer to update Yomitori.
+- `v` below `MIN_VERSION`: the app is too old. Offer to update it.
+- Otherwise: send the intent as version `v` has it, with `v` in `…extra.VERSION`.
+
+Yomitori checks the version it's sent again, and says which of the two apps to update if it can't take it, so an app that doesn't check isn't left without an answer.
+
+**Opening the other app's update page**: start the action `de.niposch.action.CHECK_UPDATE` with `setPackage` (and the action under `<queries>`). Yomitori and Kikitori both have an activity for it. It only shows the page and installs nothing by itself. If it isn't there, or Yomitori isn't installed, open `https://github.com/niposch/yomitori/releases/latest`.
+
+To change the version: `lookUpVersion` and `lookUpMinVersion` in `app/build.gradle.kts`, which the manifest and `LookUpTextActivity` both take it from.
 
 ## The files
 
