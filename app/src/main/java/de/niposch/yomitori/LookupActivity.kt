@@ -139,7 +139,11 @@ class LookupActivity : Activity() {
     private val laidOut get() = if (compact) SheetLevel.SHORT else maxOf(sheetLevel, movingLevel ?: SheetLevel.SHORT)
 
     /** With a tablet's room on its side, the sheet is a panel there, as high as the screen, and always shows all of it */
-    private val aside by lazy { sideBySide }
+    private val aside by lazy { goesAside() }
+
+    /** On a tablet on its side; on a phone too over a video, whose other lines at the side can then be tapped, where across the bottom it would cover them */
+    private fun goesAside() = sideBySide || CaptureStore.moment != null && resources.configuration.run { screenWidthDp >= PHONE_ASIDE_DP && screenWidthDp > screenHeightDp }
+
     private var sheetOnLeft = false // which side that is: not the one of the word tapped ([keepClear])
     private var fullHeight = 0 // of the sheet the last time it was laid out as [SheetLevel.FULL]
     private lateinit var previewHead: TextView
@@ -368,6 +372,8 @@ class LookupActivity : Activity() {
         setIntent(intent)
         // A screen from an app with another profile: its settings, from the start
         if ((CaptureStore.profile ?: Profiles(this).forApp(CaptureStore.sourcePackage)) != profile.profile) return recreate()
+        // The sheet is made for its place
+        if (goesAside() != aside) return recreate()
         // Another screen starts in Japanese, unless it's to go on as the one before (scrolled, read
         // again) or it's a picture opened to be translated
         translatedBoxes.clear()
@@ -3219,6 +3225,8 @@ class LookupActivity : Activity() {
      * which was too easily done by mistake: Back from the overview does, or holding the round button.
      */
     private fun onEmptyTap(x: Int, y: Int) {
+        // Another line of the video's: the app sends it, and it takes this one's place
+        if (shownMoment?.tapped(this, x, y) == true) return
         when {
             scanning -> {
                 pendingTap = x to y
@@ -4048,6 +4056,9 @@ class LookupActivity : Activity() {
         private const val TABLET_SHEET_DP = 640
         private const val ASIDE_DP = 420
         private const val ASIDE_GAP_DP = 16
+
+        /** How wide a phone's screen has to be for a sheet at the side to leave as much free */
+        private const val PHONE_ASIDE_DP = 700
         private const val UNDO_COLOR = 0xFFA9C4FF.toInt()
 
         /** How many boxes' texts Translate sends to the services at once */

@@ -30,8 +30,14 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 | `…extra.AUDIO` | Uri | The text said aloud: `audio/mp4`, `audio/mpeg`, `audio/ogg` or `audio/wav`, up to 10 MB |
 | `…extra.VERSION` | int | The version of this page the intent is written in, 1 if left out. The other extras are read as that version has them |
 | `…extra.LANGUAGE` | String | The text's language as a tag, `ja` or `pt-BR`. Yomitori uses the settings profile for it: its dictionaries, voice and Anki deck. If there's none yet it offers to set the language up, and if it doesn't know the language it says so. Left out, it's the profile for your app |
+| `…extra.MORE_BOUNDS` | int[4 × n] | Where you show more text that can be tapped, such as the other lines of a transcript: a rectangle each, in pixels on the screen, at most 100 |
+| `…extra.ON_MORE` | PendingIntent | Told of a tap on one of those (below) |
 
 `…extra.` is `de.niposch.yomitori.extra.`. Anything missing or senseless is left out, and the lookup goes on without it.
+
+## Taps on your other text
+
+The overlay lies over your activity and takes its touches; a tap beside the text closes it. With `MORE_BOUNDS` and `ON_MORE`, a tap inside one of those rectangles is handed to you instead: Yomitori sends the PendingIntent with the ints `…extra.X` and `…extra.Y`, the place on the screen. Find the text there and send a new intent with it, as for the first tap. It takes the place of the one before in the open overlay, with a picture and sound of its own. The PendingIntent has to be mutable, or the place gets lost. Leave out the text you sent itself: taps on its words need no asking.
 
 ## Versions
 
