@@ -16,16 +16,14 @@ import de.niposch.yomitori.japanese.Grammar
  * (docs/lookup-intent.md). Not on the main thread: a whole video's lines take a moment.
  */
 internal object VideoWords {
-    /** How well a word is known, by its cards in Anki: [NONE] has none, or it can't be told ([Knowledge.anki]) */
-    enum class State { KNOWN, LEARNING, NEW, NONE;
-        val id = name.lowercase()
-    }
-
-    /** [anki]: whether there's a collection to go by at all */
-    class Knowledge(val anki: Boolean, val of: (expression: String, reading: String) -> State)
+    /**
+     * How well words are known, by their cards in Anki. [anki]: whether there's a collection to go by at
+     * all. [of]: [NO_CARD], [NOT_STUDIED], or 1 to 6 as the dots of a result's Anki tag (NoteMemory's level + 1)
+     */
+    class Knowledge(val anki: Boolean, val of: (expression: String, reading: String) -> Int)
 
     /** What Anki says of words. Not asked yet, so nothing */
-    private fun knowledge(@Suppress("UNUSED_PARAMETER") context: Context) = Knowledge(anki = false) { _, _ -> State.NONE }
+    private fun knowledge(@Suppress("UNUSED_PARAMETER") context: Context) = Knowledge(anki = false) { _, _ -> NO_CARD }
 
     /** The dictionaries as they are now, and as the user has them set */
     private class Dictionaries(context: Context) {
@@ -49,7 +47,7 @@ internal object VideoWords {
             putStringArray("WORDS", found.map { it.second.expression }.toTypedArray())
             putStringArray("READINGS", found.map { it.second.reading }.toTypedArray())
             putIntArray("RANKS", found.map { it.second.rank ?: 0 }.toIntArray())
-            putStringArray("STATES", found.map { knowledge.of(it.second.expression, it.second.reading).id }.toTypedArray())
+            putIntArray("STATES", found.map { knowledge.of(it.second.expression, it.second.reading) }.toIntArray())
         }
     }
 
@@ -95,6 +93,8 @@ internal object VideoWords {
         return null
     }
 
+    const val NO_CARD = -1
+    const val NOT_STUDIED = 0
     private const val MOST_MEANINGS = 100
     private const val LOADING_TRIES = 60
     private const val LOADING_MS = 250L
