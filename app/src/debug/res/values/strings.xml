@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What Android's lists and menus show, so that the debug build can be told from the release beside it -->
 <resources>
-    <string name="app_name">Yomitori Debug</string>
-    <string name="accessibility_label">Yomitori Debug screen text</string>
-    <string name="translate_label">Yomitori Debug translate</string>
-    <string name="search_label">Yomitori Debug search</string>
-    <string name="floating_button">Yomitori Debug button</string>
+    <string name="app_name">Yomitori Languages</string>
+    <string name="accessibility_label">Yomitori Languages screen text</string>
+    <string name="translate_label">Yomitori Languages translate</string>
+    <string name="search_label">Yomitori Languages search</string>
+    <string name="floating_button">Yomitori Languages button</string>
 </resources>
