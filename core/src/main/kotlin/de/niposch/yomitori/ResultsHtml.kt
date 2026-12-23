@@ -205,10 +205,11 @@ class ResultsHtml(
     /**
      * An empty results page that stays loaded: [Page.show] shows each result in it, so a lookup
      * needn't load a page, and each dictionary's styles are only parsed the first time.
+     * [fonts] are styles with the font Yomitori, else it's the device's own.
      */
-    fun shell(): String = look().let { look ->
+    fun shell(fonts: String = ""): String = look().let { look ->
         pageLook = look
-        page("", "", look)
+        page(fonts, "", look)
     }
 
     private fun page(styles: String, body: String, look: Look = look()) = buildString {
@@ -2052,7 +2053,7 @@ class ResultsHtml(
     private fun cssString(text: String) = text.replace("\\", "\\\\").replace("\"", "\\\"")
 
     private fun css() = """
-        body { margin: 0; color: ${colors.text}; background: transparent; font-family: sans-serif; font-size: 1rem; line-height: 1.45; }
+        body { margin: 0; color: ${colors.text}; background: transparent; font-family: Yomitori, sans-serif; font-size: 1rem; line-height: 1.45; }
         /* Chrome trims the blank half of 。」 at a line's end but still counts it as overflow, so the page could scroll sideways a bit */
         body { text-spacing-trim: space-all; }
         .error { color: ${colors.secondary}; font-size: 0.85em; margin-bottom: 8px; }
@@ -2223,8 +2224,9 @@ class ResultsHtml(
         .spelling { font-size: 1rem; padding: 1px 8px; border: 1px solid ${colors.secondary}80; border-radius: 12px; color: ${colors.text}; cursor: pointer; }
         .spelling.chosen { border-color: ${colors.accent}; background: ${colors.accent}22; }
         .headword rt, .glossary rt { color: ${colors.secondary}; }
-        .card { flex: none; margin: 0 1px 4px 0; padding: 4px 10px; border: 1px solid ${colors.accent}; border-radius: 6px;
-            background: none; color: ${colors.accent}; font: inherit; font-size: 0.9em; }
+        .card { flex: none; margin: 0 1px 4px 0; padding: 4px 12px; border: 1px solid #FFC43D; border-radius: 999px;
+            background: #FFC43D; color: #2B2118; font: inherit; font-size: 0.9em; font-weight: bold; }
+        .card[id^="open"] { background: none; color: ${colors.text}; font-weight: normal; }
         .card:disabled, .card.blocked { opacity: 0.6; }
         .other-form { flex: none; margin-bottom: 4px; padding: 2px 2px; color: #E09B00; font-size: 1.2em; line-height: 1; cursor: pointer; }
         .other-form[hidden] { display: none; }
@@ -2236,7 +2238,7 @@ class ResultsHtml(
         .comment[hidden] { display: none; }
         .audio.loading { opacity: 0.4; }
         .audio.none { opacity: 0.4; color: ${colors.secondary}; }
-        .card.duplicate { border-style: dashed; }
+        .card.duplicate { border-style: dashed; background: none; color: ${colors.text}; }
         .card.checking { visibility: hidden; }
         .grammar { margin: 0 0 10px; font-size: 0.9em; }
         .grammar-point { padding: 2px 0 2px 10px; border-left: 3px solid ${colors.accent}66; }

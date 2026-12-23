@@ -205,7 +205,7 @@ class SearchActivity : Activity() {
 
         input = EditText(this).apply {
             setHint(R.string.search_hint)
-            textSize = 18f
+            textSize = 17f
             isSingleLine = true
             background = null
             setPadding(dp(10f), 0, 0, 0)
@@ -275,12 +275,17 @@ class SearchActivity : Activity() {
             addView(box, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(options)
         }
-        // Yomitori's name and Settings, while nothing is typed
+        // The bird, Yomitori's name and Settings, on a band of colour ([BandLayout]), while nothing is typed
         header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(BandLayout.WIRE_DP))
+            addView(bird(), LinearLayout.LayoutParams(dp(36f), dp(32f)).apply {
+                gravity = Gravity.BOTTOM
+                marginEnd = dp(10f)
+            })
             addView(TextView(this@SearchActivity).apply {
                 setText(R.string.app_name)
-                textSize = 24f
+                textSize = 21f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(themeColorOf(android.R.attr.textColorPrimary))
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -399,13 +404,13 @@ class SearchActivity : Activity() {
         var results: View? = null
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 2, pad / 2, 0)
+            setPadding(pad, 0, pad / 2, 0)
             // Takes the focus from the box once a search is done
             isFocusableInTouchMode = true
             defaultFocusHighlightEnabled = false
             fun LinearLayout.row(view: View) = addView(view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = pad / 2 })
-            row(searchRow)
+            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = pad / 4 })
+            addView(searchRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad / 2 })
             row(scopeRow)
             row(pasted)
             val found = if (!beside) this else LinearLayout(this@SearchActivity).apply {
@@ -438,7 +443,7 @@ class SearchActivity : Activity() {
             addView(padPlace, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         // The insets become the frame's padding, so the content keeps its own.
-        setContentView(FrameLayout(this).apply {
+        setContentView(BandLayout(this, header, content.takeIf { beside }).apply {
             fitsSystemWindows = true
             val right = results
             if (right == null) addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -1069,6 +1074,9 @@ class SearchActivity : Activity() {
         lookup.web.visibility = if (what == Shown.Results) View.VISIBLE else View.INVISIBLE
         hint.visibility = if (what == Shown.Hint || beside) View.VISIBLE else View.GONE
         header.visibility = hint.visibility
+        // Without effect since Android 15, where the band itself is behind the status bar
+        @Suppress("DEPRECATION")
+        window.statusBarColor = getColor(if (header.visibility == View.VISIBLE) R.color.look_band else R.color.look_paper)
         nothingYet?.visibility = if (what == Shown.Hint) View.VISIBLE else View.GONE
         if (hint.visibility == View.VISIBLE) showHistory()
     }

@@ -75,7 +75,7 @@
             android:layout_height="wrap_content" />
 
         <TextView
-            style="@android:style/TextAppearance.DeviceDefault.Small"
+            style="@style/Yomitori.Text.Small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -189,7 +189,7 @@
                 android:layout_height="wrap_content" />
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Small"
+                style="@style/Yomitori.Text.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -240,7 +240,7 @@
                 android:text="@string/cards_context_field_hint" />
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Small"
+                style="@style/Yomitori.Text.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -301,7 +301,7 @@
                 android:text="@string/cards_conjugation_rows_hint" />
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Small"
+                style="@style/Yomitori.Text.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"

@@ -114,7 +114,7 @@ class DictionaryLookup(
             }
         }
         // One page for all results, which each lookup's script fills
-        loadDataWithBaseURL(null, session.html.shell(), "text/html", "utf-8", null)
+        loadDataWithBaseURL(null, session.html.shell(webFonts(context)), "text/html", "utf-8", null)
     }
 
     /** Whether the results page has loaded; scripts for it wait in [pending] until it has. */

@@ -426,7 +426,7 @@ class TranslateActivity : Activity() {
             setPadding(0, (16 * dp).toInt(), 0, 0)
             addView(TextView(this@TranslateActivity).apply {
                 setText(R.string.translate_history)
-                setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+                setTextAppearance(R.style.Yomitori_Text_Medium)
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(small(getString(R.string.translate_history_clear)) {
                 AlertDialog.Builder(this@TranslateActivity)

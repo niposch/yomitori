@@ -639,7 +639,7 @@ class MainActivity : Activity() {
                 params.marginStart = dp(LIST_DP + 1f)
                 content.addView(TextView(this).apply {
                     setText(p.title)
-                    setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
+                    setTextAppearance(R.style.Yomitori_Text_Large)
                     setPadding(0, 0, 0, dp(12f))
                 }, 0)
                 content.keepColumn(within = resources.configuration.screenWidthDp - LIST_DP)
@@ -723,7 +723,7 @@ class MainActivity : Activity() {
         val prefs = profilePreferences(LookupActivity.PREFS)
         list.addView(Switch(this).apply {
             setText(R.string.pause_media)
-            setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+            setTextAppearance(R.style.Yomitori_Text_Medium)
             val pad = (16 * resources.displayMetrics.density).toInt()
             val side = if (beside) dp(14f) else 0
             setPadding(side, pad, side, pad)
@@ -902,7 +902,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 addView(TextView(this@MainActivity).apply {
                     text = title
-                    setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+                    setTextAppearance(R.style.Yomitori_Text_Medium)
                 })
                 if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply { text = summary })
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -2377,7 +2377,7 @@ class MainActivity : Activity() {
             row.addView(
                 TextView(this).apply {
                     text = getString(R.string.dictionary_position, index + 1)
-                    setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+                    setTextAppearance(R.style.Yomitori_Text_Medium)
                     setTextColor(themeColor(android.R.attr.textColorSecondary))
                     gravity = Gravity.END
                     minWidth = (32 * density).toInt()
@@ -3451,7 +3451,7 @@ class MainActivity : Activity() {
                 }
                 addView(TextView(this@MainActivity).apply {
                     setText(section.title)
-                    setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+                    setTextAppearance(R.style.Yomitori_Text_Medium)
                 }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 addView(arrow, LinearLayout.LayoutParams(dp(20f), dp(20f)))
                 setOnClickListener {

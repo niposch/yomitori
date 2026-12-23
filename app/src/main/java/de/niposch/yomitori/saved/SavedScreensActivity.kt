@@ -72,7 +72,7 @@ class SavedScreensActivity : Activity() {
         content.addView(TextView(this).apply { setText(R.string.saved_screens_hint) })
         recentTitle = TextView(this).apply {
             setText(R.string.saved_screens_recent)
-            setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+            setTextAppearance(R.style.Yomitori_Text_Medium)
             setPadding(0, pad / 2, 0, 0)
         }
         content.addView(recentTitle)
@@ -80,7 +80,7 @@ class SavedScreensActivity : Activity() {
         content.addView(recentList)
         content.addView(TextView(this).apply {
             setText(R.string.saved_screens_saved)
-            setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+            setTextAppearance(R.style.Yomitori_Text_Medium)
             setPadding(0, pad / 2, 0, 0)
         })
         val actions = LinearLayout(this).apply { gravity = Gravity.END }
@@ -198,7 +198,7 @@ class SavedScreensActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(TextView(this@SavedScreensActivity).apply {
                 text = screen.title ?: screen.appLabel ?: getString(R.string.saved_screens_unknown_app)
-                setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+                setTextAppearance(R.style.Yomitori_Text_Medium)
             })
             val details = listOfNotNull(
                 screen.appLabel?.takeIf { screen.title != null },

@@ -68,7 +68,7 @@ class StatsActivity : Activity() {
 
         content.addView(TextView(this).apply {
             setText(R.string.stats_words_title)
-            setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+            setTextAppearance(R.style.Yomitori_Text_Medium)
             setPadding(0, pad, 0, 0)
         })
         val order = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +24,7 @@ import android.widget.Switch
 import android.widget.TextView
 import de.niposch.yomitori.BuildConfig
 import de.niposch.yomitori.R
+import de.niposch.yomitori.bird
 import de.niposch.yomitori.dp
 import de.niposch.yomitori.keepColumn
 
@@ -31,6 +33,7 @@ import de.niposch.yomitori.keepColumn
  * it too, when they need a newer one (docs/lookup-intent.md); it only looks then.
  */
 class UpdateActivity : Activity() {
+    private lateinit var title: TextView
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
     private lateinit var action: Button
@@ -56,9 +59,15 @@ class UpdateActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         actionBar?.setDisplayHomeAsUpEnabled(true)
+        title = TextView(this).apply {
+            setText(R.string.update_found_title)
+            textSize = 24f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(getColor(R.color.look_ink))
+        }
         status = TextView(this).apply { textSize = 16f }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        action = Button(this)
+        action = Button(this, null, 0, R.style.Yomitori_Button_Main)
         val auto = Switch(this).apply {
             setText(R.string.update_auto)
             textSize = 16f
@@ -75,9 +84,14 @@ class UpdateActivity : Activity() {
             val pad = dp(24f)
             setPadding(pad, pad, pad, pad)
             fun row(view: View, width: Int = MATCH_PARENT) = addView(view, LinearLayout.LayoutParams(width, WRAP_CONTENT).apply { bottomMargin = dp(16f) })
+            addView(bird(), LinearLayout.LayoutParams(dp(108f), dp(96f)).apply {
+                topMargin = dp(8f)
+                bottomMargin = dp(20f)
+            })
+            addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(4f) })
             row(status)
             row(progress)
-            row(action, WRAP_CONTENT)
+            row(action)
             row(auto)
             row(github, WRAP_CONTENT)
             keepColumn()
@@ -119,6 +133,7 @@ class UpdateActivity : Activity() {
         val state = AppUpdates.state
         val found = AppUpdates.found(this)
         val version = getString(R.string.update_installed, BuildConfig.VERSION_NAME)
+        title.visibility = if (found != null) View.VISIBLE else View.GONE
         status.text = version + "\n" + when {
             !AppUpdates.possible -> getString(R.string.update_debug)
             state == AppUpdates.State.Checking -> getString(R.string.update_checking)

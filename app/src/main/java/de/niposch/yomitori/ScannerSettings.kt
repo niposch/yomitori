@@ -62,7 +62,7 @@ fun scannerButtonText(context: Context, button: ScannerButton, on: Boolean = fal
             addView(TextView(context).apply {
                 text = context.getString(button.label).let { if (on) context.getString(R.string.more_on, it) else it }
                 textSize = 16f
-                typeface = Typeface.DEFAULT_BOLD
+                setTypeface(typeface, Typeface.BOLD)
             })
             addView(TextView(context).apply { setText(button.about) })
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

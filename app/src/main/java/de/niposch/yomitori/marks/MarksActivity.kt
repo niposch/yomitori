@@ -594,7 +594,7 @@ class MarksActivity : Activity() {
 
     private fun title(text: Int) {
         content.addView(TextView(this).apply {
-            setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
+            setTextAppearance(R.style.Yomitori_Text_Medium)
             setText(text)
             setPadding(0, (24 * dp).toInt(), 0, 0)
         })

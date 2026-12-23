@@ -874,6 +874,7 @@
     <string name="page_changelog_updated">Updated from %1$s to %2$s: see what changed</string>
     <string name="changelog_updated">Updated from %1$s</string>
     <!-- Yomitori's own updates (UpdateActivity) -->
+    <string name="update_found_title">A new version is here</string>
     <string name="update_title">App update</string>
     <string name="update_installed">You have Yomitori %1$s.</string>
     <string name="update_found">Version %1$s is out</string>

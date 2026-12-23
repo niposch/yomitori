@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's colours by day, those of its website; values-night has the others -->
+<resources>
+    <color name="look_paper">#FFFDF6</color>
+    <color name="look_card">#FFF1CF</color>
+    <color name="look_ink">#2B2118</color>
+    <color name="look_sub">#6B5B4B</color>
+    <!-- What can be tapped, and what's chosen -->
+    <color name="look_accent">#1F5AA6</color>
+    <!-- The band over the home screen, with the wire the bird sits on -->
+    <color name="look_band">#FFC43D</color>
+    <color name="look_wire">#2B2118</color>
+    <color name="look_tile_yellow">#FFD978</color>
+    <color name="look_tile_teal">#B9E8E1</color>
+    <color name="look_tile_cream">#FFF1CF</color>
+    <color name="look_tile_mint">#E3F5F2</color>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="look_paper">#1C1510</color>
+    <color name="look_card">#33281D</color>
+    <color name="look_ink">#FFF3D6</color>
+    <color name="look_sub">#C9B99F</color>
+    <color name="look_accent">#8FC1FF</color>
+    <color name="look_band">#4A3206</color>
+    <color name="look_wire">#0E0A07</color>
+    <color name="look_tile_yellow">#6B4A0E</color>
+    <color name="look_tile_teal">#1C5A57</color>
+    <color name="look_tile_cream">#33281D</color>
+    <color name="look_tile_mint">#17302E</color>
+
+    <style name="Yomitori.Dialog" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog</item>
+        <item name="android:fontFamily">@font/yomitori</item>
+        <item name="android:colorBackground">@color/look_paper</item>
+        <item name="android:colorAccent">@color/look_accent</item>
+        <item name="android:textColorPrimary">@color/look_ink</item>
+        <item name="android:textColorSecondary">@color/look_sub</item>
+        <item name="android:borderlessButtonStyle">@style/Yomitori.Button.Text</item>
+        <item name="android:buttonBarButtonStyle">@style/Yomitori.Button.Text</item>
+    </style>
+</resources>

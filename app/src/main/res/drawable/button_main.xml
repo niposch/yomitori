@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A page's main button: a pill in the accent colour -->
+<!-- A page's main button: a pill in the bird's yellow -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:insetTop="4dp"
     android:insetBottom="4dp">

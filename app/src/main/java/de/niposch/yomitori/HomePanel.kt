@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -55,21 +56,23 @@ class HomePanel(private val activity: Activity) {
         orientation = LinearLayout.VERTICAL
         addView(notices)
         addView(LinearLayout(activity).apply {
-            tile(R.drawable.ic_kanji, R.string.kanji_title) { KanjiActivity.intent(activity) }
-            tile(R.drawable.ic_translate, R.string.translate_title) { TranslateActivity.intent(activity) }
-            tile(R.drawable.ic_saved_screens, R.string.home_saved) { Intent(activity, SavedScreensActivity::class.java) }
-            tile(R.drawable.ic_lookups, R.string.stats_title) { Intent(activity, StatsActivity::class.java) }
+            tile(R.drawable.ic_kanji, R.string.kanji_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
+            tile(R.drawable.ic_translate, R.string.translate_title, R.color.look_tile_teal) { TranslateActivity.intent(activity) }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(LinearLayout(activity).apply {
+            tile(R.drawable.ic_saved_screens, R.string.home_saved, R.color.look_tile_mint) { Intent(activity, SavedScreensActivity::class.java) }
+            tile(R.drawable.ic_lookups, R.string.stats_title, R.color.look_tile_cream) { Intent(activity, StatsActivity::class.java) }
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = activity.dp(8f) })
         addView(buttonSwitch, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = activity.dp(8f) })
         addView(duplicatesBox)
     }
 
-    private fun LinearLayout.tile(icon: Int, label: Int, open: () -> Intent) {
+    private fun LinearLayout.tile(icon: Int, label: Int, color: Int, open: () -> Intent) {
         addView(LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(0, activity.dp(14f), 0, activity.dp(12f))
-            background = activity.cardBackground()
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = activity.dp(64f)
+            setPadding(activity.dp(16f), 0, activity.dp(12f), 0)
+            background = activity.cardBackground(color = color)
             setOnClickListener { activity.startActivity(open()) }
             addView(ImageView(activity).apply {
                 setImageResource(icon)
@@ -77,11 +80,12 @@ class HomePanel(private val activity: Activity) {
             }, LinearLayout.LayoutParams(activity.dp(26f), activity.dp(26f)))
             addView(TextView(activity).apply {
                 setText(label)
-                textSize = 13f
-                maxLines = 1
-                gravity = Gravity.CENTER
-                setPadding(0, activity.dp(6f), 0, 0)
-            })
+                textSize = 16f
+                maxLines = 2
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(activity.getColor(R.color.look_ink))
+                setPadding(activity.dp(12f), 0, 0, 0)
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (childCount > 0) marginStart = activity.dp(8f) })
     }
 

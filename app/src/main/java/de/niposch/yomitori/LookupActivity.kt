@@ -14,6 +14,7 @@ import android.graphics.Insets
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.SystemClock
@@ -684,11 +685,10 @@ class LookupActivity : Activity() {
             contentDescription = getString(R.string.panel_handle)
             addView(View(this@LookupActivity).apply {
                 background = GradientDrawable().apply {
-                    setColor(themeColor(android.R.attr.textColorSecondary))
+                    setColor(getColor(R.color.brand_yellow))
                     cornerRadius = 2 * dp
                 }
-                alpha = 0.5f
-            }, FrameLayout.LayoutParams((32 * dp).toInt(), (4 * dp).toInt(), Gravity.CENTER))
+            }, FrameLayout.LayoutParams((36 * dp).toInt(), (4 * dp).toInt(), Gravity.CENTER))
             setOnClickListener { if (sheetMax) setSheetMax(false) else sheetUp() }
         }
 
@@ -729,13 +729,14 @@ class LookupActivity : Activity() {
         }
         previewAnki = TextView(this).apply {
             textSize = 14f
-            setTextColor(themeColor(android.R.attr.colorAccent))
-            val padX = (12 * dp).toInt()
-            val padY = (6 * dp).toInt()
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(getColor(R.color.brand_ink))
+            val padX = (14 * dp).toInt()
+            val padY = (7 * dp).toInt()
             setPadding(padX, padY, padX, padY)
             background = GradientDrawable().apply {
-                setStroke((1.5f * dp).toInt(), themeColor(android.R.attr.colorAccent))
-                cornerRadius = 16 * dp
+                setColor(getColor(R.color.brand_yellow))
+                cornerRadius = 18 * dp
             }
             visibility = View.GONE
             setOnClickListener { lookup.addCard(0) }
@@ -779,7 +780,7 @@ class LookupActivity : Activity() {
             elevation = 8 * dp
             background = GradientDrawable().apply {
                 setColor(themeColor(android.R.attr.colorBackground))
-                val r = 20 * dp
+                val r = 24 * dp
                 val foot = if (aside) r else 0f
                 cornerRadii = floatArrayOf(r, r, r, r, foot, foot, foot, foot)
             }

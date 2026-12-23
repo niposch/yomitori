@@ -19,7 +19,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Medium"
+                style="@style/Yomitori.Text.Medium"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/step_accessibility" />

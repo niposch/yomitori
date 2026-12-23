@@ -89,7 +89,7 @@
             android:text="@string/updates_weekly" />
 
         <TextView
-            style="@android:style/TextAppearance.DeviceDefault.Small"
+            style="@style/Yomitori.Text.Small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"

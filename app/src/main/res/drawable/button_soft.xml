@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A button: a pill, faint in the accent colour -->
+<!-- A button: a pill in a card's colour -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:insetLeft="2dp"
     android:insetTop="4dp"

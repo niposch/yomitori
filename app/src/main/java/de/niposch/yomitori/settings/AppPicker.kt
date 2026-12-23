@@ -112,7 +112,7 @@ object AppPicker {
                     addView(ImageView(activity), LinearLayout.LayoutParams(px(40), px(40)).apply { marginEnd = px(16) })
                     addView(LinearLayout(activity).apply {
                         orientation = LinearLayout.VERTICAL
-                        addView(TextView(activity).apply { setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium) })
+                        addView(TextView(activity).apply { setTextAppearance(R.style.Yomitori_Text_Medium) })
                         addView(TextView(activity).apply { textSize = 13f })
                     }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                     // The row's tap ticks it, so the box itself doesn't take taps

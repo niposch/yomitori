@@ -16,6 +16,7 @@ The first version to download, from [GitHub](https://github.com/niposch/yomitori
 - **Yomitori updates itself, when you say so**: it looks for a newer version once a day and says so on the home screen. *More settings → App update* installs it, or turns the looking off.
 - **Words in a video's subtitles, from Kikitori**: tap one there and Yomitori opens over the video with it looked up. The card gets the video's frame, a link to the moment and, with the new `{sentence-audio}` marker, the line said aloud. Other apps can send their text the same way ([how](docs/lookup-intent.md)). If the two apps' versions don't fit, a message says which one to update.
 - **LFM2, the better translation, is a download now** (*Settings → Downloads*, 230 MB), so the app itself is much smaller. If you used it, download it once.
+- **A look of its own**: warm paper and the bird's colours, by day and by night, on every page and in the lookup sheet. On the home screen the bird sits over the search box, and the four things under it are bigger.
 - **The debug build is an app of its own**, *Yomitori Debug*, beside the normal one.
 
 ## 6.5.0

@@ -13,6 +13,13 @@
         android:orientation="vertical"
         android:padding="32dp">
 
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="64dp"
+            android:layout_marginBottom="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/bird" />
+
         <TextView
             android:id="@+id/first_step"
             android:layout_width="match_parent"
@@ -27,7 +34,7 @@
             android:visibility="gone">
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Large"
+                style="@style/Yomitori.Text.Large"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/first_dictionaries" />
@@ -129,7 +136,7 @@
             android:visibility="gone">
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Large"
+                style="@style/Yomitori.Text.Large"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/first_service" />
@@ -171,7 +178,7 @@
             android:visibility="gone">
 
             <TextView
-                style="@android:style/TextAppearance.DeviceDefault.Large"
+                style="@style/Yomitori.Text.Large"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/first_try" />

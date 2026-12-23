@@ -76,7 +76,7 @@ class LookUpTextActivity : Activity() {
         val own = fit == LookUpVersion.Fit.YOMITORI_TOO_OLD
         val update = if (own) Intent(this, UpdateActivity::class.java)
         else Intent(ACTION_CHECK_UPDATE).setPackage(sender).takeIf { sender != null && it.resolveActivity(packageManager) != null }
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog.Builder(this, R.style.Yomitori_Dialog)
             .setTitle(getString(R.string.lookup_update_title, if (own) getString(R.string.app_name) else name))
             .setMessage(getString(if (own) R.string.lookup_update_own else R.string.lookup_update_other, name))
             .apply { if (update != null) setPositiveButton(R.string.lookup_update_open) { _, _ -> startActivity(update) } }

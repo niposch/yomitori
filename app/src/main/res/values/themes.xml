@@ -4,9 +4,34 @@
         <item name="android:buttonStyle">@style/Yomitori.Button</item>
         <item name="android:borderlessButtonStyle">@style/Yomitori.Button.Text</item>
         <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:fontFamily">@font/yomitori</item>
+        <item name="android:colorPrimary">@color/look_paper</item>
+        <item name="android:colorPrimaryDark">@color/look_paper</item>
+        <item name="android:colorAccent">@color/look_accent</item>
+        <item name="android:colorBackground">@color/look_paper</item>
+        <item name="android:windowBackground">@color/look_paper</item>
+        <item name="android:statusBarColor">@color/look_paper</item>
+        <item name="android:navigationBarColor">@color/look_paper</item>
+        <item name="android:textColorPrimary">@color/look_ink</item>
+        <item name="android:textColorSecondary">@color/look_sub</item>
+        <item name="android:actionBarSize">48dp</item>
+        <item name="android:actionBarStyle">@style/Yomitori.Bar</item>
+        <item name="android:alertDialogTheme">@style/Yomitori.Dialog</item>
     </style>
 
-    <!-- A button: a soft pill in the accent colour, its label as it's written -->
+    <!-- values-night has the other, whose parent is the dark one -->
+    <style name="Yomitori.Dialog" parent="android:Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog</item>
+        <item name="android:fontFamily">@font/yomitori</item>
+        <item name="android:colorBackground">@color/look_paper</item>
+        <item name="android:colorAccent">@color/look_accent</item>
+        <item name="android:textColorPrimary">@color/look_ink</item>
+        <item name="android:textColorSecondary">@color/look_sub</item>
+        <item name="android:borderlessButtonStyle">@style/Yomitori.Button.Text</item>
+        <item name="android:buttonBarButtonStyle">@style/Yomitori.Button.Text</item>
+    </style>
+
+    <!-- A button: a soft pill in a card's colour, its label as it's written -->
     <style name="Yomitori.Button" parent="android:Widget.DeviceDefault.Button">
         <item name="android:background">@drawable/button_soft</item>
         <item name="android:textColor">@color/button_text</item>
@@ -20,7 +45,7 @@
     <!-- The one a page is about -->
     <style name="Yomitori.Button.Main">
         <item name="android:background">@drawable/button_main</item>
-        <item name="android:textColor">?android:attr/textColorPrimaryInverse</item>
+        <item name="android:textColor">@color/brand_ink</item>
         <item name="android:textSize">16sp</item>
     </style>
 
@@ -54,5 +79,31 @@
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Yomitori.Bar" parent="android:Widget.DeviceDefault.ActionBar.Solid">
+        <item name="android:titleTextStyle">@style/Yomitori.Bar.Title</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="Yomitori.Bar.Title" parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Title">
+        <item name="android:fontFamily">@font/yomitori</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <!-- Android's own text styles, in the app's font -->
+    <style name="Yomitori.Text.Large" parent="@android:style/TextAppearance.DeviceDefault.Large">
+        <item name="android:fontFamily">@font/yomitori</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Yomitori.Text.Medium" parent="@android:style/TextAppearance.DeviceDefault.Medium">
+        <item name="android:fontFamily">@font/yomitori</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="Yomitori.Text.Small" parent="@android:style/TextAppearance.DeviceDefault.Small">
+        <item name="android:fontFamily">@font/yomitori</item>
     </style>
 </resources>
