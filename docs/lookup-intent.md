@@ -1,6 +1,6 @@
 # Looking up another app's text
 
-An app that shows Japanese text of its own, such as a video player with subtitles, can hand Yomitori a text with one character tapped in it. Yomitori opens its overlay over that app, with the word looked up, as if it had read the text from the screen itself. A card made from it can have the video's frame, the line said aloud and a link to the moment.
+An app that shows text of its own in a language someone learns, such as a video player with subtitles, can hand Yomitori a text with one character tapped in it. Yomitori opens its overlay over that app, with the word looked up, as if it had read the text from the screen itself. A card made from it can have the video's frame, the line said aloud and a link to the moment.
 
 It's made for Kikitori, a video player for learning a language, but any app may send it. This is version 1; [Versions](#versions) says how the two apps find out whether they fit.
 
@@ -29,7 +29,7 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 | `…extra.PICTURE` | Uri | The video's frame, without the subtitles: any picture Android can decode, up to 10 MB |
 | `…extra.AUDIO` | Uri | The text said aloud: `audio/mp4`, `audio/mpeg`, `audio/ogg` or `audio/wav`, up to 10 MB |
 | `…extra.VERSION` | int | The version of this page the intent is written in, 1 if left out. The other extras are read as that version has them |
-| `…extra.LANGUAGE` | String | The text's language, `ja`. Not looked at yet |
+| `…extra.LANGUAGE` | String | The text's language as a tag, `ja` or `pt-BR`. Yomitori uses the settings profile for it: its dictionaries, voice and Anki deck. If there's none yet it offers to set the language up, and if it doesn't know the language it says so. Left out, it's the profile for your app |
 
 `…extra.` is `de.niposch.yomitori.extra.`. Anything missing or senseless is left out, and the lookup goes on without it.
 

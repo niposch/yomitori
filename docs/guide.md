@@ -2,6 +2,22 @@
 
 Everything Yomitori does, in detail. For a short introduction, see the [README](../README.md).
 
+
+## Languages
+
+Yomitori reads one language at a time: Japanese, English, Spanish, French, German, Italian, Korean, Chinese, Portuguese, Russian, Dutch, Swedish, Turkish, Polish, Greek, Ukrainian, Czech or Indonesian. You choose it when you set Yomitori up, and change it with *Reading …* on the home screen.
+
+Each language has a [profile](#profiles) of its own, with its dictionaries, Anki deck, known words, voice and translation. To read an app in one language and everything else in another, put the app in that language's profile. Kikitori says itself which language a video is in.
+
+What differs from Japanese:
+
+- A tap means the word between the spaces, and a phrase it begins if the dictionary has one (*look forward to*). In German and Dutch a verb finds its prefix at the end of the clause: *Ich **rufe** dich heute an* finds *anrufen*.
+- A German, Dutch or Swedish compound the dictionary doesn't have is taken apart: you get the part you tapped.
+- The dictionaries are Wiktionary's, which know the forms of a word; Chinese also has CC-CEDICT. They explain words in English. For English words there are translations into the language you chose to translate into, if Wiktionary has enough of them.
+- Reading pictures needs a small download for each script (8 to 13 MB), which the setup gets.
+- Pinyin shows over Chinese where Japanese has furigana.
+- Kanji pages, writing by hand, grammar hints, conjugation tables, offline example sentences and LFM2 are for Japanese only.
+
 ## Ways to open it
 
 | Trigger | How |
