@@ -14,10 +14,11 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 The first version to download, from [GitHub](https://github.com/niposch/yomitori/releases).
 
 - **Yomitori updates itself, when you say so**: it looks for a newer version once a day and says so on the home screen. *More settings → App update* installs it, or turns the looking off.
-- **Words in a video's subtitles, from Kikitori**: tap one there and Yomitori opens over the video with it looked up. The card gets the video's frame, a link to the moment and, with the new `{sentence-audio}` marker, the line said aloud. Back, once, closes it and the video plays on. Other apps can send their text the same way ([how](docs/lookup-intent.md)). If the two apps' versions don't fit, a message says which one to update.
+- **Words in a video's subtitles, from Kikitori**: tap one there and Yomitori opens over the video with it looked up. The card gets the video's frame, a link to the moment and, with the new `{sentence-audio}` marker, the line said aloud. Back, once, closes it and the video plays on. On its side, the phone keeps the status bar away if the video app does. Other apps can send their text the same way ([how](docs/lookup-intent.md)). If the two apps' versions don't fit, a message says which one to update.
 - **LFM2, the better translation, is a download now** (*Settings → Downloads*, 230 MB), so the app itself is much smaller. If you used it, download it once.
 - **A look of its own**: warm paper and the bird's colours, by day and by night, on every page and in the lookup sheet. On the home screen the bird sits over the search box, and the four things under it are bigger.
 - **The debug build is an app of its own**, *Yomitori Debug*, beside the normal one.
+- **With the phone on its side, the lookup sheet fits the screen**: next to a camera it stood too far over, and its other edge was cut off.
 
 ## 6.5.0
 

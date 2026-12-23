@@ -46,7 +46,7 @@ class LookUpTextActivity : Activity() {
                 url = intent.getStringExtra(EXTRA_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.take(MAX_LINE),
                 playbackTime = intent.getStringExtra(EXTRA_PLAYBACK_TIME)?.take(MAX_TIME),
             ),
-            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }),
+            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(EXTRA_HIDE_STATUS_BAR, false)),
         )
         startActivity(LookupActivity.intent(this).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         // This activity's right to read the files ends with it: they're opened first, and read after
@@ -142,6 +142,7 @@ class LookUpTextActivity : Activity() {
         const val EXTRA_PLAYBACK_TIME = EXTRA + "PLAYBACK_TIME"
         const val EXTRA_TEXT_BOUNDS = EXTRA + "TEXT_BOUNDS"
         const val EXTRA_CHARACTER_BOUNDS = EXTRA + "CHARACTER_BOUNDS"
+        const val EXTRA_HIDE_STATUS_BAR = EXTRA + "HIDE_STATUS_BAR"
         const val EXTRA_PICTURE = EXTRA + "PICTURE"
         const val EXTRA_AUDIO = EXTRA + "AUDIO"
         private const val MAX_TEXT = 2_000

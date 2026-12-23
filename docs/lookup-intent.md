@@ -25,6 +25,7 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 | `…extra.TITLE` | String | The video's title |
 | `…extra.URL` | String | A link to the moment, http or https |
 | `…extra.PLAYBACK_TIME` | String | The time in the video as people read it, `12:34` |
+| `…extra.HIDE_STATUS_BAR` | boolean | Your activity has hidden the status bar, and it stays hidden under the overlay. It comes back otherwise |
 | `…extra.PICTURE` | Uri | The video's frame, without the subtitles: any picture Android can decode, up to 10 MB |
 | `…extra.AUDIO` | Uri | The text said aloud: `audio/mp4`, `audio/mpeg`, `audio/ogg` or `audio/wav`, up to 10 MB |
 | `…extra.VERSION` | int | The version of this page the intent is written in, 1 if left out. The other extras are read as that version has them |

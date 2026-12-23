@@ -38,6 +38,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewOutlineProvider
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
@@ -344,6 +345,7 @@ class LookupActivity : Activity() {
         if (screenTurned()) return finish()
         shownScreenshot = CaptureStore.screenshot
         shownMoment = CaptureStore.moment
+        showStatusBar()
         newScreen()
         showScreen()
         startScan()
@@ -377,6 +379,7 @@ class LookupActivity : Activity() {
         overlay.blocks = CaptureStore.blocks
         shownScreenshot = CaptureStore.screenshot
         shownMoment = CaptureStore.moment
+        showStatusBar()
         newScreen()
         showScreen()
         startScan()
@@ -391,6 +394,13 @@ class LookupActivity : Activity() {
         val picture = CaptureStore.screenshot ?: return false
         val screen = windowManager.maximumWindowMetrics.bounds
         return (picture.width > picture.height) != (screen.width() > screen.height())
+    }
+
+    /** The status bar, unless it was hidden in the app that sent its text: it would cover what's at the app's top */
+    private fun showStatusBar() {
+        val bars = window.insetsController ?: return
+        bars.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (shownMoment?.hideStatusBar == true) bars.hide(WindowInsets.Type.statusBars()) else bars.show(WindowInsets.Type.statusBars())
     }
 
     /** Another screen in the overlay: not saved yet, read as set for its app, with its own OCR */
@@ -784,11 +794,8 @@ class LookupActivity : Activity() {
                 val foot = if (aside) r else 0f
                 cornerRadii = floatArrayOf(r, r, r, r, foot, foot, foot, foot)
             }
-            val pad = (16 * dp).toInt()
-            setPadding(pad, 0, pad, (4 * dp).toInt())
             // At the side there's nothing to pull
-            if (aside) setPadding(pad, (8 * dp).toInt(), pad, pad)
-            else addView(handle, LinearLayout.LayoutParams(MATCH_PARENT, (24 * dp).toInt()))
+            if (!aside) addView(handle, LinearLayout.LayoutParams(MATCH_PARENT, (24 * dp).toInt()))
             addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(joinHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(misreadRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -1419,9 +1426,14 @@ class LookupActivity : Activity() {
             }
         } else {
             FrameLayout.LayoutParams(if (isTablet) (TABLET_SHEET_DP * dp).toInt() else MATCH_PARENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                setMargins(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+                // From edge to edge, as below it: only what's in it keeps clear of a camera at the side
+                setMargins(0, systemBars.top, 0, systemBars.bottom)
             }
         }
+        val pad = (16 * dp).toInt()
+        if (aside) panel.setPadding(pad, (8 * dp).toInt(), pad, pad)
+        else if (isTablet) panel.setPadding(pad, 0, pad, (4 * dp).toInt())
+        else panel.setPadding(pad + systemBars.left, 0, pad + systemBars.right, (4 * dp).toInt())
         positionPanel()
         placeBar()
     }
@@ -3482,9 +3494,11 @@ class LookupActivity : Activity() {
         val margin = (12 * dp).toInt()
         val atTop = badgeBelow()
         val width = if (isTablet) (UNDO_TABLET_DP * dp).toInt() else MATCH_PARENT
+        // The same on both sides, as a different margin would push it out of the middle and off the screen
+        val side = maxOf(systemBars.left, systemBars.right) + margin
         undoBar.layoutParams = FrameLayout.LayoutParams(width, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL or if (atTop) Gravity.TOP else Gravity.BOTTOM).apply {
-            if (atTop) setMargins(systemBars.left + margin, systemBars.top + margin, systemBars.right + margin, 0)
-            else setMargins(systemBars.left + margin, 0, systemBars.right + margin, systemBars.bottom + margin)
+            if (atTop) setMargins(side, systemBars.top + margin, side, 0)
+            else setMargins(side, 0, side, systemBars.bottom + margin)
         }
         undoBar.visibility = View.VISIBLE
         undoBar.removeCallbacks(hideUndo)
