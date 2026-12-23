@@ -3732,13 +3732,13 @@ class LookupActivity : Activity() {
 
     /**
      * Every box's text that's a sentence (not a label) translated by LFM2 in the background, one
-     * after another, as the overlay opens and as OCR adds boxes, unless that's turned off ([TranslationSettings.background]) or
+     * after another, as the overlay opens and as OCR adds boxes, unless Firefox's models were picked ([TranslationSettings.lfm2]) or
      * LFM2 can't run here; [first]'s text (the box tapped) before the others waiting. Firefox's
      * models then give way to its translations ([Translations.cachedLfm2]), and those on the
      * screen are replaced as they come ([backgroundTranslated]).
      */
     private fun translateInBackground(first: String? = null) {
-        if (!TranslationSettings(this).background || Lfm2Translation.unavailable(this) != null) return
+        if (!TranslationSettings(this).lfm2 || Lfm2Translation.unavailable(this) != null) return
         // Sentences, not labels: LFM2 translates a button's word worse than Firefox's models (保存: "Preservation")
         val texts = overlay.blocks.map { ScreenTranslation.source(it.text) }
             .filter { text -> ActiveLanguage.current.hasText(text) && (text.length >= BACKGROUND_MIN_LENGTH || text.any { it in SENTENCE_MARKS }) }.distinct()
@@ -3814,8 +3814,8 @@ class LookupActivity : Activity() {
             return
         }
         // LFM2 for the screen only when asked for (文A held), as it takes about a second a box;
-        // for boxes held, a few, whenever it can
-        val slowly = if (screenTranslating) screenSlowly else Lfm2Translation.unavailable(this) == null
+        // for boxes held, a few, unless Firefox's models were picked
+        val slowly = if (screenTranslating) screenSlowly else TranslationSettings(this).lfm2 && Lfm2Translation.unavailable(this) == null
         if (screenTranslationsSlowly != slowly) {
             screenGeneration++
             screenTranslations.clear()

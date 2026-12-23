@@ -2875,10 +2875,10 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> settings.auto = checked }
         }
         // Only where LFM2 runs
-        findViewById<CheckBox>(R.id.translation_background).apply {
+        findViewById<RadioGroup>(R.id.translation_engine).apply {
             visibility = if (Lfm2Translation.unavailable(this@MainActivity) == null) View.VISIBLE else View.GONE
-            isChecked = settings.background
-            setOnCheckedChangeListener { _, checked -> settings.background = checked }
+            check(if (settings.lfm2) R.id.translation_engine_lfm2 else R.id.translation_engine_firefox)
+            setOnCheckedChangeListener { _, id -> settings.lfm2 = id == R.id.translation_engine_lfm2 }
         }
         findViewById<Button>(R.id.translation_model_download).setOnClickListener { modelAction(R.string.translation_model_downloading) { OnDeviceTranslation.download(this, it) } }
         findViewById<Button>(R.id.translation_model_delete).setOnClickListener { modelAction(R.string.translation_model_deleting) {
