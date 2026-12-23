@@ -8,6 +8,7 @@ import de.niposch.yomitori.japanese.Deinflector
 import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.japanese.Mazegaki
 import de.niposch.yomitori.japanese.VerbPairs
+import de.niposch.yomitori.language.ActiveLanguage
 
 /**
  * A word's conjugations ([Conjugator]) as a table, as the results' "Conjugations" and the
@@ -25,7 +26,7 @@ import de.niposch.yomitori.japanese.VerbPairs
  */
 object ConjugationTable {
     /** [term]'s conjugations, by its entries' parts of speech; none if it doesn't conjugate */
-    fun of(term: TermGroup): List<Conjugations> = Conjugator.conjugate(
+    fun of(term: TermGroup): List<Conjugations> = if (!ActiveLanguage.current.isJapanese) emptyList() else Conjugator.conjugate(
         term.expression, term.reading,
         term.entries.map { it.rules },
         term.entries.map { it.definitionTags + " " + it.termTags + " " + it.glossary },

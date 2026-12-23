@@ -158,7 +158,7 @@ fun TextBlock.isVertical(): Boolean {
 }
 
 /** Only text with Japanese in it gets a box; the rest (English labels, numbers, icons) is noise here. */
-fun TextBlock.hasJapanese() = text.any(Japanese::isJapanese)
+fun TextBlock.hasText() = text.any(Japanese::isJapanese)
 
 /** Hands the latest capture from the trigger (accessibility button or assistant) to [LookupActivity]. */
 object CaptureStore {

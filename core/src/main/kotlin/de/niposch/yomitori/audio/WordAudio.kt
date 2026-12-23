@@ -1,6 +1,8 @@
 package de.niposch.yomitori.audio
 
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
 import org.json.JSONObject
 import java.net.URI
 import java.net.URLEncoder
@@ -9,7 +11,7 @@ import java.util.Locale
 
 /**
  * Where word audio comes from, as Yomitan's audio sources (settings → Audio → Sources): [type] is
- * "jpod101", "language-pod-101" (JapanesePod101's dictionary), "jisho", "lingua-libre" and
+ * "jpod101", "language-pod-101" (JapanesePod101's dictionary, or its sister for another language), "jisho", "lingua-libre" and
  * "wiktionary" (recordings on Wikimedia Commons), "custom" (a URL with {term}, {reading} and
  * {language}), "custom-json" (a URL answering with a list of audio URLs), "local" (the local
  * audio database, [LocalAudio]), "text-to-speech" or "text-to-speech-reading".
@@ -41,20 +43,22 @@ class WordAudio(
     private val noAudio: String = JPOD101_NO_AUDIO,
     private val local: () -> LocalAudioStore? = { null },
     private val localOrder: () -> List<String> = { LocalAudio.DEFAULT_ORDER },
+    private val language: () -> Language = { ActiveLanguage.current },
 ) {
 
     /** What [source] offers for a word; empty if it has nothing (or failed to say). */
     fun infos(source: AudioSource, term: String, reading: String): List<AudioInfo> = runCatching {
+        val language = language()
         when (source.type) {
-            "jpod101" -> listOf(AudioInfo(source, url = jpod101Url(term, reading)))
-            "language-pod-101" -> languagePod101(term, reading).map { AudioInfo(source, url = it) }
-            "jisho" -> jishoUrl(term, reading)?.let { listOf(AudioInfo(source, url = it)) }.orEmpty()
-            "lingua-libre" -> commons(source, "intitle:/-$term.wav/i incategory:\"Lingua_Libre_pronunciation-jpn\"") { title, user ->
-                linguaLibreName(title, user, term)
+            // Japanese only
+            "jpod101", "jisho" -> if (!language.isJapanese) emptyList() else if (source.type == "jisho") jishoUrl(term, reading)?.let { listOf(AudioInfo(source, url = it)) }.orEmpty() else listOf(AudioInfo(source, url = jpod101Url(term, reading)))
+            "language-pod-101" -> languagePod101(term, reading, language).map { AudioInfo(source, url = it) }
+            "lingua-libre" -> commons(source, "intitle:/-$term.wav/i incategory:\"Lingua_Libre_pronunciation-${language.iso3}\"") { title, user ->
+                linguaLibreName(title, user, term, language)
             }
-            "wiktionary" -> commons(source, "intitle:/ja(-[a-zA-Z]{2})?-$term[0123456789]*.ogg/i") { title, user -> wiktionaryName(title, user, term) }
-            "custom" -> listOf(AudioInfo(source, url = customUrl(source.url, term, reading)))
-            "custom-json" -> customJson(source, fetch(customUrl(source.url, term, reading))?.let { String(it) } ?: return@runCatching emptyList())
+            "wiktionary" -> commons(source, "intitle:/${language.code}(-[a-zA-Z]{2})?-$term[0123456789]*.ogg/i") { title, user -> wiktionaryName(title, user, term, language) }
+            "custom" -> listOf(AudioInfo(source, url = customUrl(source.url, term, reading, language)))
+            "custom-json" -> customJson(source, fetch(customUrl(source.url, term, reading, language))?.let { String(it) } ?: return@runCatching emptyList())
             "local" -> local()?.let { store ->
                 LocalAudio.sorted(store.recordings(term, LocalAudio.readings(reading)), localOrder())
                     .map { AudioInfo(source, url = LocalAudio.url(it), name = LocalAudio.name(it)) }
@@ -117,12 +121,12 @@ class WordAudio(
         }
 
         /** A custom source's URL with {term}, {reading} and {language} filled in (other {…} stay). */
-        fun customUrl(template: String, term: String, reading: String): String =
+        fun customUrl(template: String, term: String, reading: String, language: Language = Language.JAPANESE): String =
             Regex("\\{([^}]*)\\}").replace(template) { m ->
                 when (m.groupValues[1]) {
                     "term" -> term
                     "reading" -> reading
-                    "language" -> "ja"
+                    "language" -> language.code
                     else -> m.value
                 }
             }
@@ -140,6 +144,16 @@ class WordAudio(
         /** JapanesePod101's dictionary, which LanguagePod101 asks for a word (a form posted to it) */
         const val LANGUAGEPOD101_DICTIONARY = "https://www.japanesepod101.com/learningcenter/reference/dictionary_post"
 
+        /** The same for the other languages: LanguagePod101's site for each */
+        private val LANGUAGEPOD101_SITES = mapOf(
+            "en" to "englishclass", "es" to "spanishpod", "fr" to "frenchpod", "de" to "germanpod", "it" to "italianpod", "ko" to "koreanclass", "zh" to "chineseclass",
+            "pt" to "portuguesepod", "ru" to "russianpod", "nl" to "dutchpod", "sv" to "swedishpod", "tr" to "turkishclass", "pl" to "polishpod", "el" to "greekpod",
+            "cs" to "czechclass", "id" to "indonesianpod",
+        )
+
+        fun languagePod101Dictionary(language: Language): String? = if (language.isJapanese) LANGUAGEPOD101_DICTIONARY
+        else LANGUAGEPOD101_SITES[language.code]?.let { "https://www.${it}101.com/learningcenter/reference/dictionary_post" }
+
         /** The form LanguagePod101 posts: an exact search for [term] */
         fun languagePod101Form(term: String): String =
             listOf("post" to "dictionary_reference", "match_type" to "exact", "search_query" to term, "vulgar" to "true")
@@ -148,14 +162,18 @@ class WordAudio(
         /**
          * The recordings in JapanesePod101's dictionary answer: in each row (class dc-result-row),
          * its first <audio>'s <source>, if the row's kana (dc-vocab_kana) are [reading]; a word
-         * written in kana alone takes every row.
+         * written in kana alone takes every row. In another [language], if the row's word (dc-vocab) is [term].
          */
-        fun languagePod101Audio(html: String, term: String, reading: String, pageUrl: String): List<String> {
+        fun languagePod101Audio(html: String, term: String, reading: String, pageUrl: String, language: Language = Language.JAPANESE): List<String> {
             val starts = CLASS.findAll(html).filter { "dc-result-row" in it.groupValues[1].split(WHITESPACE) }.map { it.range.first }.toList()
             return starts.mapIndexedNotNull { i, start ->
                 val row = html.substring(start, starts.getOrElse(i + 1) { html.length })
                 val audio = row.indexOf("<audio").takeIf { it >= 0 } ?: return@mapIndexedNotNull null
                 val src = SOURCE.find(row, audio)?.groupValues?.get(1) ?: return@mapIndexedNotNull null
+                if (!language.isJapanese) {
+                    if (VOCABULARY.find(row)?.groupValues?.get(1)?.trim() != term) return@mapIndexedNotNull null
+                    return@mapIndexedNotNull URI(pageUrl).resolve(src.replace("&amp;", "&")).toString()
+                }
                 val kana = KANA.find(row)?.groupValues?.get(1)?.takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
                 if (reading != term && reading != kana) return@mapIndexedNotNull null
                 URI(pageUrl).resolve(src.replace("&amp;", "&")).toString()
@@ -182,16 +200,16 @@ class WordAudio(
         }
 
         /** A Lingua Libre recording of [term] is File:LL-Q…(jpn)-{who recorded it}-{term}.wav, and named by who that is */
-        fun linguaLibreName(title: String, user: String, term: String): String? =
-            user.takeIf { Regex("^File:LL-Q\\d+\\s+\\(jpn\\)-${Regex.escape(user)}-${Regex.escape(term)}\\.wav$", RegexOption.IGNORE_CASE).matches(title) }
+        fun linguaLibreName(title: String, user: String, term: String, language: Language = Language.JAPANESE): String? =
+            user.takeIf { Regex("^File:LL-Q\\d+\\s+\\(${language.iso3}\\)-${Regex.escape(user)}-${Regex.escape(term)}\\.wav$", RegexOption.IGNORE_CASE).matches(title) }
 
         /**
          * A Wiktionary recording of [term] is File:ja-{term}.ogg (a number may follow), or with a
          * region, ja-JP-{term}.ogg; named by who recorded it, after the region's name if there's one.
          */
-        fun wiktionaryName(title: String, user: String, term: String): String? {
-            if (!Regex("^File:ja(-\\w\\w)?-${Regex.escape(term)}\\d*\\.ogg$", RegexOption.IGNORE_CASE).matches(title)) return null
-            val region = Regex("^File:ja-(\\w\\w)-${Regex.escape(term)}", RegexOption.IGNORE_CASE).find(title)?.groupValues?.get(1)?.uppercase()
+        fun wiktionaryName(title: String, user: String, term: String, language: Language = Language.JAPANESE): String? {
+            if (!Regex("^File:${language.code}(-\\w\\w)?-${Regex.escape(term)}\\d*\\.ogg$", RegexOption.IGNORE_CASE).matches(title)) return null
+            val region = Regex("^File:${language.code}-(\\w\\w)-${Regex.escape(term)}", RegexOption.IGNORE_CASE).find(title)?.groupValues?.get(1)?.uppercase()
                 ?: return user
             val name = runCatching { Locale.Builder().setRegion(region).build().getDisplayCountry(Locale.ENGLISH) }.getOrNull()
             return "(${name?.takeIf { it.isNotEmpty() } ?: region}) $user"
@@ -201,6 +219,8 @@ class WordAudio(
         private val WHITESPACE = Regex("\\s+")
         private val SOURCE = Regex("""<source[^>]*\bsrc\s*=\s*["']([^"']+)["']""")
         private val KANA = Regex("""\bclass\s*=\s*["'](?:[^"']*\s)?dc-vocab_kana(?:\s[^"']*)?["'][^>]*>([^<]*)<""")
+
+        private val VOCABULARY = Regex("""\bclass\s*=\s*["'](?:[^"']*\s)?dc-vocab(?:\s[^"']*)?["'][^>]*>([^<]*)<""")
 
         /** Jisho's word page lists its recording as <audio id="audio_{term}:{reading}"><source src="…">. */
         fun jishoAudio(html: String, term: String, reading: String, pageUrl: String): String? {
@@ -256,9 +276,10 @@ class WordAudio(
         private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 
-    private fun languagePod101(term: String, reading: String): List<String> {
-        val html = post(LANGUAGEPOD101_DICTIONARY, languagePod101Form(term))?.let { String(it) } ?: return emptyList()
-        return languagePod101Audio(html, term, reading, LANGUAGEPOD101_DICTIONARY)
+    private fun languagePod101(term: String, reading: String, language: Language): List<String> {
+        val page = languagePod101Dictionary(language) ?: return emptyList()
+        val html = post(page, languagePod101Form(term))?.let { String(it) } ?: return emptyList()
+        return languagePod101Audio(html, term, reading, page, language)
     }
 
     /**

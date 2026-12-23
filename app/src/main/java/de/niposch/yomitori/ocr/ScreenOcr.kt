@@ -8,7 +8,7 @@ import de.niposch.yomitori.OcrBlocks
 import de.niposch.yomitori.OcrCheck
 import de.niposch.yomitori.Paragraphs
 import de.niposch.yomitori.TextBlock
-import de.niposch.yomitori.hasJapanese
+import de.niposch.yomitori.hasText
 import de.niposch.yomitori.screenBlock
 import de.niposch.yomitori.textBlock
 import java.text.Normalizer
@@ -61,7 +61,7 @@ object ScreenOcr {
         val appBlocks = app.map { it.screenBlock() }
         val lineBlocks = lines.map { it.screenBlock() }
         val newLines = lineBlocks.filterIndexed { i, line ->
-            i !in used && line.hasJapanese() && !OcrCheck.isMisreadSymbol(line) && !duplicates(lines[i], app) &&
+            i !in used && line.hasText() && !OcrCheck.isMisreadSymbol(line) && !duplicates(lines[i], app) &&
                 !OcrCheck.spelledOut(line, appBlocks) && !OcrCheck.isFurigana(line, appBlocks + lineBlocks)
         }
         return Scan(app, OcrBlocks.group(newLines).map { it.textBlock() }, all)

@@ -3,8 +3,11 @@ package de.niposch.yomitori.settings
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A profile: a set of Yomitori's settings of its own, as Yomitan's; [apps] are the packages it's used for. */
-data class Profile(val id: Int, val name: String, val apps: Set<String> = emptySet())
+/**
+ * A profile: a set of Yomitori's settings of its own, as Yomitan's; [apps] are the packages it's
+ * used for, [language] the code of the language read with it ([de.niposch.yomitori.language.Language]).
+ */
+data class Profile(val id: Int, val name: String, val apps: Set<String> = emptySet(), val language: String = "ja")
 
 /**
  * Settings profiles, as Yomitan's: each has its own copy of every settings file
@@ -25,12 +28,12 @@ class Profiles(private val prefs: KeyValueStore) {
         val array = runCatching { JSONArray(json) }.getOrNull() ?: return listOf(Profile(0, DEFAULT_NAME))
         return List(array.length()) { array.getJSONObject(it) }.map { o ->
             val apps = o.optJSONArray("apps")
-            Profile(o.getInt("id"), o.getString("name"), if (apps == null) emptySet() else List(apps.length()) { apps.getString(it) }.toSet())
+            Profile(o.getInt("id"), o.getString("name"), if (apps == null) emptySet() else List(apps.length()) { apps.getString(it) }.toSet(), o.optString("language").ifEmpty { "ja" })
         }.ifEmpty { listOf(Profile(0, DEFAULT_NAME)) }.also { parsed = json to it }
     }
 
     private fun save(list: List<Profile>) {
-        val json = JSONArray(list.map { p -> JSONObject().put("id", p.id).put("name", p.name).put("apps", JSONArray(p.apps.sorted())) })
+        val json = JSONArray(list.map { p -> JSONObject().put("id", p.id).put("name", p.name).put("apps", JSONArray(p.apps.sorted())).put("language", p.language) })
         prefs.edit().putString(KEY_LIST, json.toString()).apply()
     }
 
@@ -49,12 +52,26 @@ class Profiles(private val prefs: KeyValueStore) {
     /** The profile for a lookup in app [app] (a package name): the first one listing it, else the [default] one */
     fun forApp(app: String?): Int = app?.let { a -> list().firstOrNull { a in it.apps }?.id } ?: default
 
+    /**
+     * The profile for text in [language] (its code) from [app]: [forApp]'s if that's for the
+     * language, else the default one if it is, else the first that is; null if none is.
+     */
+    fun forLanguage(language: String, app: String?): Int? {
+        val reads = list().filter { it.language == language }.map { it.id }
+        return listOf(forApp(app), default).firstOrNull { it in reads } ?: reads.firstOrNull()
+    }
+
+    /** The language profile [id] is for, by its code */
+    fun language(id: Int): String = get(id)?.language ?: "ja"
+
+    fun setLanguage(id: Int, language: String) = save(list().map { if (it.id == id) it.copy(language = language) else it })
+
     /** Adds a profile called [name]; its settings are copied by the caller. */
-    fun add(name: String): Profile {
+    fun add(name: String, language: String = "ja"): Profile {
         val list = list()
         val id = maxOf(prefs.getInt(KEY_NEXT, 1), (list.maxOfOrNull { it.id } ?: 0) + 1)
         prefs.edit().putInt(KEY_NEXT, id + 1).apply()
-        return Profile(id, uniqueName(name.trim().ifEmpty { DEFAULT_NAME }, list)).also { save(list + it) }
+        return Profile(id, uniqueName(name.trim().ifEmpty { DEFAULT_NAME }, list), language = language).also { save(list + it) }
     }
 
     fun rename(id: Int, name: String) {

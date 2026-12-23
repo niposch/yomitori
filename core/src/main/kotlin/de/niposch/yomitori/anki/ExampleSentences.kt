@@ -3,6 +3,8 @@ package de.niposch.yomitori.anki
 import de.niposch.yomitori.audio.HttpAnswer
 import de.niposch.yomitori.audio.WordAudio
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.marks.WordMatcher
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,6 +42,8 @@ data class Example(
  */
 class ExampleSentences(
     private val corpus: () -> ExampleCorpus? = { ExampleCorpus.installed },
+    /** The language of the sentences; those on the phone and Immersion Kit's are Japanese */
+    private val language: () -> Language = { ActiveLanguage.current },
     private val fetch: (String) -> ByteArray? = ::httpFetch,
 ) {
 
@@ -58,17 +62,19 @@ class ExampleSentences(
      * recording.
      */
     fun findAll(source: String, word: String, count: Int, reading: String? = null): List<Example> = when (source) {
-        TATOEBA -> corpus()?.let { c -> runCatching { c.best(word, reading, count) }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: run {
+        TATOEBA -> corpus()?.takeIf { language().isJapanese }?.let { c -> runCatching { c.best(word, reading, count) }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: run {
             val found = ArrayList<Example>()
+            val language = language()
+            val into = translationOf(language)
             fun add(examples: List<Example>) { found += examples.filter { e -> found.none { it.media == e.media } } }
             fun recorded() = found.count { it.audio != null }
-            add(tatoebaExamples(ask(TATOEBA, tatoebaUrl(word, withAudio = true)), word, reading))
-            if (recorded() < count) add(tatoebaExamples(ask(TATOEBA, tatoebaUrl(word, withAudio = true, translated = false)), word, reading).filter { it.audio != null })
-            if (found.size < count) add(tatoebaExamples(ask(TATOEBA, tatoebaUrl(word, withAudio = false)), word, reading))
+            add(tatoebaExamples(ask(TATOEBA, tatoebaUrl(word, withAudio = true, language = language, into = into)), word, reading, language, into))
+            if (recorded() < count) add(tatoebaExamples(ask(TATOEBA, tatoebaUrl(word, withAudio = true, translated = false, language = language, into = into)), word, reading, language, into).filter { it.audio != null })
+            if (found.size < count) add(tatoebaExamples(ask(TATOEBA, tatoebaUrl(word, withAudio = false, language = language, into = into)), word, reading, language, into))
             // Those with a recording first, each search's in its order
             found.sortedBy { it.audio == null }
         }
-        IMMERSION_KIT -> immersionKitExamples(ask(IMMERSION_KIT, immersionKitUrl(word)), word, reading)
+        IMMERSION_KIT -> if (!language().isJapanese) emptyList() else immersionKitExamples(ask(IMMERSION_KIT, immersionKitUrl(word)), word, reading)
         else -> emptyList()
     }
 
@@ -91,9 +97,18 @@ class ExampleSentences(
         /** The sources, in the order {example-sentence} tries them by default */
         val SOURCES = listOf(TATOEBA, IMMERSION_KIT)
 
+        /** Those of them with sentences in [language] */
+        fun sources(language: Language) = if (language.isJapanese) SOURCES else listOf(TATOEBA)
+
         fun label(source: String) = if (source == TATOEBA) "Tatoeba" else "Immersion Kit"
 
         private const val KEPT_ANSWERS = 20
+
+        /** The language sentences in [language] come translated into, as Tatoeba has it: the profile's, English if that's [language] itself */
+        private fun translationOf(language: Language): String {
+            val into = Language.find(ActiveLanguage.translation()) ?: return "eng"
+            return if (into != language) into.tatoeba else if (language.code == "en") "deu" else "eng"
+        }
 
         /** How long to wait before asking again, in milliseconds, each time a server is busy or doesn't answer */
         private val RETRY_WAITS = listOf(1000L, 3000L)
@@ -128,17 +143,17 @@ class ExampleSentences(
         }
 
         /**
-         * Tatoeba's search for Japanese sentences with [word] and an English translation, shortest
+         * Tatoeba's search for [language]'s sentences with [word] and a translation [into] English, say, shortest
          * first; [withAudio]: only those with a recording; not [translated]: also those without an
          * English translation (with it where there is one).
          */
-        fun tatoebaUrl(word: String, withAudio: Boolean, translated: Boolean = true): String {
+        fun tatoebaUrl(word: String, withAudio: Boolean, translated: Boolean = true, language: Language = Language.JAPANESE, into: String = "eng"): String {
             val params = listOfNotNull(
-                "lang" to "jpn",
-                "q" to tatoebaQuery(word),
+                "lang" to language.tatoeba,
+                "q" to tatoebaQuery(word, language),
                 ("has_audio" to "yes").takeIf { withAudio },
-                ("trans:lang" to "eng").takeIf { translated },
-                "showtrans:lang" to "eng",
+                ("trans:lang" to into).takeIf { translated },
+                "showtrans:lang" to into,
                 "is_unapproved" to "no",
                 "sort" to "words",
                 "limit" to "20",
@@ -154,8 +169,9 @@ class ExampleSentences(
          * share (食べ for 食べる, 勉強 for 勉強する). A kana word that inflects (ある, する) shares
          * too little of its forms for that, so it's asked for as before, its characters anywhere.
          */
-        fun tatoebaQuery(word: String): String {
+        fun tatoebaQuery(word: String, language: Language = Language.JAPANESE): String {
             val stem = when {
+                !language.isJapanese -> word
                 word.length > 2 && word.endsWith("する") -> word.dropLast(2)
                 word.length > 1 && word.last() in INFLECTING_ENDS -> word.dropLast(1)
                 else -> word
@@ -179,19 +195,19 @@ class ExampleSentences(
          * [tatoebaExample] picks one: those with a recording that may be used outside Tatoeba
          * first, and of each, those that have [word] as it's written before the others, shortest first.
          */
-        fun tatoebaExamples(json: String, word: String, reading: String? = null): List<Example> {
-            val find = wordFinder(word, reading)
+        fun tatoebaExamples(json: String, word: String, reading: String? = null, language: Language = Language.JAPANESE, into: String = "eng"): List<Example> {
+            val find = wordFinder(word, reading, language)
             val sentences = JSONObject(json).optJSONArray("data").objects().mapNotNull { s -> find(s.optString("text")) { true }?.let { s to it } }
             val (withAudio, without) = sentences.partition { reusableAudio(it.first) != null }
             fun best(list: List<Pair<JSONObject, IntRange>>) = list.partition { word in it.first.optString("text") }.let { (has, rest) -> has + rest }
-            return (best(withAudio) + best(without)).map { (sentence, at) -> tatoebaExample(sentence, at) }
+            return (best(withAudio) + best(without)).map { (sentence, at) -> tatoebaExample(sentence, at, into) }
         }
 
         /** [sentence], one of Tatoeba's, as an example of the word [at] in it */
-        private fun tatoebaExample(sentence: JSONObject, at: IntRange): Example {
+        private fun tatoebaExample(sentence: JSONObject, at: IntRange, into: String): Example {
             val text = sentence.getString("text")
             val id = sentence.getLong("id")
-            val translations = sentence.optJSONArray("translations").objects().filter { it.optString("lang") == "eng" }
+            val translations = sentence.optJSONArray("translations").objects().filter { it.optString("lang") == into }
             val translation = (translations.firstOrNull { it.optBoolean("is_direct") } ?: translations.firstOrNull())?.optString("text").orEmpty()
             val furigana = sentence.optJSONArray("transcriptions").objects().firstOrNull { it.optString("script") == "Hrkt" }?.optString("text")
             val audio = reusableAudio(sentence)
@@ -347,10 +363,10 @@ class ExampleSentences(
         fun wordIn(text: String, word: String, reading: String? = null): IntRange? = wordFinder(word, reading)(text) { true }
 
         /** [wordIn] for [word] and [reading], for many sentences: the first place that [fits] */
-        private fun wordFinder(word: String, reading: String?): (String, (IntRange) -> Boolean) -> IntRange? {
+        private fun wordFinder(word: String, reading: String?, language: Language = Language.JAPANESE): (String, (IntRange) -> Boolean) -> IntRange? {
             if (word.isEmpty()) return { _, _ -> null }
-            val words = listOfNotNull(word, reading?.takeIf { it.length > 1 && it != word })
-            val matcher = WordMatcher(words.associateWith { }, WordMatcher.Options(kanaMinLen = 1))
+            val words = listOfNotNull(word, reading?.takeIf { it.length > 1 && it != word && language.isJapanese })
+            val matcher = WordMatcher(words.associateWith { }, WordMatcher.Options(kanaMinLen = 1), language)
             return { text, fits -> text.indices.firstNotNullOfOrNull { i -> matcher.matchAt(text, i)?.let { it.start until it.end }?.takeIf(fits) } }
         }
 

@@ -1,0 +1,734 @@
+{
+ "hablo": [
+  [
+   "hablo",
+   []
+  ],
+  [
+   "hablar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "habler",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "hablir",
+   [
+    "present indicative"
+   ]
+  ]
+ ],
+ "hablaron": [
+  [
+   "hablaron",
+   []
+  ],
+  [
+   "hablar",
+   [
+    "preterite"
+   ]
+  ]
+ ],
+ "tengo": [
+  [
+   "tengo",
+   []
+  ],
+  [
+   "tengar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "tenger",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "tengir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "tener",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "tenguir",
+   [
+    "present indicative"
+   ]
+  ]
+ ],
+ "juega": [
+  [
+   "juega",
+   []
+  ],
+  [
+   "juego",
+   [
+    "feminine adjective"
+   ]
+  ],
+  [
+   "jueg",
+   [
+    "feminine adjective"
+   ]
+  ],
+  [
+   "jugar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "juegar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "jugar",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "joger",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "jogir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "juegar",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "joger",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "jogir",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "jueger",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "juegir",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "huele": [
+  [
+   "huele",
+   []
+  ],
+  [
+   "oler",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "holir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "hueler",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "huelir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "holar",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "oler",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "holir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "hueler",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "huelir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "holar",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "huelar",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "pidiendo": [
+  [
+   "pidiendo",
+   []
+  ],
+  [
+   "pidendar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pidender",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pidendir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pediendir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pidiendar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pidiender",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pidiendir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "pedir",
+   [
+    "progressive"
+   ]
+  ],
+  [
+   "pider",
+   [
+    "progressive"
+   ]
+  ],
+  [
+   "pidir",
+   [
+    "progressive"
+   ]
+  ]
+ ],
+ "durmió": [
+  [
+   "durmió",
+   []
+  ],
+  [
+   "dormir",
+   [
+    "preterite"
+   ]
+  ],
+  [
+   "durmiar",
+   [
+    "preterite"
+   ]
+  ],
+  [
+   "durmer",
+   [
+    "preterite"
+   ]
+  ],
+  [
+   "durmir",
+   [
+    "preterite"
+   ]
+  ]
+ ],
+ "casas": [
+  [
+   "casas",
+   []
+  ],
+  [
+   "casa",
+   [
+    "plural"
+   ]
+  ],
+  [
+   "casar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "caser",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "casir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "caser",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "casir",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "luces": [
+  [
+   "luces",
+   []
+  ],
+  [
+   "luce",
+   [
+    "plural"
+   ]
+  ],
+  [
+   "luc",
+   [
+    "plural"
+   ]
+  ],
+  [
+   "luz",
+   [
+    "plural"
+   ]
+  ],
+  [
+   "lucer",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "lucir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "lucar",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "lucar",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "comiéndolo": [
+  [
+   "comiéndolo",
+   []
+  ],
+  [
+   "comiéndolar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "comiéndoler",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "comiéndolir",
+   [
+    "present indicative"
+   ]
+  ]
+ ],
+ "dímelo": [
+  [
+   "dímelo",
+   []
+  ],
+  [
+   "dímelar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "dímeler",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "dímelir",
+   [
+    "present indicative"
+   ]
+  ]
+ ],
+ "bonitas": [
+  [
+   "bonitas",
+   []
+  ],
+  [
+   "bonita",
+   [
+    "plural"
+   ]
+  ],
+  [
+   "bonitar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "boniter",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "bonitir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "bonetir",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "boniter",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "bonitir",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "rápidamente": [
+  [
+   "rápidamente",
+   []
+  ],
+  [
+   "rápedamentir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "rápidamenter",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "rápidamentir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "rápedamentir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "rápidamenter",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "rápidamentir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "rápidamentar",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "quiero": [
+  [
+   "quiero",
+   []
+  ],
+  [
+   "querar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "querer",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "querir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "queerir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "quierar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "quierer",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "quierir",
+   [
+    "present indicative"
+   ]
+  ]
+ ],
+ "vuelve": [
+  [
+   "vuelve",
+   []
+  ],
+  [
+   "volver",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "volvir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "vuelver",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "vuelvir",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "volvar",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "volver",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "volvir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "vuelver",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "vuelvir",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "volvar",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "vuelvar",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ],
+ "habría": [
+  [
+   "habría",
+   []
+  ],
+  [
+   "habrío",
+   [
+    "feminine adjective"
+   ]
+  ],
+  [
+   "habrí",
+   [
+    "feminine adjective"
+   ]
+  ],
+  [
+   "habríar",
+   [
+    "present indicative"
+   ]
+  ],
+  [
+   "habrer",
+   [
+    "imperfect"
+   ]
+  ],
+  [
+   "habrir",
+   [
+    "imperfect"
+   ]
+  ],
+  [
+   "habríar",
+   [
+    "imperative"
+   ]
+  ],
+  [
+   "habr",
+   [
+    "conditional"
+   ]
+  ],
+  [
+   "habríer",
+   [
+    "present subjunctive"
+   ]
+  ],
+  [
+   "habríir",
+   [
+    "present subjunctive"
+   ]
+  ]
+ ]
+}

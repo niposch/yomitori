@@ -13,7 +13,7 @@ import de.niposch.yomitori.dictionary.FrequencySort
 import de.niposch.yomitori.dictionary.KanjiEntry
 import de.niposch.yomitori.dictionary.TermGroup
 import de.niposch.yomitori.dictionary.Yomitan
-import de.niposch.yomitori.japanese.Deinflector
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.japanese.KanjiParts
 import de.niposch.yomitori.japanese.KanjiStrokes
 import java.net.URLEncoder
@@ -280,7 +280,7 @@ fun yomitoriMarkers(fields: Map<String, String>, data: CardData): Pair<Map<Strin
             "kanji-strokes" -> kanjiDrawings(data) { KanjiDrawings.strokeOrder(it, animated = false) }
             "kanji-tree" -> kanjiDrawings(data) { kanji -> KanjiDrawings.tree(kanji, interactive = false).takeIf { kanji.tree.parts.isNotEmpty() } }
             "conjugation-description" -> data.term.inflections.joinToString("<br>") { name ->
-                markerHtml(Deinflector.description(name)?.let { "$name: " + it.replace("\n", " ") } ?: name)
+                markerHtml(ActiveLanguage.current.description(name)?.let { "$name: " + it.replace("\n", " ") } ?: name)
             }
             // The word's conjugation table, the form looked up in bold, and its intransitive or transitive partner; empty for a word that doesn't conjugate
             "conjugations" -> ConjugationTable.of(data.term).let { tables ->

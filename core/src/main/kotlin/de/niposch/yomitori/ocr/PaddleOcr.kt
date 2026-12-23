@@ -194,8 +194,12 @@ class OcrLine(val text: String, val bounds: Box, val characters: List<BoxF?>, va
  * [characters] is the build's ocr/characters.txt (the root build.gradle.kts): the recognizer's
  * characters in its order, one a line, "+" before those it may read, "-" before the others.
  * [side]: how long the picture's longer side is for the detector (its own default is 960).
+ * [columns]: whether text can run from top to bottom, as Japanese does; else a tall box is a row too (an I).
  */
-class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel, characters: String, private val side: Int = SIDE) {
+class PaddleOcr(
+    private val detector: OcrModel, private val recognizer: OcrModel, characters: String, private val side: Int = SIDE,
+    private val columns: Boolean = true,
+) {
     /** The recognizer's classes: 0 is the CTC blank, then the characters, then a space */
     private val classes: List<String>
     private val allowed: BooleanArray
@@ -216,9 +220,9 @@ class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel
         val read = (upright + slanted).sortedWith(compareBy({ it.box.top }, { it.box.left })).map { found ->
             val (box, slant, column) = found
             found to when {
-                slant != null && column -> readColumn(picture, slant)
+                slant != null && column && columns -> readColumn(picture, slant)
                 slant != null -> readRow(picture, slant)
-                box.height >= box.width * VERTICAL -> readColumn(picture, Frame.of(box))
+                columns && box.height >= box.width * VERTICAL -> readColumn(picture, Frame.of(box))
                 else -> readRow(picture, Frame.of(box))
             }
         }
@@ -266,7 +270,7 @@ class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel
         for ((angle, margin) in candidates) {
             val frame = patch.frame(angle) ?: continue
             // A column if it's clearly taller than wide, or taller and its patch's axis is upright (入口, short and grown)
-            val column = frame.height >= frame.width * VERTICAL || patch.column && frame.height > frame.width
+            val column = columns && frame.height >= frame.width * VERTICAL || columns && patch.column && frame.height > frame.width
             val turned = (if (column) readColumn(picture, frame) else readRow(picture, frame)) ?: continue
             if (turned.text.isBlank()) continue
             val score = turned.confidence + margin

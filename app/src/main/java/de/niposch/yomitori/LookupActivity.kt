@@ -2287,7 +2287,7 @@ class LookupActivity : Activity() {
             overlay.words = emptyList()
             return
         }
-        val blocks = overlay.blocks.filter { it.characters != null && it.hasJapanese() }
+        val blocks = overlay.blocks.filter { it.characters != null && it.hasText() }
         val app = CaptureStore.sourcePackage
         fun show(all: Boolean) = marker.execute {
             val matcher = if (!furigana || mode != MarkSettings.FURIGANA_UNKNOWN || settings.isOffFor(app)) null else KnownWords.matcher(this, settings)
@@ -2703,7 +2703,7 @@ class LookupActivity : Activity() {
      * looked up ([FieldCursor]), once the text around it is split into words. Whether there was one.
      */
     private fun showCursorWord(): Boolean {
-        val block = overlay.blocks.firstOrNull { !it.ocr && it.cursor != null && it.hasJapanese() } ?: return false
+        val block = overlay.blocks.firstOrNull { !it.ocr && it.cursor != null && it.hasText() } ?: return false
         val at = FieldCursor.character(block.text, block.cursor!! - block.textOffset) ?: return false
         showBlock(block, null)
         // The words around it are enough in a long text
@@ -3202,7 +3202,7 @@ class LookupActivity : Activity() {
     /** A finger held well away from the text: the whole screen translated, or in Japanese again */
     private fun holdScreen() {
         if (joining) return
-        if (overlay.blocks.any { it.hasJapanese() }) toggleScreenTranslation()
+        if (overlay.blocks.any { it.hasText() }) toggleScreenTranslation()
         else Toast.makeText(this, if (scanning) R.string.hint_none_scanning else R.string.hint_none, Toast.LENGTH_SHORT).show()
     }
 

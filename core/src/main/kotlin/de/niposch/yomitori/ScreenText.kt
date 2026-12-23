@@ -1,6 +1,7 @@
 package de.niposch.yomitori
 
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -32,7 +33,8 @@ data class ScreenBlock(
     val area: Box? = null,
     val removed: Boolean = false,
 ) {
-    fun hasJapanese() = text.any(Japanese::isJapanese)
+    /** Whether any of it is in the language read ([ActiveLanguage]) */
+    fun hasText() = ActiveLanguage.current.hasText(text)
 }
 
 /**
@@ -223,13 +225,13 @@ object ScreenTextReader {
 
     /**
      * The boxes the overlay shows of [raw]: without invisible characters ([visible]), trimmed,
-     * only those with Japanese text, one per text and place, no containers that only repeat
+     * only those with text in the language read, one per text and place, no containers that only repeat
      * a box inside them, and a box per paragraph ([Paragraphs]).
      */
     fun boxes(raw: List<ScreenBlock>): List<ScreenBlock> = raw
         .map(::visible)
         .map { it.copy(text = it.text.trim(), textOffset = it.textOffset + it.text.length - it.text.trimStart().length) }
-        .filter { it.hasJapanese() && !it.bounds.isEmpty }
+        .filter { it.hasText() && !it.bounds.isEmpty }
         .let(::withoutDuplicates)
         .let(::withoutRepeats)
         .flatMap(Paragraphs::split)
@@ -480,7 +482,7 @@ object ScreenTextReader {
                 piece.text.forEach { _ -> joined += null }
                 continue
             }
-            val line = if (piece.characters == null && piece.hasJapanese()) estimated(piece, size) else piece
+            val line = if (piece.characters == null && piece.hasText()) estimated(piece, size) else piece
             val first = line.text.first()
             // A space only between two words in Latin script, never inside Japanese
             if (text.isNotEmpty() && text.last().isLetterOrDigit() && first.isLetterOrDigit() &&

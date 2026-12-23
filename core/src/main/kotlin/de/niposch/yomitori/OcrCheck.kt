@@ -22,7 +22,7 @@ object OcrCheck {
     fun check(app: List<ScreenBlock>, lines: List<ScreenBlock>): Result {
         val used = mutableSetOf<Int>()
         val boxes = app.map { box ->
-            if (box.ocr || box.characters != null || !box.hasJapanese()) return@map box
+            if (box.ocr || box.characters != null || !box.hasText()) return@map box
             val text = letters(box.text)
             if (text.isEmpty()) return@map box
             val inside = lines.indices.filter { i -> lines[i].bounds.let { box.bounds.contains((it.left + it.right) / 2, (it.top + it.bottom) / 2) } }

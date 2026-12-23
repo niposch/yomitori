@@ -2,6 +2,9 @@ package de.niposch.yomitori.marks
 
 import de.niposch.yomitori.japanese.Deinflector
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.Words
 
 /** Words of Anki notes, as AnkiMark (ankimark/japanese.js) finds and matches them. */
 object NoteWords {
@@ -17,8 +20,8 @@ object NoteWords {
         }
     }
 
-    /** An Anki field value (HTML, furigana, cloze, ...) as a list of plain Japanese words. */
-    fun extractWords(html: String): List<String> {
+    /** An Anki field value (HTML, furigana, cloze, ...) as a list of plain words of [language]. */
+    fun extractWords(html: String, language: Language = ActiveLanguage.current): List<String> {
         var s = html
         s = s.replace(Regex("\\[sound:[^\\]]*\\]"), " ")
         s = s.replace(Regex("\\{\\{c\\d+::(.*?)(?:::.*?)?\\}\\}"), "$1")
@@ -31,10 +34,24 @@ object NoteWords {
         // Optional parts like 勉強（する） or 〜的
         s = s.replace(Regex("[（(][^）)]*[）)]"), " ")
         s = s.replace(Regex("[〜～~]"), "")
+        // Words and phrases (look forward to), a German noun without its article
+        if (language.spaced) return s.split(Regex("[\n\t、,，;；/／|｜。]+"))
+            .map { it.trim().dropWhile { c -> !language.isText(c) }.dropLastWhile { c -> !language.isText(c) }.replace(Regex("\\s+"), " ") }
+            .map { w -> w.substringBefore(' ').takeIf { it.lowercase() in ARTICLES[language.code].orEmpty() && ' ' in w }?.let { w.substring(it.length + 1) } ?: w }
+            .filter { it.isNotEmpty() && it.length <= MAX_PHRASE && it.count { c -> c == ' ' } < WordMatcher.MAX_WORDS }
         return s.split(Regex("[\\s、,，;；/／|｜。]+"))
-            .map { it.dropWhile { c -> !Japanese.isJapanese(c) }.dropLastWhile { c -> !Japanese.isJapanese(c) } }
-            .filter { it.isNotEmpty() && it.length <= 20 && it.all(Japanese::isJapanese) }
+            .map { it.dropWhile { c -> !language.isText(c) }.dropLastWhile { c -> !language.isText(c) } }
+            .filter { it.isNotEmpty() && it.length <= 20 && it.all(language::isText) }
     }
+
+    private const val MAX_PHRASE = 60
+
+    /** What stands before a word on a card without being part of it */
+    private val ARTICLES = mapOf(
+        "de" to setOf("der", "die", "das", "ein", "eine"), "es" to setOf("el", "la", "los", "las", "un", "una"), "fr" to setOf("le", "la", "les", "un", "une"),
+        "it" to setOf("il", "lo", "la", "i", "gli", "le", "un", "uno", "una"), "pt" to setOf("o", "a", "os", "as", "um", "uma"), "nl" to setOf("de", "het", "een"),
+        "sv" to setOf("en", "ett", "att"), "en" to setOf("the", "a", "an", "to"), "el" to setOf("ο", "η", "το", "οι", "τα"),
+    )
 }
 
 /**
@@ -42,7 +59,13 @@ object NoteWords {
  * (with [Options.conjugations]) inflected, with Yomitan's deinflection rules. A port of
  * AnkiMark's Matcher; the value of each entry comes back as [Match.entry].
  */
-class WordMatcher<T>(entries: Map<String, T>, private val options: Options = Options()) {
+class WordMatcher<T>(
+    entries: Map<String, T>,
+    private val options: Options = Options(),
+    private val language: Language = ActiveLanguage.current,
+    /** The words a word may be a form of besides those the language's rules say, as the dictionaries know them */
+    private val formsOf: (String) -> List<String> = { emptyList() },
+) {
 
     data class Options(val kanaMinLen: Int = 2, val conjugations: Boolean = true, val kanaVariants: Boolean = true)
 
@@ -55,9 +78,17 @@ class WordMatcher<T>(entries: Map<String, T>, private val options: Options = Opt
     private val stemPrefixes = HashSet<String>()
     private val deinflected = HashMap<String, List<String>>()
 
+    /** In a language with spaces, the words of the notes by their lower case, and the most words one has */
+    private val lowercase = HashMap<String, String>()
+    private var longest = 1
+
     init {
         val kanaWords = mutableListOf<String>()
-        for ((word, entry) in entries) {
+        if (language.spaced) for ((word, entry) in entries) {
+            exact[word] = entry
+            lowercase.putIfAbsent(word.lowercase(), word)
+            longest = maxOf(longest, minOf(word.count { it == ' ' } + 1, MAX_WORDS))
+        } else for ((word, entry) in entries) {
             val kana = Japanese.isKanaOnly(word)
             if (kana && word.length < options.kanaMinLen) continue
             add(word, entry)
@@ -91,6 +122,7 @@ class WordMatcher<T>(entries: Map<String, T>, private val options: Options = Opt
 
     /** The longest known word starting at [i], or null. */
     fun matchAt(text: String, i: Int): Match<T>? {
+        if (language.spaced) return if (i !in Words.starts(text, i)) null else spacedAt(text, i)
         var longestStem = 0
         for (j in i + 1..text.length) {
             val prefix = text.substring(i, j)
@@ -113,13 +145,27 @@ class WordMatcher<T>(entries: Map<String, T>, private val options: Options = Opt
         return null
     }
 
+    /** [matchAt] a word's start in a language with spaces: the most words together that are one of the notes', as written or a form of it */
+    private fun spacedAt(text: String, i: Int): Match<T>? = Words.ends(text, i, text.length, longest, MAX_LENGTH).firstNotNullOfOrNull { end ->
+        val source = text.substring(i, end).replace(SPACES, " ")
+        lowercase[source.lowercase()]?.let { return@firstNotNullOfOrNull Match(i, end, it, exact.getValue(it), inflected = false, variant = false) }
+        if (!options.conjugations) return@firstNotNullOfOrNull null
+        val forms = synchronized(deinflected) {
+            deinflected.getOrPut(source) {
+                if (deinflected.size > 20000) deinflected.clear()
+                language.variants(source).flatMap { v -> language.deinflect(v.text) }.map { it.text }.distinct() + formsOf(source)
+            }
+        }
+        forms.firstNotNullOfOrNull { lowercase[it.lowercase()] }?.let { Match(i, end, it, exact.getValue(it), inflected = true, variant = false) }
+    }
+
     /** Non-overlapping matches, longest first, scanning left to right. */
     fun find(text: String): List<Match<T>> {
         val matches = mutableListOf<Match<T>>()
         if (exact.isEmpty()) return matches
         var i = 0
         while (i < text.length) {
-            val m = if (Japanese.isJapanese(text[i])) matchAt(text, i) else null
+            val m = if (language.isText(text[i])) matchAt(text, i) else null
             if (m != null) {
                 matches += m
                 i = m.end
@@ -143,6 +189,11 @@ class WordMatcher<T>(entries: Map<String, T>, private val options: Options = Opt
     }
 
     companion object {
+        /** The most words a note's phrase is found with, and its longest */
+        const val MAX_WORDS = 5
+        private const val MAX_LENGTH = 80
+        private val SPACES = Regex("\\s+")
+
         /** Longest inflected tail a match may carry past its stem (食べさせられなかった). */
         private const val MAX_INFLECTION = 10
 

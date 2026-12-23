@@ -1,5 +1,6 @@
 package de.niposch.yomitori.dictionary
 
+import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.settings.SettingsBackup
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,6 +11,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
@@ -37,6 +40,8 @@ class DictionaryDb(
     private val folder: File,
     private val list: File,
     private val profileInUse: () -> Int = { 0 },
+    /** The language each profile reads, by its code: a new dictionary is on in those that read its */
+    private val languages: () -> Map<Int, String> = { emptyMap() },
     private val rasterSize: (ByteArray) -> Pair<Int, Int>?,
 ) : DictionaryStore {
 
@@ -147,7 +152,15 @@ class DictionaryDb(
     /** The dictionaries in the order of [profile] (the one in use), with its switches */
     fun dictionaries(profile: Int = profileInUse()): List<DictionaryInfo> = entries(profile).map { it.info }
 
-    fun hasDictionaries(): Boolean = entries().isNotEmpty()
+    /** Whether there are any for the language of the profile in use, or turned on in it */
+    fun hasDictionaries(): Boolean = language(profileInUse()).let { language -> entries().any { it.info.enabled || it.info.language == language } }
+
+    private fun language(profile: Int) = languages()[profile] ?: "ja"
+
+    /** Turns [profile]'s dictionaries for [language] on and all others off, as a profile made for it starts */
+    fun useLanguage(profile: Int, language: String) = rearrange(profile) { entries ->
+        entries.replaceAll { it.with(it.info.copy(enabled = it.info.language == language)) }
+    }
 
     /** The dictionaries lookups use, in their order: those turned on. */
     fun enabledDictionaries(): List<DictionaryInfo> = dictionaries().filter { it.enabled }
@@ -233,16 +246,19 @@ class DictionaryDb(
 
     /**
      * Adds the dictionary in file [name] (in [folder]) to the end of the list, with what the file
-     * says about it: last in every profile's order, and on or off in all of them.
+     * says about it: last in every profile's order, and on in those that read its language
+     * ([given], unless its index.json says) if it's [enabled].
      */
-    private fun register(facts: DictionaryFacts, name: String, enabled: Boolean = true): DictionaryInfo {
+    private fun register(facts: DictionaryFacts, name: String, enabled: Boolean = true, given: String? = null): DictionaryInfo {
+        val language = facts.language() ?: given ?: language(profileInUse())
+        fun on(profile: Int) = enabled && language(profile) == language
         lateinit var info: DictionaryInfo
         val id = (stored().entries.maxOfOrNull { it.info.id } ?: 0) + 1
         update(
-            layouts = { layouts -> if (!enabled) layouts.replaceAll { _, l -> Layout(l.order, l.off + id) } },
+            layouts = { layouts -> layouts.replaceAll { profile, l -> if (on(profile)) l else Layout(l.order, l.off + id) } },
         ) { entries ->
             require(entries.none { it.info.title == facts.title }) { "\"${facts.title}\" is already imported" }
-            info = DictionaryInfo(id, facts.title, facts.revision, facts.terms, facts.meta, facts.kanji, facts.frequencies, facts.frequencyMode, enabled, facts.images, facts.forms)
+            info = DictionaryInfo(id, facts.title, facts.revision, facts.terms, facts.meta, facts.kanji, facts.frequencies, facts.frequencyMode, on(0), facts.images, facts.forms, language)
             entries += Entry(info, entries.size + 1, name, facts.styles, facts.index)
         }
         return dictionaries().first { it.id == id }
@@ -510,9 +526,9 @@ class DictionaryDb(
 
     /**
      * Imports a Yomitan dictionary zip into a file of its own ([write]); [onProgress] gets how
-     * far it is. A failed import leaves nothing behind.
+     * far it is. [language]: that of its words, if its index.json doesn't say. A failed import leaves nothing behind.
      */
-    fun import(zip: File, onProgress: (Progress) -> Unit): DictionaryInfo {
+    fun import(zip: File, language: String? = null, onProgress: (Progress) -> Unit): DictionaryInfo {
         val title = ZipFile(zip).use { file ->
             val indexEntry = file.getEntry("index.json") ?: throw IllegalArgumentException("Not a Yomitan dictionary (no index.json)")
             Yomitan.parseIndex(file.getInputStream(indexEntry).use { String(it.readBytes(), Charsets.UTF_8) }).title
@@ -525,7 +541,7 @@ class DictionaryDb(
             val facts = write(zip, writing(name), reverseKeys, rasterSize, onProgress)
             if (reverseKeys) File(writing(name).path + ".rev").renameTo(File(folder, "$name.rev"))
             finishWriting(name)
-            return register(facts, name)
+            return register(facts, name, given = language)
         } catch (e: Exception) {
             for (f in listOf(writing(name), File(folder, name), File(writing(name).path + ".rev"), File(folder, "$name.rev"))) f.delete()
             throw e
@@ -544,7 +560,7 @@ class DictionaryDb(
         fun rename(to: String) = updateEntry(oldId) { e -> e.with(e.info.copy(title = to)) }
         rename("$title (updating)")
         val info = try {
-            import(zip, onProgress)
+            import(zip, old.info.language, onProgress)
         } catch (e: Exception) {
             rename(title)
             throw e
@@ -692,6 +708,10 @@ class DictionaryDb(
 
         private const val BUFFER = 1 shl 16
 
+        /** The language of the dictionary's words as its index.json says (sourceLanguage), if it's one Yomitori reads */
+        private fun DictionaryFacts.language(): String? =
+            index?.let { runCatching { JSONObject(it).optString("sourceLanguage") }.getOrNull() }?.let { Language.find(it.ifEmpty { null })?.code }
+
         private class EnoughForSample : RuntimeException()
 
         /** A zip entry's size, guessed from its compressed size if the zip doesn't say */
@@ -831,7 +851,8 @@ class DictionaryDb(
                 out.write(listJson(stored).toByteArray())
                 out.fd.sync()
             }
-            if (!temporary.renameTo(list)) throw IOException("Couldn't write the dictionary list")
+            // Replaces the old one on Windows too, where renaming a file to it doesn't
+            Files.move(temporary.toPath(), list.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
 
         /** The list as [DictionaryDb] keeps it: the dictionaries in their order, and the profiles' layouts */
@@ -857,6 +878,7 @@ class DictionaryDb(
                     .put("frequencyMode", info.frequencyMode ?: JSONObject.NULL)
                     .put("images", info.images)
                     .put("forms", info.forms ?: JSONObject.NULL)
+                    .put("language", info.language)
                     .put("styles", e.styles ?: JSONObject.NULL)
                     .put("index", e.summary ?: JSONObject.NULL)
             }))
@@ -872,6 +894,7 @@ class DictionaryDb(
                     o.getLong("id"), o.getString("title"), o.optString("revision"), o.optInt("terms"), o.optInt("meta"), o.optInt("kanji"),
                     o.optInt("frequencies"), string("frequencyMode"), o.optBoolean("enabled", true), o.optInt("images"),
                     if (o.isNull("forms")) null else o.getInt("forms"),
+                    o.optString("language").ifEmpty { "ja" },
                 )
                 Entry(info, i + 1, o.getString("file"), string("styles"), string("index"))
             }

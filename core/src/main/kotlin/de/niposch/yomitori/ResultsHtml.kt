@@ -25,7 +25,7 @@ import de.niposch.yomitori.dictionary.TermEntry
 import de.niposch.yomitori.dictionary.TermGroup
 import de.niposch.yomitori.dictionary.WordsWith
 import de.niposch.yomitori.dictionary.Yomitan
-import de.niposch.yomitori.japanese.Deinflector
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.KanjiLevels
 import de.niposch.yomitori.japanese.KanjiParts
@@ -846,7 +846,7 @@ class ResultsHtml(
         val boxes = StringBuilder()
         append("<div class=\"inflections\">")
         names.withIndex().joinTo(this, " « ", "« ") { (k, name) ->
-            val description = Deinflector.description(name) ?: return@joinTo Html.escape(name)
+            val description = ActiveLanguage.current.description(name) ?: return@joinTo Html.escape(name)
             val id = "inflection$index-$k"
             boxes.append("<div class=\"inflection-info\" id=\"").append(id).append("\" hidden><div class=\"inflection-name\">")
                 .append(Html.escape(name)).append("</div><div class=\"inflection-text\">").append(Html.escape(description)).append("</div></div>")

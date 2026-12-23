@@ -1,6 +1,7 @@
 package de.niposch.yomitori
 
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -126,7 +127,7 @@ object OcrBlocks {
             b.box.centerY >= a.box.centerY + size / 2 && b.box.top - a.box.bottom <= size * LINE_GAP &&
                 b.box.centerY - a.box.centerY <= pitch * ROW_PITCH &&
                 overlap(a.box.left, a.box.right, b.box.left, b.box.right) >= min(a.box.width, b.box.width) / 2 &&
-                ((abs(a.box.left - b.box.left) <= size * ALIGNED && a.box.right >= b.box.right - size * ALIGNED) ||
+                ((abs(a.box.left - b.box.left) <= size * ALIGNED && a.box.right >= b.box.right - size * (if (ActiveLanguage.current.spaced) RAGGED else ALIGNED)) ||
                     abs(a.box.centerX - b.box.centerX) <= size * CENTRED)
         }
     }
@@ -139,7 +140,7 @@ object OcrBlocks {
 
     private fun overlap(a0: Float, a1: Float, b0: Float, b1: Float) = max(0f, min(a1, b1) - max(a0, b0))
 
-    /** [lines] as one block, in that order: a space only between two words in Latin script, never inside Japanese */
+    /** [lines] as one block, in that order: a space between them in a language that has them; else only between two words in Latin script, never inside Japanese */
     private fun join(lines: List<ScreenBlock>): ScreenBlock {
         if (lines.size == 1) return lines[0]
         val text = StringBuilder()
@@ -147,9 +148,16 @@ object OcrBlocks {
         val glyphs = mutableListOf<BoxF?>()
         val alternatives = mutableListOf<List<String>>()
         var bounds = lines[0].bounds
+        val spaced = ActiveLanguage.current.spaced
         for (line in lines) {
             val first = line.text.firstOrNull() ?: continue
-            if (text.isNotEmpty() && text.last().isLetterOrDigit() && first.isLetterOrDigit() && !Japanese.isJapanese(text.last()) && !Japanese.isJapanese(first)) {
+            // A word broken at the line's end: Kranken- | versicherung (not one with a capital after it, Haus- | Tür)
+            if (spaced && text.length > 1 && text.last() in "-‐" && text[text.length - 2].isLetter() && first.isLowerCase()) {
+                text.setLength(text.length - 1)
+                characters.removeAt(characters.lastIndex)
+                glyphs.removeAt(glyphs.lastIndex)
+                alternatives.removeAt(alternatives.lastIndex)
+            } else if (spaced && text.isNotEmpty() || text.isNotEmpty() && text.last().isLetterOrDigit() && first.isLetterOrDigit() && !Japanese.isJapanese(text.last()) && !Japanese.isJapanese(first)) {
                 text.append(' ')
                 characters += null
                 glyphs += null
@@ -184,6 +192,8 @@ object OcrBlocks {
     private const val ROW_PITCH = 2.2f
     /** How far, in characters, two lines of one block may start from each other */
     private const val ALIGNED = 1.5f
+    /** The same for how much longer the next row may be where lines break between words: as long as the word that didn't fit */
+    private const val RAGGED = 14f
     /** How far, in characters, the middles of two centred lines of one block may be from each other */
     private const val CENTRED = 0.75f
 }

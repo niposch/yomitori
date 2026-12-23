@@ -1189,7 +1189,7 @@ class OverlayView(
     private var longPressed = false
     private var heldText = false // text selected by holding it: the finger goes on selecting, zoomed in too
     private val longPress = Runnable {
-        val block = blockAt(downX, downY) ?: blocks.filter { it.hasJapanese() }.minByOrNull { distance(it, downX, downY) }
+        val block = blockAt(downX, downY) ?: blocks.filter { it.hasText() }.minByOrNull { distance(it, downX, downY) }
             ?.takeIf { distance(it, downX, downY) * zoomScale / dp <= BESIDE_TEXT }
         if (block != null && onHoldText(
                 block, downX.coerceIn(block.bounds.left, maxOf(block.bounds.left, block.bounds.right - 1)),
