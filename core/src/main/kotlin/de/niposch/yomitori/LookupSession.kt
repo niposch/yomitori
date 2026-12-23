@@ -367,7 +367,7 @@ class LookupSession(
 
     // The HTML itself is made on the lookup thread.
     val html = ResultsHtml(
-        colors, { settings.aliases }, { kanjiParts }, { kanjiStrokes }, dictionaries::summaries, settings::look, exampleSources = { anki.exampleSources },
+        colors, { settings.aliases }, { kanjiParts.takeIf { ActiveLanguage.current.isJapanese } }, { kanjiStrokes.takeIf { ActiveLanguage.current.isJapanese } }, dictionaries::summaries, settings::look, exampleSources = { anki.exampleSources },
         collapsible = { settings.definitionsCollapsible }, kanjiByDictionary = { settings.kanjiByDictionary }, deckWords = host::deckWords, kanjiRule = host::kanjiRule, wordRule = host::wordRule,
         headwordMarks = { settings.headwordMarks(dictionaries.enabledDictionaries().map { it.title }) },
         existingForms = dictionaries::existingForms, commonestFirst = translator::commonestFirst,

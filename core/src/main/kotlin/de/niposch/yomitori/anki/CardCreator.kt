@@ -392,7 +392,7 @@ private fun exampleList(data: CardData, source: String, errors: MutableSet<Strin
             exampleMedia(data, example, "image", "$name-image", errors)?.let {
                 append("<div class=\"hiroi-example-image image tappable\"><img src=\"").append(Html.escape(it)).append("\"></div>")
             }
-            append("<div class=\"hiroi-example-sentence\" lang=\"ja\">")
+            append("<div class=\"hiroi-example-sentence\" lang=\"${ActiveLanguage.current.code}\">")
             append(if (example.furigana.isNotEmpty()) ExampleSentences.rubyHtml(markerHtml(example.furigana)) else boldSentence(example))
             append("<template class=\"hiroi-example-plain\">").append(boldSentence(example)).append("</template>")
             exampleMedia(data, example, "audio", "$name-audio", errors)?.let { append("[sound:").append(it).append("]") }

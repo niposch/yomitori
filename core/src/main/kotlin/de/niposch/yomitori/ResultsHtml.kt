@@ -545,7 +545,7 @@ class ResultsHtml(
             }
             if (senses.size > shown.size) append("<div class=\"more-senses\">+").append(senses.size - shown.size).append(" more</div>")
             if (example != null) {
-                append("<div class=\"example\"><div class=\"example-sentence\" lang=\"ja\">").append(StructuredHtml.content(example.sentence)).append("</div>")
+                append("<div class=\"example\"><div class=\"example-sentence\" lang=\"${ActiveLanguage.current.code}\">").append(StructuredHtml.content(example.sentence)).append("</div>")
                 if (example.translation.isNotEmpty()) append("<div class=\"example-translation\">").append(Html.escape(example.translation)).append("</div>")
                 append("</div>")
             }
@@ -580,18 +580,18 @@ class ResultsHtml(
                 val point = found.point
                 append("<div class=\"grammar-point\" data-id=\"").append(Html.escape(point.id)).append("\" data-sentence=\"").append(Html.escape(notes.sentence))
                 append("\" data-start=\"").append(found.start).append("\" data-end=\"").append(found.end).append("\">")
-                append("<details ontoggle=\"grammarOpened(this)\"><summary><span class=\"grammar-name\" lang=\"ja\">").append(Html.escape(point.name))
+                append("<details ontoggle=\"grammarOpened(this)\"><summary><span class=\"grammar-name\" lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(point.name))
                 append("</span> <span class=\"grammar-short\">").append(Html.escape(point.brief)).append("</span></summary>")
-                append("<div class=\"grammar-sentence\" lang=\"ja\">").append(Html.escape(notes.sentence.substring(0, found.start)))
+                append("<div class=\"grammar-sentence\" lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(notes.sentence.substring(0, found.start)))
                 append("<b>").append(Html.escape(notes.sentence.substring(found.start, found.end))).append("</b>")
                 append(Html.escape(notes.sentence.substring(found.end))).append("</div><div class=\"grammar-steps\" hidden></div>")
                 if (point.brief != point.short) append("<p>").append(Html.escape(point.short)).append("</p>")
                 append("<p class=\"grammar-formation\">").append(Html.escape(point.formation)).append("</p>")
-                append("<p><span lang=\"ja\">").append(Html.escape(point.example)).append("</span><br><span class=\"grammar-formation\">")
+                append("<p><span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(point.example)).append("</span><br><span class=\"grammar-formation\">")
                 append(Html.escape(point.translation)).append("</span></p><div class=\"grammar-buttons\">")
                 append("<button onclick=\"grammarKnown(this, true)\">Got it</button>")
                 notes.explainer?.let { append("<button onclick=\"grammarExplain(this)\">Ask ").append(Html.escape(it)).append("</button>") }
-                append("</div></details><div class=\"grammar-hidden\" hidden>Won’t show <span lang=\"ja\">").append(Html.escape(point.name))
+                append("</div></details><div class=\"grammar-hidden\" hidden>Won’t show <span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(point.name))
                 append("</span> again <button onclick=\"grammarKnown(this, false)\">Undo</button></div></div>")
             }
             append("</div>")
@@ -605,7 +605,7 @@ class ResultsHtml(
         private fun StringBuilder.wordsWithRow(term: TermGroup) {
             if (!WordsWith.searched(term.expression)) return
             append("<details class=\"words-with\" data-word=\"").append(Html.escape(term.expression)).append("\" ontoggle=\"wordsWithOpened(this)\">")
-            append("<summary><span class=\"kanji-label\">Words with</span> <span lang=\"ja\">").append(Html.escape(term.expression))
+            append("<summary><span class=\"kanji-label\">Words with</span> <span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(term.expression))
             append("</span></summary><div class=\"words-with-body\">…</div></details>")
         }
 
@@ -667,7 +667,7 @@ class ResultsHtml(
                 if (group != null) spellingChoices(index, group) else tileSpellings[index]?.let { spellingChoices(index, it, tiles = true) }
             }
             if (!calm) forms()
-            append("<div class=\"header\"><span class=\"headword\" lang=\"ja\">")
+            append("<div class=\"header\"><span class=\"headword\" lang=\"${ActiveLanguage.current.code}\">")
             // Grouped by term or related terms, a result can have several headwords, as in Yomitan.
             // Each one breaks inside only if it doesn't fit a line of its own, so a narrow panel moves the buttons instead.
             val kanji = cardKanji(term)
@@ -746,7 +746,7 @@ class ResultsHtml(
             append("<div class=\"spellings\" role=\"radiogroup\">")
             for (i in group) {
                 append("<span class=\"spelling").append(if (i == index) " chosen" else "").append("\" role=\"radio\" aria-checked=\"").append(i == index)
-                append("\" tabindex=\"0\" lang=\"ja\" data-spellings=\"").append(group.first()).append("\" data-index=\"").append(i).append("\" onclick=\"").append(if (tiles) "spellTile" else "spell").append("(this)\">")
+                append("\" tabindex=\"0\" lang=\"${ActiveLanguage.current.code}\" data-spellings=\"").append(group.first()).append("\" data-index=\"").append(i).append("\" onclick=\"").append(if (tiles) "spellTile" else "spell").append("(this)\">")
                 append(Html.escape(result.terms[i].expression)).append("</span>")
             }
             append("</div>")
@@ -796,7 +796,7 @@ class ResultsHtml(
                     val first = g == 0 && p == 0
                     append(if (first) "<li class=\"pronunciation first\" role=\"button\" tabindex=\"0\" aria-label=\"All pronunciations\" aria-expanded=\"false\" onclick=\"morePronunciations(this)\"" else "<li class=\"pronunciation\"")
                     when (pronunciation) {
-                        is Pronunciations.Pitch -> append(" data-pronunciation-type=\"pitch-accent\" lang=\"ja\">")
+                        is Pronunciations.Pitch -> append(" data-pronunciation-type=\"pitch-accent\" lang=\"${ActiveLanguage.current.code}\">")
                         is Pronunciations.Transcription -> append(" data-pronunciation-type=\"phonetic-transcription\">")
                     }
                     for (tag in Tags.expand(findTags, group.dictionary, pronunciation.tags)) tag(tag)
@@ -893,7 +893,7 @@ class ResultsHtml(
         if (characters.isEmpty()) return
         append("<div class=\"kanji-breakdown\" id=\"kanji$index\">")
         for ((k, character) in characters.withIndex()) {
-            append("<div class=\"kanji-card\" id=\"kanji$index-$k\" hidden><div class=\"kanji-character\" lang=\"ja\">").append(Html.escape(character)).append("</div><div>")
+            append("<div class=\"kanji-card\" id=\"kanji$index-$k\" hidden><div class=\"kanji-character\" lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(character)).append("</div><div>")
             val entries = term.kanji.filter { it.character == character }
             val deck = deckWords(character)
             if (entries.isNotEmpty()) {
@@ -923,12 +923,12 @@ class ResultsHtml(
         }
         val readings = listOf("On" to combined.on, "Kun" to combined.kun).filter { it.second.isNotEmpty() }
         if (readings.isNotEmpty()) {
-            append("<div class=\"kanji-readings\" lang=\"ja\">")
+            append("<div class=\"kanji-readings\" lang=\"${ActiveLanguage.current.code}\">")
             readings.joinTo(this, " · ") { (label, list) -> "<span class=\"kanji-label\">$label</span> " + kanjiReadings(list) }
             append("</div>")
         }
         if (combined.inWords.isNotEmpty()) {
-            append("<div class=\"kanji-readings\" lang=\"ja\"><span class=\"kanji-label\">").append(if (readings.isEmpty()) "Readings" else "Also in words")
+            append("<div class=\"kanji-readings\" lang=\"${ActiveLanguage.current.code}\"><span class=\"kanji-label\">").append(if (readings.isEmpty()) "Readings" else "Also in words")
             append("</span> ").append(kanjiReadings(combined.inWords)).append("</div>")
         }
         if (combined.numbers.isNotEmpty()) append("<div class=\"kanji-numbers\">").append(combined.numbers.joinToString(" · ") { Html.escape(it) }).append("</div>")
@@ -945,7 +945,7 @@ class ResultsHtml(
         val readings = listOf("On" to KanjiCards.ON, "Kun" to KanjiCards.KUN, "Readings" to KanjiCards.USAGE)
             .map { (label, kind) -> label to info.readings.filter { it.kind == kind } }.filter { it.second.isNotEmpty() }
         if (readings.isNotEmpty()) {
-            append("<div class=\"kanji-readings\" lang=\"ja\">")
+            append("<div class=\"kanji-readings\" lang=\"${ActiveLanguage.current.code}\">")
             readings.joinTo(this, " · ") { (label, list) -> "<span class=\"kanji-label\">$label</span> " + kanjiReadings(list.map { KanjiCards.Readings(listOf(it.text), it.shareText) }) }
             append("</div>")
         }
@@ -961,7 +961,7 @@ class ResultsHtml(
     private fun StringBuilder.kanjiWordsAndNotes(words: List<String>, notes: List<Pair<String, String>>, deck: List<Pair<String, Int>>) {
         if (words.isNotEmpty()) {
             val colors = deck.toMap()
-            append("<div class=\"kanji-words\" lang=\"ja\"><span class=\"kanji-label\">Words</span> ")
+            append("<div class=\"kanji-words\" lang=\"${ActiveLanguage.current.code}\"><span class=\"kanji-label\">Words</span> ")
             for ((i, word) in commonestFirst(words).withIndex()) {
                 if (i > 0) append("、")
                 append("<span class=\"kanji-word")
@@ -971,7 +971,7 @@ class ResultsHtml(
             append("</div>")
         }
         for ((label, text) in notes) {
-            append("<div class=\"kanji-numbers\" lang=\"ja\"><span class=\"kanji-label\">").append(Html.escape(label)).append("</span> ").append(Html.escape(text)).append("</div>")
+            append("<div class=\"kanji-numbers\" lang=\"${ActiveLanguage.current.code}\"><span class=\"kanji-label\">").append(Html.escape(label)).append("</span> ").append(Html.escape(text)).append("</div>")
         }
     }
 
@@ -1024,8 +1024,8 @@ class ResultsHtml(
         if (!typed) append("\" id=\"tile$index")
         if (tabs != null) append("\" data-tabs=\"").append(Html.escape(tabs.joinToString(" ")))
         append("\"><div class=\"tile-head\" onclick=\"").append(onclick).append("\">")
-        append("<div class=\"tile-reading\" lang=\"ja\">").append(if (term.reading != term.expression) Html.escape(term.reading) else "&nbsp;").append("</div>")
-        append("<div class=\"tile-word\" lang=\"ja\">").append(Html.escape(term.expression)).append("</div>")
+        append("<div class=\"tile-reading\" lang=\"${ActiveLanguage.current.code}\">").append(if (term.reading != term.expression) Html.escape(term.reading) else "&nbsp;").append("</div>")
+        append("<div class=\"tile-word\" lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(term.expression)).append("</div>")
         append("<div class=\"tile-gloss\">").append(Html.escape(gloss)).append("</div></div>")
     }
 
@@ -1135,7 +1135,7 @@ class ResultsHtml(
     private fun StringBuilder.kanji(character: String, entries: List<KanjiEntry>, tags: List<Tags.Tag>, frequencies: Frequencies, tabs: String? = null) {
         append("<div class=\"entry kanji\"")
         if (tabs != null) append(" data-tabs=\"").append(Html.escape(tabs)).append('"')
-        append("><div class=\"header\"><span class=\"character\" lang=\"ja\">")
+        append("><div class=\"header\"><span class=\"character\" lang=\"${ActiveLanguage.current.code}\">")
         append(Html.escape(character)).append("</span>").append(FOLD_BUTTON).append("</div><div class=\"tags\">")
         for (tag in tags) tag(tag)
         frequencyTags(entries.flatMap { it.frequencies }.distinct(), frequencies, kanji = true)
@@ -1173,7 +1173,7 @@ class ResultsHtml(
         kanjiPageRow(character, words.isNotEmpty())
         if (words.isEmpty()) return
         fun StringBuilder.word(word: String, color: Int) {
-            append("<span class=\"deck-word\" lang=\"ja\" data-query=\"").append(Html.escape(word)).append("\" style=\"border-bottom-color: ")
+            append("<span class=\"deck-word\" lang=\"${ActiveLanguage.current.code}\" data-query=\"").append(Html.escape(word)).append("\" style=\"border-bottom-color: ")
                 .append(String.format("#%06X", color and 0xFFFFFF)).append("\">").append(Html.escape(word)).append("</span> ")
         }
         append("<div class=\"kanji-deck\"><span class=\"kanji-label\">In your deck</span> ").append(words.size).append(" ")
@@ -1192,6 +1192,7 @@ class ResultsHtml(
      * by there ([kanjiRule]), in its colour. Nothing if it's in neither.
      */
     private fun StringBuilder.kanjiPageRow(character: String, inDeck: Boolean) {
+        if (!ActiveLanguage.current.isJapanese) return
         val section = KanjiLevels.sectionOf(character, inDeck)
         val rule = kanjiRule(character)
         if (section == null && rule == null) return
@@ -1213,7 +1214,7 @@ class ResultsHtml(
         val parts = data.parts(character)
         val usedIn = data.usedIn(character)
         if (parts.isEmpty() && usedIn.isEmpty()) return
-        append("<div class=\"kanji-parts\" lang=\"ja\">")
+        append("<div class=\"kanji-parts\" lang=\"${ActiveLanguage.current.code}\">")
         if (parts.isNotEmpty()) {
             append("<div><span class=\"kanji-label\">Parts</span> ")
             parts.joinTo(this, " + ") { kanjiLink(it.kanji, it.label) }
@@ -1267,7 +1268,7 @@ class ResultsHtml(
     /** A word's forms from the dictionary's to the sentence's, for a construction's row (setGrammarSteps) */
     fun grammarSteps(steps: List<Grammar.Step>): String = steps.joinToString("") { step ->
         val inflection = step.inflection?.let { "<small>${Html.escape(it)}</small>" }.orEmpty()
-        "<span class=\"grammar-step\"><span lang=\"ja\">${Html.escape(step.form)}</span>$inflection</span>"
+        "<span class=\"grammar-step\"><span lang=\"${ActiveLanguage.current.code}\">${Html.escape(step.form)}</span>$inflection</span>"
     }
 
     /**
@@ -1280,7 +1281,7 @@ class ResultsHtml(
         val html = StringBuilder()
         for ((pattern, list) in listOf("$word*" to words.starting, "*$word" to words.ending, "**$word**" to words.inside)) {
             if (list.isEmpty()) continue
-            html.append("<div class=\"words-with-line\" lang=\"ja\"><span class=\"kanji-label\">")
+            html.append("<div class=\"words-with-line\" lang=\"${ActiveLanguage.current.code}\"><span class=\"kanji-label\">")
                 .append(Html.escape(pattern.replace("**", "…").replace("*", "…"))).append("</span> ")
             for (headword in list.take(limit)) {
                 html.append("<span class=\"word-with\" data-query=\"").append(Html.escape(headword.expression)).append("\">")
@@ -1345,8 +1346,8 @@ class ResultsHtml(
                 append("<div class=\"example-group-label\">")
                 when {
                     group.particle == null -> append("Other")
-                    side.before -> append("<span lang=\"ja\">").append(Html.escape(group.particle)).append("〜</span>")
-                    else -> append("<span lang=\"ja\">〜").append(Html.escape(group.particle)).append("</span>")
+                    side.before -> append("<span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(group.particle)).append("〜</span>")
+                    else -> append("<span lang=\"${ActiveLanguage.current.code}\">〜").append(Html.escape(group.particle)).append("</span>")
                 }
                 append(" <span class=\"example-share\">").append(group.count).append(" · ")
                     .append(String.format(Locale.ROOT, "%.1f%%", group.count * 100.0 / total)).append("</span></div>")
@@ -1371,7 +1372,7 @@ class ResultsHtml(
         example.image?.let {
             append("<div class=\"example-image\" role=\"button\" aria-label=\"Picture\" data-url=\"").append(Html.escape(it)).append("\" onclick=\"viewExampleImage(this)\"></div>")
         }
-        append("<div class=\"example-sentence\" lang=\"ja\">")
+        append("<div class=\"example-sentence\" lang=\"${ActiveLanguage.current.code}\">")
         append(ExampleSentences.sentenceHtml(example))
         example.audio?.let { append(" <button class=\"example-audio\" data-url=\"").append(Html.escape(it)).append("\" onclick=\"yomitori({type: 'playExample', url: this.dataset.url})\" aria-label=\"Audio\">${ResultIcons.AUDIO}</button>") }
         append("</div>")
@@ -1422,7 +1423,7 @@ class ResultsHtml(
         if (rule.formOf != null) {
             append("<span class=\"tag anki-form\" id=\"anki").append(index).append("\" data-details=\"").append(Html.escape(details))
             append("\" role=\"button\" tabindex=\"0\" onclick=\"showTag(this)\"><span class=\"label\"><span class=\"dot\" aria-hidden=\"true\" style=\"color: ")
-            append(String.format("#%06X", rgb)).append("\">●</span> ").append(Html.escape(name)).append(" · <span lang=\"ja\">").append(Html.escape(rule.formOf)).append("</span>")
+            append(String.format("#%06X", rgb)).append("\">●</span> ").append(Html.escape(name)).append(" · <span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(rule.formOf)).append("</span>")
             memoryLevel(memory)
             append("</span></span>")
             return
