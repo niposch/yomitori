@@ -687,6 +687,26 @@ class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel
 
     /** The characters read in [line], and how many steps the recognizer took along it */
     private fun recognize(line: Picture): Pair<List<Read>, Int> {
+        val output = run(line)
+        val steps = output.shape[1].toInt()
+        val count = output.shape[2].toInt()
+        return decode(output.values, steps, count) to steps
+    }
+
+    /**
+     * What the one character in [picture] may be, the likeliest first: each by its best
+     * probability anywhere along the picture. For handwriting (HandwrittenKanji).
+     */
+    fun character(picture: Picture): List<String> {
+        val output = run(picture)
+        val count = output.shape[2].toInt()
+        val best = FloatArray(min(count, classes.size))
+        for (t in 0 until output.shape[1].toInt()) for (k in best.indices) best[k] = max(best[k], output.values[t * count + k])
+        return (1 until best.size).filter { allowed[it] && classes[it].isNotBlank() }.sortedByDescending { best[it] }.take(CANDIDATES).map { classes[it] }
+    }
+
+    /** The recognizer's output for [line]: for each step along it, each class's probability */
+    private fun run(line: Picture): Tensor {
         val w = max(16, ceil(REC_HEIGHT.toDouble() * line.width / line.height).toInt())
         val scaled = line.scaled(w, REC_HEIGHT)
         val input = FloatArray(3 * w * REC_HEIGHT)
@@ -694,10 +714,7 @@ class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel
             val shift = c * 8
             for (i in 0 until w * REC_HEIGHT) input[c * w * REC_HEIGHT + i] = (((scaled.pixels[i] shr shift) and 0xff) / 255f - 0.5f) / 0.5f
         }
-        val output = recognizer.run(input, longArrayOf(1, 3, REC_HEIGHT.toLong(), w.toLong()))
-        val steps = output.shape[1].toInt()
-        val count = output.shape[2].toInt()
-        return decode(output.values, steps, count) to steps
+        return recognizer.run(input, longArrayOf(1, 3, REC_HEIGHT.toLong(), w.toLong()))
     }
 
     /**
@@ -925,6 +942,9 @@ class PaddleOcr(private val detector: OcrModel, private val recognizer: OcrModel
         private const val BOX_SCORE = 0.6
         private const val UNCLIP = 1.5
         private const val REC_HEIGHT = 48
+
+        /** How many candidates [character] gives: kana and the like among them are dropped later */
+        private const val CANDIDATES = 40
 
         /** A character's alternatives: at most this many, each at least this likely at one of its steps */
         private const val ALTERNATIVES = 3

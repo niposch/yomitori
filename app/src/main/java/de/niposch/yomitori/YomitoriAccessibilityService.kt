@@ -38,6 +38,11 @@ class YomitoriAccessibilityService : AccessibilityService() {
     /** When the app the screen is from last scrolled or changed what it shows, for [scrollAndShow] */
     private var lastChangeAt = 0L
 
+    /** Whether the overlay's sheet shows, which the floating button makes way for */
+    fun sheetShows(shows: Boolean) {
+        button?.hidden = shows
+    }
+
     override fun onServiceConnected() {
         instance = this
         // For Setup to tell, once it's off, that it was on: the phone stopping Yomitori switches it off

@@ -206,7 +206,7 @@ android {
         buildConfigField("boolean", "LFM2", "$lfm2")
         // Instrumented tests (scripts/emulator.sh ocr-test): OCR on saved screens
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // ONNX Runtime, ML Kit and the translation (slimt, llama.cpp) come with native code; only phones
+        // ONNX Runtime and the translation (slimt, llama.cpp) come with native code; only phones
         // (arm64) and the emulator (x86_64).
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -286,13 +286,9 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
-    // OCR: PaddleOCR's models (in the assets, the root build.gradle.kts) run with ONNX Runtime.
+    // OCR and handwriting: PaddleOCR's models (in the assets, the root build.gradle.kts) run with ONNX Runtime.
     // Both open source (Apache-2.0, MIT).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
-    // On-device handwriting recognition for the search page's pad; its Japanese model is
-    // downloaded from Google on first use. Closed source (Google APIs Terms of Service): fine for
-    // building it yourself, but see the README before distributing APKs.
-    implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
     // The camera page: CameraX (Apache-2.0), at the newest that builds with compileSdk 35. The page
     // is a plain Activity with a lifecycle of its own (LifecycleRegistry) for it.
     implementation("androidx.camera:camera-camera2:1.5.3")

@@ -413,6 +413,7 @@ class LookupActivity : Activity() {
         super.onStart()
         showing = true
         leftOpen = null
+        YomitoriAccessibilityService.instance?.sheetShows(panel.visibility == View.VISIBLE)
     }
 
     override fun onResume() {
@@ -439,6 +440,7 @@ class LookupActivity : Activity() {
         // Opening again with another profile's settings decides in onResume
         if (!isChangingConfigurations) MediaPause.release(this)
         showing = false
+        YomitoriAccessibilityService.instance?.sheetShows(false)
         // The keyboard Yomitori hid for the capture may show again, for the app it belongs to.
         YomitoriAccessibilityService.instance?.restoreKeyboard()
         super.onStop()
@@ -1759,6 +1761,7 @@ class LookupActivity : Activity() {
             panel.stop()
         }
         panel.visibility = if (shown) View.VISIBLE else View.GONE
+        if (showing) YomitoriAccessibilityService.instance?.sheetShows(shown)
         badge.visibility = if (hasText) View.GONE else View.VISIBLE
         val trayShown = !hasText
         if (trayShown && tray.visibility != View.VISIBLE) scrollTrayHome()

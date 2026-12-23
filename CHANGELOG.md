@@ -12,9 +12,11 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 ## 6.3.0
 
 - **At home on a tablet.** On its side, the lookup sheet is a panel at the side of the screen away from the word tapped, search keeps home and your searches beside the results, and the settings their list beside the page. Upright, the sheet and the pages are a column in the middle instead of as wide as the screen. Phones stay as they are.
+- **The floating button makes way for the sheet**, whose ✕ it could cover. It's back once the sheet is closed.
 
-## 6.1.1
+## 6.2.0
 
+- **Writing kanji by hand works without Google**: the text recognition that reads pictures reads your strokes now, together with [kanjirecog](https://github.com/quen/kanjirecog) for the rarer kanji. There's nothing to download any more, and Google's ML Kit, which reports usage to Google, is gone from the app.
 - **The sheet always covers the glow round the screen**, down to the bottom edge too, where it used to show under the sheet.
 
 ## 6.1.0

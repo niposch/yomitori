@@ -114,7 +114,7 @@ object OnDeviceTranslation {
 
     /**
      * Deletes the translation models Google's ML Kit downloaded, which Yomitori translated with
-     * before (about 30 MB per language); ML Kit's other files are the handwriting pad's.
+     * before (about 30 MB per language).
      */
     fun deleteMlKitModels(context: Context) {
         val app = context.applicationContext

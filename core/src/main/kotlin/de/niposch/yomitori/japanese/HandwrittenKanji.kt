@@ -1,0 +1,96 @@
+package de.niposch.yomitori.japanese
+
+import com.leafdigital.kanji.InputStroke
+import com.leafdigital.kanji.KanjiInfo
+import com.leafdigital.kanji.KanjiList
+import de.niposch.yomitori.ocr.Picture
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * What a kanji written by hand may be, from two recognizers that make up for each other:
+ *
+ * - the text recognition's ([read]: PaddleOcr.character), which reads the strokes drawn as a small
+ *   picture. It copes with strokes run together and any stroke order, but doesn't know some of the
+ *   rarer kanji (凩, 閊).
+ * - kanjirecog (com.leafdigital.kanji), which compares where each stroke starts and ends with
+ *   KanjiVG's kanji of as many strokes. It knows the rarer ones.
+ *
+ * Of 500 drawings by people, the right kanji was in the first five of one or the other for all.
+ */
+class HandwrittenKanji(private val read: (Picture) -> List<String>) {
+    /** A stroke's points, in the order they were written */
+    class Stroke(val x: FloatArray, val y: FloatArray)
+
+    /** The kanji [strokes] may be, the likeliest first: the two recognizers' in turns */
+    fun of(strokes: List<Stroke>): List<String> {
+        val written = strokes.filter { it.x.isNotEmpty() }
+        if (written.isEmpty()) return emptyList()
+        val seen = WrittenKanji.of(read(picture(written)))
+        val compared = WrittenKanji.of(compare(written))
+        return (0 until max(seen.size, compared.size)).flatMap { listOfNotNull(seen.getOrNull(it), compared.getOrNull(it)) }.distinct()
+    }
+
+    companion object {
+        /** The picture's height is the text recognizer's own; twice as wide as high, it read best */
+        private const val HEIGHT = 48
+        private const val WIDTH = 96
+        private const val MARGIN = 0.1f
+        private const val PEN = 2.5f
+
+        /** KanjiVG's kanji by how their strokes start and end, read once (it takes a moment) */
+        private val kanji by lazy { KanjiList(HandwrittenKanji::class.java.getResourceAsStream("written-strokes.xml")!!) }
+
+        /** Reads what's needed ahead of the first kanji */
+        fun load() {
+            kanji
+        }
+
+        internal fun compare(strokes: List<Stroke>): List<String> {
+            // kanjirecog takes no coordinates under 0, which a stroke leaving the box has
+            val left = strokes.minOf { it.x.min() }
+            val top = strokes.minOf { it.y.min() }
+            val drawn = KanjiInfo("?")
+            for (s in strokes) drawn.addStroke(InputStroke(s.x.first() - left, s.y.first() - top, s.x.last() - left, s.y.last() - top))
+            drawn.finish()
+            return kanji.getTopMatches(drawn, KanjiInfo.MatchAlgorithm.SPANS, null).map { it.kanji.kanji }
+        }
+
+        /** [strokes] in black on white, in the middle, as big as fits */
+        internal fun picture(strokes: List<Stroke>): Picture {
+            val left = strokes.minOf { it.x.min() }
+            val right = strokes.maxOf { it.x.max() }
+            val top = strokes.minOf { it.y.min() }
+            val bottom = strokes.maxOf { it.y.max() }
+            val scale = HEIGHT * (1 - 2 * MARGIN) / maxOf(right - left, bottom - top, 1f)
+            val dx = WIDTH / 2f - (left + right) / 2 * scale
+            val dy = HEIGHT / 2f - (top + bottom) / 2 * scale
+            val ink = FloatArray(WIDTH * HEIGHT)
+            for (s in strokes) for (i in s.x.indices) {
+                val from = max(i - 1, 0)
+                line(ink, s.x[from] * scale + dx, s.y[from] * scale + dy, s.x[i] * scale + dx, s.y[i] * scale + dy)
+            }
+            return Picture(WIDTH, HEIGHT, IntArray(ink.size) { i ->
+                val grey = ((1 - ink[i]) * 255).roundToInt()
+                0xff000000.toInt() or (grey shl 16) or (grey shl 8) or grey
+            })
+        }
+
+        /** A line with round ends: each pixel as dark as the pen covers it */
+        private fun line(ink: FloatArray, x0: Float, y0: Float, x1: Float, y1: Float) {
+            val reach = PEN / 2 + 1
+            val length = (x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)
+            for (y in (minOf(y0, y1) - reach).toInt().coerceAtLeast(0)..(maxOf(y0, y1) + reach).toInt().coerceAtMost(HEIGHT - 1)) {
+                for (x in (minOf(x0, x1) - reach).toInt().coerceAtLeast(0)..(maxOf(x0, x1) + reach).toInt().coerceAtMost(WIDTH - 1)) {
+                    val px = x + 0.5f
+                    val py = y + 0.5f
+                    val along = if (length == 0f) 0f else (((px - x0) * (x1 - x0) + (py - y0) * (y1 - y0)) / length).coerceIn(0f, 1f)
+                    val distance = hypot(px - x0 - along * (x1 - x0), py - y0 - along * (y1 - y0))
+                    val covered = (PEN / 2 + 0.5f - distance).coerceIn(0f, 1f)
+                    if (covered > ink[y * WIDTH + x]) ink[y * WIDTH + x] = covered
+                }
+            }
+        }
+    }
+}

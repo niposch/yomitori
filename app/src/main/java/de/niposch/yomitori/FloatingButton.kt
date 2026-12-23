@@ -81,7 +81,7 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
      * see-through, until [back].
      */
     fun away(then: () -> Unit) {
-        val view = button ?: return then()
+        val view = button?.takeUnless { hidden } ?: return then()
         var called = false
         val once = Runnable {
             if (!called) {
@@ -98,6 +98,13 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
     fun back() {
         button?.alpha = 1f
     }
+
+    /** While the overlay's sheet shows, which has a cross of its own the button could be over */
+    var hidden = false
+        set(value) {
+            field = value
+            button?.visibility = if (value) View.GONE else View.VISIBLE
+        }
 
     private fun update() {
         val locked = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked && !WakeGuard.opensOnLockScreen(service)
@@ -122,6 +129,7 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
         listen(view)
         windows.addView(view, at)
         button = view
+        hidden = hidden
         place()
     }
 

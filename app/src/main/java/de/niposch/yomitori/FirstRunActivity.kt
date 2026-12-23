@@ -68,7 +68,6 @@ class FirstRunActivity : Activity() {
         }
         // Ticked unless it would take mobile data
         extras.isChecked = savedInstanceState?.getBoolean(KEY_EXTRAS) ?: !getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
-        Downloads.check()
         // A download that failed: back to the list, which says why
         findViewById<View>(R.id.first_downloads).setOnClickListener { if (Downloads.dictionariesFailed) show(STEP_DICTIONARIES) }
         findViewById<Button>(R.id.first_own_files).setOnClickListener { startActivity(MainActivity.Pages.dictionaries(this)) }
