@@ -14,9 +14,9 @@ Yomitori reads the Japanese on your screen, in apps, web pages, games, videos an
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/tap.png" width="240" alt="A word tapped on a Japanese page, with its reading and meaning in a small sheet"> | <img src="docs/screenshots/lookup.png" width="240" alt="The sheet pulled up: the sentence, the grammar in it and the dictionary's entries"> | <img src="docs/screenshots/translate.png" width="240" alt="The same screen with English drawn over the Japanese"> |
 
-| Search | Pictures and manga | Set up in three steps |
+| Search | Pictures and manga | Write a kanji |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/search.png" width="240" alt="The search page: tabesaserareta typed in romaji finds 食べる"> | <img src="docs/screenshots/manga.png" width="240" alt="A word looked up in a manga page's speech bubble"> | <img src="docs/screenshots/setup.png" width="240" alt="The first step of the setup: dictionaries to download"> |
+| <img src="docs/screenshots/search.png" width="240" alt="The search page: tabesaserareta typed in romaji finds 食べる"> | <img src="docs/screenshots/manga.png" width="240" alt="A word looked up in a manga page's speech bubble"> | <img src="docs/screenshots/write.png" width="240" alt="駅 written with a finger, and its entry in the kanji dictionary"> |
 
 ## What it does
 
@@ -71,7 +71,7 @@ If you want to pass on an APK you built, build it with `--no-lfm2`: LFM2, one of
 
 Yomitori is a fork of **[Hiroi 拾い](https://github.com/kvth/hiroi) by Kevin Thomas**, and most of what it can do comes from there. This fork is about being simpler to use: nothing drawn over the original picture, swiping to select, a short setup and calmer pages, plus grammar hints and a button of its own. It isn't made or endorsed by Hiroi's author, so please report problems with Yomitori here, not there.
 
-It also builds on [Yomitan](https://github.com/yomidevs/yomitan), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [Firefox Translations](https://github.com/mozilla/translations), [jplens](https://github.com/charlie-1206/jplens), [Sudachi](https://github.com/WorksApplications/Sudachi) and others: see [the credits](docs/credits.md).
+It also builds on [Yomitan](https://github.com/yomidevs/yomitan), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [kanjirecog](https://github.com/quen/kanjirecog), [Firefox Translations](https://github.com/mozilla/translations), [jplens](https://github.com/charlie-1206/jplens), [Sudachi](https://github.com/WorksApplications/Sudachi) and others: see [the credits](docs/credits.md).
 
 ## License
 
