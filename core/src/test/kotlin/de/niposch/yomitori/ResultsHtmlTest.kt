@@ -1023,6 +1023,30 @@ class ResultsHtmlTest {
     }
 
     @Test
+    fun showsResultsInShortUntilAllDetails() {
+        var look = ResultsHtml.Look(calm = true)
+        val results = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA"), look = { look })
+        assertTrue("<body class=\"calm\"></body>" in results.shell())
+        val example = """[{"type": "structured-content", "content": [{"tag": "ul", "data": {"content": "glossary"}, "content": [{"tag": "li", "content": "to reach"}, {"tag": "li", "content": "to arrive"}]},
+            {"tag": "div", "data": {"content": "example-sentence"}, "content": [{"tag": "div", "data": {"content": "example-sentence-a"}, "content": "手が届く。"}, {"tag": "div", "data": {"content": "example-sentence-b"}, "content": "I can reach."}]}]}]"""
+        val word = term.copy(entries = listOf(TermEntry("届く", "とどく", "", "v5", 0, example, 0, "", "Jitendex", 1)))
+        fun page(word: TermGroup) = results.Page(LookupResult(0, 6, listOf(word), emptyList()), null, emptyMap(), cards = false).show().replace("\\\"", "\"").replace("<\\/", "</")
+        val html = page(word)
+        assertTrue(html, "<div class=\"entry has-example\">" in html && "<div class=\"in-short\" lang=\"en\"><div class=\"sense\">to reach; to arrive</div>" in html)
+        assertTrue(html, "<div class=\"example-sentence\" lang=\"ja\">手が届く。</div><div class=\"example-translation\">I can reach.</div>" in html)
+        assertTrue(html, "<span class=\"common\">Common word</span>" in html && "class=\"details-toggle\"" in html)
+        // All of it is in the page too, for "All details"
+        assertTrue(html, "<ol class=\"definitions\"" in html && "tag frequency" in html)
+        // Nothing to say in short: all of it at once
+        val picture = page(term.copy(entries = listOf(TermEntry("届く", "とどく", "", "v5", 0, """[{"type": "image", "path": "a.png"}]""", 0, "", "Pictures", 1))))
+        assertTrue(picture, "<div class=\"entry detailed\">" in picture && "class=\"in-short\"" !in picture)
+        // Switched off, the page that stays loaded is told
+        look = ResultsHtml.Look()
+        val detailed = page(word)
+        assertTrue(detailed, "setCalm(false);showResults(" in detailed && "class=\"in-short\"" !in detailed && "details-toggle" !in detailed)
+    }
+
+    @Test
     fun givesEachResultAShowMoreButton() {
         val page = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA"))
         val first = page.Page(LookupResult(0, 6, listOf(term, term), emptyList()), null, emptyMap(), cards = false)

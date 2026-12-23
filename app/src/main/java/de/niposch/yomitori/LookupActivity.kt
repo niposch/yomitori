@@ -73,6 +73,7 @@ import de.niposch.yomitori.settings.copy
 import de.niposch.yomitori.settings.profilePreferences
 import de.niposch.yomitori.share.FileTransfer
 import de.niposch.yomitori.share.ShareMenu
+import de.niposch.yomitori.share.ShareTargets
 import de.niposch.yomitori.stats.LookupHistory
 import de.niposch.yomitori.stats.get
 import de.niposch.yomitori.translation.Lfm2Translation
@@ -112,8 +113,7 @@ class LookupActivity : Activity() {
     // button at its right end; then the word looked up in short ([preview]), or, pulled up
     // ([sheetFull]), the box's text, its translation and the results. Done, while the text is corrected.
     private lateinit var actions: LinearLayout
-    private lateinit var readAgainButton: ImageButton
-    private lateinit var hideButton: ImageButton
+    private lateinit var sheetMenuButton: ImageButton // ⋯, what else can be done with the sheet's text ([showSheetMenu])
     private var sheetFull = false // pulled up: stays so for the next word, until slid down
     private var sheetMax = false // pulled up further, over all of the screen
     private var allShown = false // all boxes' text ([showAll]), which gets more room than one box's
@@ -141,10 +141,13 @@ class LookupActivity : Activity() {
     private lateinit var previewAnki: TextView
     private var liftAnimation: ValueAnimator? = null
     private lateinit var buttons: LinearLayout
-    private lateinit var rowBadge: OverlayBadge
-    private lateinit var joinButton: ImageButton
+    private lateinit var joinDoneButton: ImageButton // while joining, in place of the others
     private lateinit var translateBoxButton: ImageButton
     private lateinit var boxActions: List<View>
+    private lateinit var ownButtons: Map<SheetTool, ImageButton>
+    private lateinit var sheetTools: LinearLayout // those chosen, and the apps the sentence can go to ([showSheetTools])
+    private lateinit var misread: LinearLayout // what else OCR may have seen in the word ([showMisread])
+    private lateinit var misreadRow: View
 
     // Join: a tap on a box joins it onto the one in the panel, until Done ([setJoining]), as the line above the row says
     private var joining = false
@@ -213,7 +216,6 @@ class LookupActivity : Activity() {
 
     private lateinit var lookup: DictionaryLookup
     private lateinit var resultsWebFrame: FrameLayout
-    private lateinit var sizeButton: ImageButton
     private var shownBlock: TextBlock? = null // the box whose text the panel shows, for the on-screen highlight
     private var lookedUp: Pair<Int, Int>? = null // the looked-up word in the panel's text, whose sentence is translated
     private var shownFound: Lookup.Found? = null // its results
@@ -257,7 +259,6 @@ class LookupActivity : Activity() {
     private var badgePlace: Pair<Float, Float>? = null // dragged to, for the app; null: where it hides the least
     private var dragging = false // the badge or the panel, which then stays where the finger has it
     private val scanner: ExecutorService = Executors.newSingleThreadExecutor() // OCR, apart from lookups
-    private val areaReader: ExecutorService = Executors.newSingleThreadExecutor() // OCR of areas marked by hand, apart from the screen's
     private var readBlocks: List<TextBlock> = emptyList() // the boxes as read with the screen, before fixes
     private var fixes = BoxFixes() // areas read and boxes removed by hand
     private var scanning = false
@@ -475,9 +476,8 @@ class LookupActivity : Activity() {
             editing -> applyEdit()
             joining -> setJoining(false)
             ::lookup.isInitialized && lookup.back() -> {}
-            // A step down, as sliding the sheet down is
-            hasText && sheetFull -> sheetDown()
-            hasText -> showHint()
+            // Away at once, however far it's pulled up; again before it's gone, the scanner too
+            hasText && !sheetClosing -> closeSheet()
             statsShown -> closeStats()
             else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
@@ -489,7 +489,6 @@ class LookupActivity : Activity() {
         screenTranslator.shutdownNow()
         backgroundTranslator.shutdownNow()
         scanner.shutdownNow()
-        areaReader.shutdownNow()
         saver.shutdown() // a save under way finishes
         marker.shutdownNow()
         KnownWords.listeners -= onKnownWordsChanged
@@ -617,20 +616,6 @@ class LookupActivity : Activity() {
             visibility = View.GONE
         }
 
-        // A box's: what's done with the box's text, then the round button (back to its icons)
-        rowBadge = OverlayBadge(
-            this,
-            themeColor(android.R.attr.colorBackground),
-            themeColor(android.R.attr.textColorPrimary),
-            themeColor(android.R.attr.textColorSecondary),
-            themeColor(android.R.attr.colorAccent),
-            sizeDp = ROW_BADGE_DP,
-        ).apply {
-            elevation = 0f
-            setOnClickListener { showHint() }
-            setOnLongClickListener { finish(); true }
-        }
-        val strip = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         // The results' tabs in short, instead of a line of them over the results
         tabsButton = TextView(this).apply {
             textSize = 14f
@@ -640,36 +625,32 @@ class LookupActivity : Activity() {
             setPadding(pad, 0, pad, 0)
             background = themeDrawable(android.R.attr.selectableItemBackgroundBorderless)
             visibility = View.GONE
-            setOnClickListener { showTabsMenu() }
+            maxWidth = (160 * dp).toInt()
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            setOnClickListener { showTabsMenu(it) }
         }
-        strip.addView(tabsButton, LinearLayout.LayoutParams(WRAP_CONTENT, (44 * dp).toInt()))
-        fun rowIcon(button: ImageButton) = button.also { strip.addView(it, LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt())) }
-        val copy = rowIcon(icon(R.drawable.ic_copy, R.string.copy) { ShareMenu.copy(this, barText()) })
-        val selectAll = rowIcon(icon(R.drawable.ic_select_all, R.string.select_all) { selectAll() })
-        translateBoxButton = rowIcon(icon(R.drawable.ic_translate, R.string.translate_box) { translateShown() })
-        val share = rowIcon(icon(R.drawable.ic_share, R.string.share) { showShareMenu() })
-        val edit = rowIcon(icon(R.drawable.ic_edit, R.string.edit_text) { startEdit() })
-        joinButton = rowIcon(icon(R.drawable.ic_join, R.string.join_boxes) { setJoining(!joining) })
-        readAgainButton = rowIcon(icon(R.drawable.ic_read_again, R.string.read_again) { readAgain() })
-        hideButton = rowIcon(icon(R.drawable.ic_hide, R.string.hide_box) { notText() })
-        val iconRow = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            isHorizontalFadingEdgeEnabled = true
-            setFadingEdgeLength((24 * dp).toInt())
-            overScrollMode = View.OVER_SCROLL_NEVER
-            addView(strip)
-        }
-        // Over all of the screen, or as it was
-        sizeButton = icon(R.drawable.ic_full_screen, R.string.sheet_full_screen) { setSheetMax(!sheetMax) }
-        // The round button at the right, where the thumb is
+        // What's done often; the rest in ⋯, with its name
+        translateBoxButton = icon(R.drawable.ic_translate, R.string.translate_box) { translateShown() }
+        ownButtons = mapOf(
+            SheetTool.TRANSLATE to translateBoxButton,
+            SheetTool.COPY to icon(R.drawable.ic_copy, R.string.copy) { ShareMenu.copy(this, barText()) },
+            SheetTool.CORRECT to icon(R.drawable.ic_edit, R.string.edit_text) { startEdit() },
+            SheetTool.SHARE to icon(R.drawable.ic_share, R.string.share) { showShareMenu() },
+        )
+        sheetTools = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        showSheetTools()
+        joinDoneButton = icon(R.drawable.ic_done, R.string.join_done) { setJoining(false) }
+        sheetMenuButton = icon(R.drawable.ic_more, R.string.more_buttons) { showSheetMenu() }
         actions = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(iconRow, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(sizeButton, LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()))
-            addView(rowBadge, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { setMargins((4 * dp).toInt(), (2 * dp).toInt(), 0, (2 * dp).toInt()) })
+            val size = (44 * dp).toInt()
+            addView(sheetTools, LinearLayout.LayoutParams(WRAP_CONTENT, size))
+            addView(FrameLayout(context).apply { addView(tabsButton, FrameLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT)) }, LinearLayout.LayoutParams(0, size, 1f))
+            for (button in listOf(joinDoneButton, sheetMenuButton, icon(R.drawable.ic_close, R.string.close_sheet) { closeSheet() })) addView(button, LinearLayout.LayoutParams(size, size))
         }
         // Hidden while boxes are joined, but for Done
-        boxActions = listOf(copy, selectAll, translateBoxButton, share, edit, readAgainButton, hideButton)
+        boxActions = listOf(sheetTools, sheetMenuButton)
 
         // While the text is corrected: what a character may be instead, OCR thought; Done, which puts it in the box ([applyEdit])
         alternatives = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -702,6 +683,13 @@ class LookupActivity : Activity() {
             setTextColor(themeColor(android.R.attr.colorAccent))
             setPadding(0, (6 * dp).toInt(), 0, 0)
             visibility = View.GONE
+        }
+        misread = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        misreadRow = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+            visibility = View.GONE
+            addView(misread)
         }
         panelContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -784,6 +772,7 @@ class LookupActivity : Activity() {
             addView(handle, LinearLayout.LayoutParams(MATCH_PARENT, (24 * dp).toInt()))
             addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(joinHint, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(misreadRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(sheetBody, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         root.addView(panel)
@@ -1248,12 +1237,14 @@ class LookupActivity : Activity() {
 
     /**
      * The tabs' icon, while the results show (the sheet pulled up) with more than one tab: the
-     * tab chosen and how many results it has, or all of them for All.
+     * tab chosen and how many results it has, or all of them for All. With results in short, only
+     * for a tab chosen in ⋯, as the way back.
      */
     private fun showTabsButton() {
         if (!::tabsButton.isInitialized) return
         val counts = resultTabs.toMap()
-        val shown = resultTabs.isNotEmpty() && panelContent.visibility == View.VISIBLE && hasText && !editing && !joining
+        val shown = resultTabs.isNotEmpty() && panelContent.visibility == View.VISIBLE && hasText && !editing && !joining &&
+            (selectedTab.isNotEmpty() || DictionarySettings(this).allDetails)
         tabsButton.visibility = if (shown) View.VISIBLE else View.GONE
         if (!shown) return
         val tab = selectedTab.takeIf { it in counts } ?: ""
@@ -1264,8 +1255,8 @@ class LookupActivity : Activity() {
     }
 
     /** The results' tabs to choose from, each with how many results it has, the one chosen ticked */
-    private fun showTabsMenu() {
-        val menu = PopupMenu(this, tabsButton)
+    private fun showTabsMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
         for ((i, pair) in resultTabs.withIndex()) {
             val (tab, count) = pair
             val name = tab.ifEmpty { getString(R.string.tabs_all) }
@@ -1328,6 +1319,7 @@ class LookupActivity : Activity() {
                 showWordInText()
             }
         }
+        showMisread()
         refreshTranslation()
     }
 
@@ -1544,7 +1536,6 @@ class LookupActivity : Activity() {
         val full = placeOf(SheetLevel.FULL)
         val up = if (moving && short > full) ((short - panel.place) / (short - full)).coerceIn(0f, 1f) else 1f
         panelContent.alpha = ((up - 0.1f) / 0.5f).coerceIn(0f, 1f)
-        sizeButton.alpha = panelContent.alpha
         if (laidOut != SheetLevel.SHORT || !hasText || editing) {
             preview.alpha = (1 - up / 0.4f).coerceIn(0f, 1f)
             // Not to be tapped once it's gone
@@ -1573,11 +1564,20 @@ class LookupActivity : Activity() {
         if (sheetFull) setSheetMax(true) else setSheetFull(true)
     }
 
-    private fun sheetDown() = when {
-        sheetMax -> setSheetMax(false)
-        sheetFull && hasPreview -> setSheetFull(false)
-        else -> showHint()
+    /** The sheet down and away from wherever it is, back to the round button; the next word is in short again */
+    private fun closeSheet() {
+        if (!hasText || sheetClosing) return
+        panel.glideTo(root.height.toFloat()) {
+            movingLevel = null
+            sheetFullBeforeAll = null
+            sheetFull = false
+            sheetMax = false
+            showHint()
+        }
     }
+
+    /** Whether the sheet is on its way out of the screen, after which nothing of it shows */
+    private val sheetClosing get() = panel.goal?.let { it >= root.height } == true
 
     /**
      * How high the sheet and its parts are, which is up to how it shows, not to the word: over all
@@ -1635,10 +1635,7 @@ class LookupActivity : Activity() {
         showTabsButton()
         preview.visibility = if (!hasText || editing) View.GONE else if (full) View.INVISIBLE else View.VISIBLE
         actions.visibility = if (hasText && !editing) View.VISIBLE else View.GONE
-        sizeButton.visibility = if (full && hasText && !joining) View.VISIBLE else View.GONE
-        sizeButton.setImageResource(if (sheetMax) R.drawable.ic_full_screen_exit else R.drawable.ic_full_screen)
-        sizeButton.contentDescription = getString(if (sheetMax) R.string.sheet_smaller else R.string.sheet_full_screen)
-        sizeButton.tooltipText = sizeButton.contentDescription
+        misreadRow.visibility = if (hasText && !editing && !joining && misread.childCount > 0) View.VISIBLE else View.GONE
         sizeSheet()
         // Over all of the screen, the picture behind it stays as it is
         if (!sheetMax && !dragging) liftScreen()
@@ -1709,6 +1706,10 @@ class LookupActivity : Activity() {
             // Up from below the screen
             movingLevel = null
             panel.place = root.height.toFloat()
+            panel.glideOnceLaidOut(target = ::restPlace)
+        } else if (shown && sheetClosing) {
+            // Something else to show on its way out: up again from where it is
+            movingLevel = null
             panel.glideOnceLaidOut(target = ::restPlace)
         }
         if (!shown) {
@@ -2052,14 +2053,6 @@ class LookupActivity : Activity() {
         )
         val text = badgeText(count)
         badge.contentDescription = getString(R.string.badge_actions, text)
-        rowBadge.show(
-            percent = stats?.let { percent(it.rules.sumOf { rule -> rule.chars }, it.total) },
-            boxes = count,
-            segments = stats?.let { s -> s.rules.map { OverlayBadge.Segment(it.color, it.chars.toFloat() / s.total) } }.orEmpty(),
-            scanning = scanning || translatingTexts.isNotEmpty(),
-            ocrOnly = ocrOnly(),
-        )
-        rowBadge.contentDescription = getString(R.string.row_badge, text)
     }
 
     /** [button], which switches something on and off, shown [on] in a circle of the accent colour, saying what a tap does */
@@ -2680,36 +2673,142 @@ class LookupActivity : Activity() {
         refreshTranslation()
     }
 
-    /**
-     * The sheet's icons for what it shows: Join for a box (not all boxes' text) with another
-     * box to join, only it (as Done) while joining; Translate on while the box shows its translation.
-     */
+    /** The sheet's icons for what it shows: only Done while joining; Translate on while the box shows its translation. */
     private fun showBoxActions() {
-        joinButton.visibility = if (shownBlock != null && (joining || overlay.blocks.size > 1)) View.VISIBLE else View.GONE
+        joinDoneButton.visibility = if (joining) View.VISIBLE else View.GONE
         boxActions.forEach { it.visibility = if (joining) View.GONE else View.VISIBLE }
-        // For a box: Read again where there's a picture to read
-        if (shownBlock == null || areaPicture() == null) readAgainButton.visibility = View.GONE
-        if (shownBlock == null) hideButton.visibility = View.GONE
         val translated = shownBlock?.let(::translatedOver) ?: translation.shown.isNullOrEmpty().not()
         showToggle(translateBoxButton, translated, R.string.translate_box, R.string.translate_box_off)
         placeSheet()
     }
 
-    /** What the bar's Copy copies: what's selected (the highlight's handles dragged, Select all), else the word looked up, else the panel's text */
+    /**
+     * ⋯, in the sheet: the few things done now and then that nothing else on it does. Join, if
+     * there's another box; all boxes' text; the results' tabs, if there are any; how much shows;
+     * and which buttons are beside it ([SheetButtons]).
+     */
+    private fun showSheetMenu() {
+        val menu = PopupMenu(this, sheetMenuButton)
+        val actions = ArrayList<() -> Unit>()
+        fun add(label: CharSequence, action: () -> Unit) = menu.menu.add(0, actions.size, actions.size, label).also { actions += action }
+        if (shownBlock != null && overlay.blocks.size > 1) add(getString(R.string.menu_join)) { setJoining(true) }
+        if (!allShown) add(getString(R.string.menu_all_text)) { showAll() }
+        if (resultTabs.isNotEmpty() && panelContent.visibility == View.VISIBLE) {
+            add(getString(R.string.menu_dictionary, selectedTab.ifEmpty { getString(R.string.tabs_all) })) { showTabsMenu(sheetMenuButton) }
+        }
+        val settings = DictionarySettings(this)
+        add(getString(R.string.all_details)) {
+            settings.allDetails = !settings.allDetails
+            showTabsButton()
+            // The word again, as it's shown now
+            lookedUp?.let { (start, end) -> lookUpAt(start, quiet = true, until = end) }
+        }.apply {
+            isCheckable = true
+            isChecked = settings.allDetails
+        }
+        add(getString(R.string.sheet_buttons_menu)) { SheetButtons.choose(this) { showSheetTools() } }
+        menu.setOnMenuItemClickListener { item ->
+            actions[item.itemId]()
+            true
+        }
+        menu.show()
+    }
+
+    /** The sheet's buttons as chosen ([SheetButtons]): icons, and a pill with its name for each app the sentence goes to */
+    private fun showSheetTools() {
+        sheetTools.removeAllViews()
+        val size = (44 * dp).toInt()
+        val chosen = SheetButtons.chosen(this)
+        for (button in chosen) when (button) {
+            is SheetButton.Own -> sheetTools.addView(ownButtons.getValue(button.tool), LinearLayout.LayoutParams(size, size))
+            is SheetButton.To -> sheetTools.addView(TextView(this).apply {
+                text = button.target.name
+                textSize = 13f
+                isSingleLine = true
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(themeColor(android.R.attr.colorAccent))
+                val padX = (10 * dp).toInt()
+                val padY = (5 * dp).toInt()
+                setPadding(padX, padY, padX, padY)
+                // As much as the icons, ⋯ and ✕ leave, between them; the tab gets what's left
+                val pills = chosen.count { it is SheetButton.To }
+                val room = resources.displayMetrics.widthPixels - 32 * dp - (chosen.size - pills + 2) * size
+                maxWidth = minOf(96 * dp, room / pills - 6 * dp).toInt()
+                background = GradientDrawable().apply {
+                    setStroke((1 * dp).toInt(), themeColor(android.R.attr.colorAccent))
+                    cornerRadius = 14 * dp
+                }
+                contentDescription = getString(R.string.share_to, button.target.name)
+                tooltipText = contentDescription
+                setOnClickListener { ShareTargets.send(this@LookupActivity, button.target, sentText()) }
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = (6 * dp).toInt() })
+        }
+    }
+
+    /** What the sheet's buttons send to an app: what's selected by hand, else the word's sentence, else the panel's text */
+    private fun sentText(): String {
+        val text = textView.text.toString()
+        picked?.takeIf { it.second <= text.length }?.let { (start, end) -> return text.substring(start, end) }
+        val (start, end) = lookedUp?.takeIf { it.second <= text.length } ?: return text.trim()
+        val (from, to) = YomitanNoteData.sentence(text, start, end, sentenceParsing())
+        return text.substring(from, to).trim().ifEmpty { text.trim() }
+    }
+
+    /**
+     * Under the sheet's buttons, for a word OCR read: the word with a character it may have
+     * misread as what else it might be (特つ for 待つ), each a tap that corrects the box and looks
+     * the word up again; and as OCR read it, once corrected. Nothing where OCR was sure.
+     */
+    private fun showMisread() {
+        misread.removeAllViews()
+        val block = shownBlock
+        val word = lookedUp
+        if (block != null && word != null && hasText && textView.text.toString() == block.text) {
+            val read = block.original ?: block
+            val others = read.look?.alternatives.orEmpty()
+            val chips = LinkedHashMap<String, String>() // the word (or the character), and the text with it
+            if (read.text.length == block.text.length) for (i in word.first until minOf(word.second, block.text.length)) {
+                for (other in listOf(read.text[i].toString()) + others.getOrNull(read.textOffset + i).orEmpty()) {
+                    if (other.length != 1 || other == block.text[i].toString() || !Japanese.isJapanese(other[0])) continue
+                    val text = block.text.replaceRange(i, i + 1, other)
+                    // Of a long word, only the character, for more to fit
+                    chips[if (word.second - word.first > SHORT_WORD) other else text.substring(word.first, word.second)] = text
+                }
+            }
+            if (chips.isNotEmpty()) misread.addView(TextView(this).apply {
+                setText(R.string.misread)
+                textSize = 14f
+                setTextColor(themeColor(android.R.attr.textColorSecondary))
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = (8 * dp).toInt() })
+            for ((label, text) in chips.entries.take(MAX_MISREAD)) misread.addView(chip(label, getString(R.string.misread_as, label)) {
+                if (shownBlock === block) showCorrected(block, block.editedTo(text))
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = (6 * dp).toInt() })
+        }
+        placeSheet()
+    }
+
+    /** [label] in a round frame, to tap: another way to read a character or a word */
+    private fun chip(label: String, description: String, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 20f
+        isSingleLine = true
+        setTextColor(themeColor(android.R.attr.colorAccent))
+        val padX = (12 * dp).toInt()
+        val padY = (4 * dp).toInt()
+        setPadding(padX, padY, padX, padY)
+        background = GradientDrawable().apply {
+            setStroke((1 * dp).toInt(), themeColor(android.R.attr.colorAccent))
+            cornerRadius = 14 * dp
+        }
+        contentDescription = description
+        setOnClickListener { onClick() }
+    }
+
+    /** What the bar's Copy copies: what's selected (the highlight's handles dragged), else the word looked up, else the panel's text */
     private fun barText(): String {
         val text = textView.text.toString()
         val (start, end) = (picked ?: lookedUp)?.takeIf { it.second <= text.length } ?: return text.trim()
         return text.substring(start, end)
-    }
-
-    /** Select all, in the bar: all of the box's text selected, on the screen and in the panel, for Copy and Share; the results stay */
-    private fun selectAll() {
-        val text = textView.text.toString()
-        if (text.isEmpty()) return
-        picked = 0 to text.length
-        textView.requestFocus()
-        selectInText(0, text.length)
-        highlightOnScreen(0, text.length)
     }
 
     /**
@@ -2777,8 +2876,6 @@ class LookupActivity : Activity() {
         if (joining == on || (on && shownBlock == null)) return
         joining = on
         overlay.joining = on
-        joinButton.setImageResource(if (on) R.drawable.ic_done else R.drawable.ic_join)
-        showToggle(joinButton, on, R.string.join_boxes, R.string.join_done)
         joinHint.visibility = if (on) View.VISIBLE else View.GONE
         showResults(resultsShown)
         showBoxActions()
@@ -2868,23 +2965,10 @@ class LookupActivity : Activity() {
                 setTextColor(themeColor(android.R.attr.textColorSecondary))
                 setPadding((8 * dp).toInt(), 0, (4 * dp).toInt(), 0)
             })
-            for (other in others) alternatives.addView(TextView(this).apply {
-                this.text = other
-                textSize = 20f
-                setTextColor(themeColor(android.R.attr.colorAccent))
-                val padX = (12 * dp).toInt()
-                val padY = (4 * dp).toInt()
-                setPadding(padX, padY, padX, padY)
-                background = GradientDrawable().apply {
-                    setStroke((1 * dp).toInt(), themeColor(android.R.attr.colorAccent))
-                    cornerRadius = 14 * dp
-                }
-                contentDescription = getString(R.string.alternative_put, other, text[i].toString())
-                setOnClickListener {
-                    editor.text.replace(i, i + 1, other)
-                    editor.setSelection((i + other.length).coerceAtMost(editor.text.length))
-                    showAlternatives()
-                }
+            for (other in others) alternatives.addView(chip(other, getString(R.string.alternative_put, other, text[i].toString())) {
+                editor.text.replace(i, i + 1, other)
+                editor.setSelection((i + other.length).coerceAtMost(editor.text.length))
+                showAlternatives()
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = (6 * dp).toInt() })
         }
     }
@@ -2944,60 +3028,6 @@ class LookupActivity : Activity() {
             val block = overlay.blocks.firstOrNull { !it.byHand() && it.text == read.text && it.ocr == read.ocr && Rect.intersects(it.bounds, read.bounds) } ?: continue
             overlay.replace(block, block.editedTo(corrected.text))
         }
-    }
-
-    /** The screen's picture for OCR to read an area of, if it has one as big as the screen (not one from before the phone turned) */
-    private fun areaPicture(): Bitmap? {
-        val picture = CaptureStore.screenshot ?: return null
-        val screen = windowManager.currentWindowMetrics.bounds
-        return picture.takeIf { it.width == screen.width() && it.height == screen.height() }
-    }
-
-    /**
-     * [area] of the screen (a box to read again) read by OCR on its own
-     * ([ScreenOcr.readArea]), from the picture made bigger, so small text the whole screen's
-     * reading missed is found: the boxes found take the place of those whose middle is in it
-     * ([BoxFixes]), and the first is shown with its first word looked up. Nothing found leaves
-     * the boxes as they are.
-     */
-    private fun readArea(area: Rect) {
-        val picture = areaPicture() ?: return Toast.makeText(this, R.string.read_area_no_picture, Toast.LENGTH_LONG).show()
-        val detail = CaptureStore.pictureDetail
-        val generation = captureGeneration
-        val app = applicationContext
-        Toast.makeText(this, R.string.read_area_reading, Toast.LENGTH_SHORT).show()
-        areaReader.execute {
-            val started = SystemClock.elapsedRealtime()
-            val blocks = runCatching { ScreenOcr.readArea(app, picture, detail, area) }.onFailure { Log.e(TAG, "Reading the area failed", it) }.getOrDefault(emptyList())
-            Log.d(TAG, "Area read in ${SystemClock.elapsedRealtime() - started} ms: ${blocks.size} boxes")
-            runOnUiThread {
-                if (generation != captureGeneration || isDestroyed) return@runOnUiThread
-                if (blocks.isEmpty()) return@runOnUiThread Toast.makeText(this, R.string.read_area_nothing, Toast.LENGTH_SHORT).show()
-                fixes.areas += BoxFixes.Area(Rect(area), blocks)
-                showFixed()
-                showBlock(blocks.first(), 0)
-            }
-        }
-    }
-
-    /** Read again, in a box's row: the area it covers read by OCR on its own ([readArea]) */
-    private fun readAgain() {
-        val block = shownBlock ?: return
-        endEdit()
-        setJoining(false)
-        val area = Rect(block.bounds)
-        block.captured().forEach { area.union(it.bounds) }
-        readArea(area)
-    }
-
-    /** Hide, in a box's row: it's left out (the boxes it was joined from, or corrected from, as read) until Yomitori opens again */
-    private fun notText() {
-        val block = shownBlock ?: return
-        endEdit()
-        fixes.removed += block.sources()
-        showFixed()
-        showHint()
-        Toast.makeText(this, R.string.not_text_done, Toast.LENGTH_SHORT).show()
     }
 
     /** The boxes read with the screen, as fixed by hand ([fixes]) */
@@ -3070,6 +3100,8 @@ class LookupActivity : Activity() {
         textView.boxEnds = emptyList()
         // The tabs as the next results have them
         if (!keepResults) resultTabs = emptyList()
+        // Those of the word before stay until the next one is known, so the sheet doesn't jump
+        if (!keepResults) misread.removeAllViews()
         sheetFullBeforeAll?.let { sheetFull = it }
         sheetFullBeforeAll = null
         // A box's text closes the stats
@@ -3893,7 +3925,6 @@ class LookupActivity : Activity() {
         private const val KEY_OCR_ONLY_APPS = "ocr_only_apps"
 
         /** The round button in a box's row, smaller than on its own */
-        private const val ROW_BADGE_DP = 40
 
         /** The round button's icons: their size, and how many to a row */
         private const val TRAY_ICON_DP = 48
@@ -4042,6 +4073,10 @@ class LookupActivity : Activity() {
 
         /** How far up, of the screen's height, a finger can move the frozen screen while the sheet is open */
         private const val MAX_LIFT = 0.7f
+        /** What a word OCR may have misread can be corrected to with a tap: this many at most ([showMisread]) */
+        private const val MAX_MISREAD = 5
+        /** Shown as a whole word there up to this many characters */
+        private const val SHORT_WORD = 3
 
         /** How many boxes of each kind of difference the comparison lists by their text */
         private const val MAX_LISTED = 10

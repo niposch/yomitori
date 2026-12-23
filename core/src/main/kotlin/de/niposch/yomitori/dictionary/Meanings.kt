@@ -15,6 +15,9 @@ object Meanings {
     /** Structured content's lists of glosses: Jitendex's and JMdict's "glossary", Wiktionary's "glosses" */
     private val GLOSS_LISTS = setOf("glossary", "glosses")
 
+    /** The one of them whose items are senses rather than one sense's glosses */
+    private const val SENSE_LIST = "glosses"
+
     /** What's around the glosses in structured content, which isn't searched: examples, notes, forms, links… */
     private val ASIDES = listOf("example", "note", "attribution", "backlink", "forms", "ref", "info", "Etymology", "Grammar", "preamble", "synonym")
 
@@ -48,6 +51,78 @@ object Meanings {
             }
         }
         return out
+    }
+
+    /**
+     * The senses of [glossary], a line each: its glosses one after another ("to depend on; to
+     * need"). A text on several lines, as a Japanese dictionary's, stays one with its lines.
+     */
+    fun senses(glossary: String): List<String> {
+        val items = try {
+            JSONArray(glossary)
+        } catch (e: JSONException) {
+            return emptyList()
+        }
+        val out = ArrayList<String>()
+        // Plain glosses beside each other are one sense's
+        val plain = ArrayList<String>()
+        for (i in 0 until items.length()) {
+            when (val item = items.get(i)) {
+                is String -> plain += item.trim()
+                is JSONObject -> when (item.optString("type")) {
+                    "text" -> plain += item.optString("text").trim()
+                    "structured-content" -> {
+                        val before = out.size
+                        listedSenses(item.opt("content"), out)
+                        if (out.size == before) {
+                            val lines = ArrayList<String>().also { lines(StringBuilder().also { text(item.opt("content"), it) }.toString(), it) }
+                            if (lines.isNotEmpty()) out += lines.joinToString("\n")
+                        }
+                    }
+                }
+            }
+        }
+        plain.removeAll { it.isEmpty() }
+        if (plain.any { '\n' in it }) out.addAll(0, plain) else if (plain.isNotEmpty()) out.add(0, plain.joinToString("; "))
+        return out
+    }
+
+    /** Adds a line for each gloss list under [node], or for each item of a list of senses ([SENSE_LIST]) */
+    private fun listedSenses(node: Any?, out: MutableList<String>) {
+        when (node) {
+            is JSONArray -> for (i in 0 until node.length()) listedSenses(node.get(i), out)
+            is JSONObject -> {
+                val content = node.optJSONObject("data")?.optString("content")
+                if (content in GLOSS_LISTS) {
+                    val glosses = ArrayList<String>().also { listed(node, it) }
+                    if (content == SENSE_LIST) out += glosses else if (glosses.isNotEmpty()) out += glosses.joinToString("; ")
+                } else if (!aside(node)) {
+                    listedSenses(node.opt("content"), out)
+                }
+            }
+        }
+    }
+
+    /** An example sentence of a definition, as structured content, and its [translation]'s text ("" without one) */
+    class Example(val sentence: Any, val translation: String)
+
+    /** The first example sentence in [glossary], where Jitendex and JMdict mark them; null without one */
+    fun example(glossary: String): Example? {
+        if ("example-sentence-a" !in glossary) return null
+        fun find(node: Any?, content: String): JSONObject? = when (node) {
+            is JSONArray -> (0 until node.length()).firstNotNullOfOrNull { find(node.get(it), content) }
+            is JSONObject -> if (node.optJSONObject("data")?.optString("content") == content) node else find(node.opt("content"), content)
+            else -> null
+        }
+        val items = try {
+            JSONArray(glossary)
+        } catch (e: JSONException) {
+            return null
+        }
+        val example = find(items, "example-sentence") ?: return null
+        val sentence = find(example.opt("content"), "example-sentence-a")?.opt("content") ?: return null
+        val translation = StringBuilder().also { text(find(example.opt("content"), "example-sentence-b")?.opt("content"), it) }
+        return Example(sentence, translation.toString().trim())
     }
 
     private fun lines(text: String, out: MutableList<String>) {

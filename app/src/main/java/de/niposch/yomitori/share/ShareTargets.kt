@@ -66,8 +66,8 @@ object ShareTargets {
         else -> Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     }
 
-    /** Edits the targets in a dialog; [onChanged] after each change. */
-    fun edit(activity: Activity, onChanged: () -> Unit = {}) {
+    /** Edits the targets in a dialog; [onChanged] after each change, [onDone] once it's closed. */
+    fun edit(activity: Activity, onChanged: () -> Unit = {}, onDone: () -> Unit = {}) {
         val dp = activity.resources.displayMetrics.density
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -113,6 +113,7 @@ object ShareTargets {
             .setMessage(R.string.share_targets_help)
             .setView(list)
             .setPositiveButton(R.string.done, null)
+            .setOnDismissListener { onDone() }
             .show()
     }
 

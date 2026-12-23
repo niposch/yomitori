@@ -84,8 +84,13 @@ class DictionarySettings(private val prefs: KeyValueStore) {
         get() = prefs.getInt("long_lines", ResultsHtml.Look.DEFAULT_LONG_LINES).let { if (it == 0) 0 else it.coerceIn(LONG_LINES) }
         set(value) = prefs.edit().putInt("long_lines", if (value == 0) 0 else value.coerceIn(LONG_LINES)).apply()
 
+    /** Every result with all its details (tags, frequencies, pitch accents, whole entries), as Yomitan's, rather than in short until "All details" (off by default) */
+    var allDetails: Boolean
+        get() = prefs.getBoolean("all_details", false)
+        set(value) = prefs.edit().putBoolean("all_details", value).apply()
+
     /** How the results look ([ResultsHtml.Look]) */
-    fun look() = ResultsHtml.Look(fontSize, customCss, longLines)
+    fun look() = ResultsHtml.Look(fontSize, customCss, longLines, calm = !allDetails)
 
     /** Yomitan's "Result grouping mode" (see [Grouping]); Yomitan's default groups term-reading pairs. */
     var resultGrouping: String

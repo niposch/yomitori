@@ -141,9 +141,10 @@ class ResultsHtml(
      * headword and tags in proportion), [css] the user's own CSS, which comes after the
      * dictionaries' styles, so it can change theirs too (as Yomitan's "Custom popup CSS").
      * [longLines]: how many lines of a result's definitions show until its "Show more", if it
-     * has more; 0 for all of them.
+     * has more; 0 for all of them. [calm]: each result in short ([Page.inShort]) until its "All
+     * details".
      */
-    data class Look(val fontSize: Int = DEFAULT_FONT_SIZE, val css: String = "", val longLines: Int = DEFAULT_LONG_LINES) {
+    data class Look(val fontSize: Int = DEFAULT_FONT_SIZE, val css: String = "", val longLines: Int = DEFAULT_LONG_LINES, val calm: Boolean = false) {
         /** As a style sheet; a "</" in the CSS can't end the page's style element */
         fun sheet() = ":root { font-size: ${fontSize}px; --long-lines: $longLines; }\n" + css.replace("</", "<\\/")
 
@@ -214,7 +215,7 @@ class ResultsHtml(
         append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">")
         // The dictionaries' styles added later (addStyles) go before the look's, which stays last
         append("<style>").append(css()).append(styles).append("</style><style id=\"look\">").append(look.sheet()).append("</style><script>").append(SCRIPT)
-        append("</script></head><body>").append(body).append("</body></html>")
+        append("</script></head><body").append(if (look.calm) " class=\"calm\"" else "").append(">").append(body).append("</body></html>")
     }
 
     /**
@@ -260,6 +261,9 @@ class ResultsHtml(
         /** A dictionary's tab */
         private fun tabOf(dictionary: String) = tabs?.byDictionary?.get(dictionary)
 
+        /** Whether the grammar is pointed out in the first result, after its meaning: shown in short, the word comes first */
+        private val grammarInResult get() = calm && result.sections.isEmpty() && result.terms.isNotEmpty()
+
         /** The kanji of the results' words */
         private val wordKanji = result.terms.flatMapTo(LinkedHashSet()) { term -> cardKanji(term) }
 
@@ -274,6 +278,9 @@ class ResultsHtml(
             kanjiEach = kanjiByDictionary()
             marksOf = headwordMarks()
         }
+
+        /** Whether each result shows in short ([inShort]) */
+        private val calm = look().calm
 
         /** The tags of the definitions of the result being made, marked where they repeat the previous definition's */
         private var definitionTags: Pair<TermGroup, List<List<Tags.Tag>>>? = null
@@ -353,7 +360,8 @@ class ResultsHtml(
         fun show(budget: Int = Int.MAX_VALUE): String {
             val body = body(budget)
             val look = look()
-            val restyle = if ((pageLook ?: look) == look) "" else "setLook(" + JSONObject.quote(look.sheet()) + ");"
+            var restyle = if ((pageLook ?: look) == look) "" else "setLook(" + JSONObject.quote(look.sheet()) + ");"
+            if ((pageLook ?: look).calm != look.calm) restyle += "setCalm(" + look.calm + ");"
             if (pageLook != null) pageLook = look
             return restyle + "showResults(" + sheets() + "," + JSONObject.quote(body) + ");"
         }
@@ -362,7 +370,7 @@ class ResultsHtml(
             val body = StringBuilder()
             body.tabBar()
             anki?.error?.let { body.append("<div class=\"error\">").append(Html.escape(it)).append("</div>") }
-            grammar?.let { body.grammar(it) }
+            if (grammar != null && !grammarInResult) body.grammar(grammar)
             if (result.sections.isEmpty()) {
                 body.results(budget)
             } else {
@@ -507,8 +515,40 @@ class ResultsHtml(
             conjugationsRow(term)
             wordsWithRow(term)
             if (examplesShown) examplesRow(term)
+            if (calm) append("<button class=\"details-toggle\" aria-expanded=\"false\" onclick=\"toggleDetails(this)\"></button>")
             append("</div>")
             return whole
+        }
+
+        /** The senses [term] shows in short, of the first of its dictionaries with any, and an example sentence of that dictionary's */
+        private fun gist(term: TermGroup): Pair<List<String>, Meanings.Example?> {
+            for ((_, definitions) in term.definitions.groupBy { it.entry.dictionary }) {
+                val senses = definitions.flatMap { Meanings.senses(it.entry.glossary) }.distinct()
+                if (senses.isNotEmpty()) return senses to definitions.firstNotNullOfOrNull { Meanings.example(it.entry.glossary) }
+            }
+            return emptyList<String>() to null
+        }
+
+        /**
+         * A result in short: its first [SHORT_SENSES] meanings and an example sentence, if its
+         * dictionary has one (else its "Examples" show the first). The rest, all that's shown
+         * without [Look.calm], waits behind "All details" (toggleDetails()).
+         */
+        private fun StringBuilder.inShort(senses: List<String>, example: Meanings.Example?) {
+            append("<div class=\"in-short\" lang=\"en\">")
+            val shown = senses.take(SHORT_SENSES)
+            if (shown.size == 1) {
+                append("<div class=\"sense\">").append(Html.escape(shown.single())).append("</div>")
+            } else {
+                shown.joinTo(this, "", "<ol>", "</ol>") { "<li><div class=\"sense\">${Html.escape(it)}</div></li>" }
+            }
+            if (senses.size > shown.size) append("<div class=\"more-senses\">+").append(senses.size - shown.size).append(" more</div>")
+            if (example != null) {
+                append("<div class=\"example\"><div class=\"example-sentence\" lang=\"ja\">").append(StructuredHtml.content(example.sentence)).append("</div>")
+                if (example.translation.isNotEmpty()) append("<div class=\"example-translation\">").append(Html.escape(example.translation)).append("</div>")
+                append("</div>")
+            }
+            append("</div>")
         }
 
         /**
@@ -612,13 +652,20 @@ class ResultsHtml(
 
         private fun StringBuilder.header(index: Int, term: TermGroup) {
             val group = spellings[index]
+            val (senses, example) = if (calm) gist(term) else emptyList<String>() to null
             append("<div class=\"entry")
             if (group != null && group.first() != index) append(" unchosen")
+            // Nothing to say in short (a dictionary of pictures): all of it from the start
+            if (calm && senses.isEmpty()) append(" detailed")
+            if (example != null) append(" has-example")
             append('"')
             if (group != null) append(" data-spellings=\"").append(group.first()).append("\" data-index=\"").append(index).append('"')
             if (tabs != null) append(" data-tabs=\"").append(Html.escape(tabsOf(term).joinToString(" "))).append('"')
             append('>')
-            if (group != null) spellingChoices(index, group) else tileSpellings[index]?.let { spellingChoices(index, it, tiles = true) }
+            fun forms() {
+                if (group != null) spellingChoices(index, group) else tileSpellings[index]?.let { spellingChoices(index, it, tiles = true) }
+            }
+            if (!calm) forms()
             append("<div class=\"header\"><span class=\"headword\" lang=\"ja\">")
             // Grouped by term or related terms, a result can have several headwords, as in Yomitan.
             // Each one breaks inside only if it doesn't fit a line of its own, so a narrow panel moves the buttons instead.
@@ -660,11 +707,15 @@ class ResultsHtml(
             lookups(term.expression)?.takeIf { it.lookups > 1 }?.let { stats ->
                 tags.tag("lookups", "${stats.lookups}×", details = "Looked up ${stats.lookups} times, the first on ${LookupHistory.date(stats.first)}")
             }
+            if (calm && isCommon(term, frequencies)) tags.append("<span class=\"common\">Common word</span>")
             tags.frequencyTags(termFrequencies(term), frequencies)
             tags.pronunciations(term)
             if (tags.isNotEmpty()) append("<div class=\"tags\">").append(tags).append("</div>")
             comments?.let { comment(index, it(term.expression, term.reading)) }
+            if (calm) forms()
             kanjiOf(index, term)
+            if (senses.isNotEmpty()) inShort(senses, example)
+            if (index == 0 && grammar != null && grammarInResult) grammar(grammar)
             append("<ol class=\"definitions\" id=\"definitions$index\">")
         }
 
@@ -960,8 +1011,7 @@ class ResultsHtml(
         note: String? = null,
         tabs: List<String>? = null,
     ) {
-        val ranks = term.meta.filter { it.dictionary !in frequencies.occurrenceBased }.mapNotNull { Yomitan.frequency(it, term.reading)?.value }
-        val common = ranks.isNotEmpty() && ranks.min() <= COMMON_RANK
+        val common = isCommon(term, frequencies)
         val glosses = term.entries.take(TILE_ENTRIES).flatMap { Meanings.glosses(it.glossary) }.distinct()
         val matching = if (words.isEmpty()) null else glosses.firstOrNull { gloss ->
             val its = Meanings.words(gloss)
@@ -976,6 +1026,11 @@ class ResultsHtml(
         append("<div class=\"tile-reading\" lang=\"ja\">").append(if (term.reading != term.expression) Html.escape(term.reading) else "&nbsp;").append("</div>")
         append("<div class=\"tile-word\" lang=\"ja\">").append(Html.escape(term.expression)).append("</div>")
         append("<div class=\"tile-gloss\">").append(Html.escape(gloss)).append("</div></div>")
+    }
+
+    /** Whether a frequency list ranks [term] among the commonest [COMMON_RANK] words */
+    private fun isCommon(term: TermGroup, frequencies: Frequencies): Boolean = term.meta.any { meta ->
+        meta.dictionary !in frequencies.occurrenceBased && Yomitan.frequency(meta, term.reading)?.value?.let { it <= COMMON_RANK } == true
     }
 
     /** A headword as it's told apart from the others: its spelling, or its reading where the spellings are the same. */
@@ -1404,6 +1459,9 @@ class ResultsHtml(
     }
 
     private companion object {
+        /** How many meanings a result shows in short */
+        const val SHORT_SENSES = 4
+
         /** The ▾ at the end of a result's header that folds it to its header ([FOLDING]), as tapping the header does */
         const val FOLD_BUTTON = "<button class=\"fold\" aria-label=\"Entry\" aria-expanded=\"true\"></button>"
 
@@ -1438,7 +1496,7 @@ class ResultsHtml(
               var t = e.target;
               if (!t.closest || !window.getSelection().isCollapsed) return;
               if (toggleMark(e)) return;
-              var g = t.closest('.glossary, .kanji-summary, .kanji-dictionaries, .kanji-card, .kanji-parts, .kanji-deck, .example-sentence, .verb-pair, .words-with-body');
+              var g = t.closest('.glossary, .in-short, .kanji-summary, .kanji-dictionaries, .kanji-card, .kanji-parts, .kanji-deck, .example-sentence, .verb-pair, .words-with-body');
               if (!g || t.closest('button, summary, img, .inflection, .tag, .kanji-strokes, .words-with-all')) return;
               var kanji = t.closest('[data-kanji]');
               if (kanji) { markTapped(kanji); yomitori({type: 'lookUpKanji', character: kanji.dataset.kanji}); return; }
@@ -1529,6 +1587,7 @@ class ResultsHtml(
             function applyTab() {
               var bar = document.getElementById('tabs'), tab = bar ? bar.dataset.selected : '';
               document.body.classList.toggle('kanji-tab', tab === '${ResultTabs.KANJI}');
+              document.body.classList.toggle('one-tab', tab !== '');
               if (bar) bar.querySelectorAll('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab); });
               document.querySelectorAll('.entry[data-tabs]').forEach(function (e) {
                 e.hidden = tab !== '' && e.dataset.tabs.split(' ').indexOf(tab) < 0;
@@ -1632,7 +1691,7 @@ class ResultsHtml(
               var t = e.target;
               if (!t.closest || !window.getSelection().isCollapsed) return;
               var h = t.closest('.entry > .header');
-              if (!h || h.closest('.tile') || t.closest('button:not(.fold), .kanji-link, .other-form')) return;
+              if (!h || h.closest('.tile') || (inShort() && !h.parentNode.matches('.detailed, .kanji')) || t.closest('button:not(.fold), .kanji-link, .other-form')) return;
               toggleFold(h.parentNode);
             });
         """.trimIndent().replace("\n", " ")
@@ -1872,6 +1931,11 @@ class ResultsHtml(
             append("var styled = {};")
             append("function addStyles(sheets) { for (var name in sheets) { if (styled[name]) continue; styled[name] = true; ")
             append("var s = document.createElement('style'); s.textContent = sheets[name]; document.head.insertBefore(s, document.getElementById('look')); } }")
+            append("function setCalm(on) { document.body.classList.toggle('calm', on); }")
+            // Whether results show in short: not in a tab, which is there to see that dictionary's
+            append("function inShort() { return document.body.matches('.calm:not(.one-tab)'); }")
+            append("function toggleDetails(b) { var e = b.closest('.entry'), open = e.classList.toggle('detailed'); b.setAttribute('aria-expanded', open); collapsibleSoon(); ")
+            append("var top = e.getBoundingClientRect().top; if (!open && top < 0) window.scrollBy(0, top); }")
             append("function setLook(css) { document.getElementById('look').textContent = css; }")
             append("function showResults(sheets, html) { addStyles(sheets); document.body.innerHTML = html; window.scrollTo(0, 0); collapsibleSoon(); }")
             // The rest of a page made in parts (Page.rest): styles, the other definitions of the result it ended in, the other results
@@ -2281,6 +2345,38 @@ class ResultsHtml(
         .back { display: inline-block; margin-bottom: 10px; padding: 3px 12px; border-radius: 14px; background: ${colors.accent}1f; color: ${colors.accent}; font-size: 0.9em; }
         .link { color: ${colors.accent}; text-decoration: underline; text-underline-offset: 2px; }
         .kanji-summary { margin-top: 4px; }
+        /* In short (Look.calm, Page.inShort): the word, what it means and an example; the rest behind "All details".
+           Not in a tab, which shows its dictionary's definitions whole */
+        .in-short, .details-toggle { display: none; }
+        .calm:not(.one-tab) .entry:not(.detailed):not(.kanji) > :is(.headword-tags, ol.definitions, .long-toggle, .more-toggle, .conjugations, .words-with),
+        .calm:not(.one-tab) .entry:not(.detailed):not(.kanji) > .tags > :not(.anki):not(.anki-form):not(.common),
+        .calm:not(.one-tab) .entry:not(.detailed):not(.kanji) > .header :is(.comment-edit, .fold),
+        .calm:not(.one-tab) .entry.has-example:not(.detailed):not(.kanji) > .examples,
+        .calm:not(.one-tab) .entry.kanji .tag { display: none; }
+        .calm:not(.one-tab) .entry:not(.detailed):not(.folded):not(.kanji) > .in-short { display: block; }
+        .calm:not(.one-tab) .entry:not(.folded):not(.kanji) > .details-toggle { display: block; }
+        .details-toggle { width: 100%; margin-top: 6px; padding: 10px 4px; border: none; background: none; color: ${colors.accent}; font: inherit; font-size: 0.9em; text-align: center; }
+        .details-toggle::after { content: "All details ▾"; }
+        .detailed > .details-toggle::after { content: "Fewer details ▴"; }
+        .in-short { margin-top: 8px; font-size: 1.1em; }
+        .in-short ol { margin: 0; padding-left: 1.4em; }
+        .in-short li + li { margin-top: 3px; }
+        .in-short li::marker { color: ${colors.secondary}; }
+        .sense { white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+        .more-senses { margin: 3px 0 0 1.4em; color: ${colors.secondary}; font-size: 0.85em; }
+        .common { color: ${colors.secondary}; font-size: 0.85em; }
+        .calm .entry:not(.detailed) .kanji-link:not([aria-expanded="true"]) { text-decoration: none; }
+        .calm .entry:not(.detailed) .card { padding: 5px 14px; border-radius: 16px; }
+        .calm .entry:not(.detailed) .example { margin-top: 12px; padding: 0 0 0 12px; border-left: 3px solid ${colors.accent}80; border-radius: 0; background: none; font-size: 1rem; }
+        .in-short [data-sc-content="example-keyword"] { color: ${colors.accent}; }
+        .in-short .example-translation { font-size: 0.9em; }
+        .calm .entry:not(.detailed) > .grammar { margin: 12px 0 0; }
+        /* The word's other spellings, a tap away */
+        .calm:not(.one-tab) .entry:not(.detailed) > .spellings { align-items: baseline; margin: 4px 0 0; color: ${colors.secondary}; font-size: 0.85em; }
+        .calm:not(.one-tab) .entry:not(.detailed) > .spellings::before { content: "Also written"; }
+        .calm:not(.one-tab) .entry:not(.detailed) > .spellings > .chosen { display: none; }
+        /* One example from the web's sources, or the phone's to open if that's all there is */
+        .calm:not(.one-tab) .entry:not(.detailed) > .examples :is(.example-credit, .example ~ .example, .example ~ .example-more, .example ~ .example-corpus) { display: none; }
         .kanji-each { margin-top: 8px; padding-top: 6px; border-top: 1px solid ${colors.secondary}33; }
     """.trimIndent() + "\n" + Pronunciations.CSS
 }
