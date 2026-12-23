@@ -29,6 +29,10 @@ import android.view.animation.AccelerateDecelerateInterpolator
 class ScanFrame(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density
 
+    // The icon's colours
+    private val yellow = context.getColor(R.color.brand_yellow)
+    private val red = context.getColor(R.color.brand_red)
+
     /** The screen's corners' radii, from the top left clockwise */
     private val corners = FloatArray(4)
     private val rings = List(RINGS) { Path() }
@@ -129,9 +133,9 @@ class ScanFrame(context: Context) : View(context) {
         }
         round(screen, 0f)
         for ((i, path) in rings.withIndex()) round(path, (i + 1) * RING * dp / 2)
-        ring.shader = LinearGradient(0f, 0f, w, h, BLUE, VIOLET, Shader.TileMode.CLAMP)
-        trail.shader = LinearGradient(0f, 0f, 0f, TRAIL * dp, BLUE and 0xFFFFFF, BLUE and 0xFFFFFF or (0x99 shl 24), Shader.TileMode.CLAMP)
-        line.shader = LinearGradient(0f, 0f, w, 0f, BLUE, VIOLET, Shader.TileMode.CLAMP)
+        ring.shader = LinearGradient(0f, 0f, w, h, yellow, red, Shader.TileMode.CLAMP)
+        trail.shader = LinearGradient(0f, 0f, 0f, TRAIL * dp, yellow and 0xFFFFFF, yellow and 0xFFFFFF or (0x99 shl 24), Shader.TileMode.CLAMP)
+        line.shader = LinearGradient(0f, 0f, w, 0f, yellow, red, Shader.TileMode.CLAMP)
         invalidate()
     }
 
@@ -156,9 +160,6 @@ class ScanFrame(context: Context) : View(context) {
     override fun hasOverlappingRendering() = false
 
     private companion object {
-        /** Clear on a white page and on a black one */
-        const val BLUE = 0xFF2F7BFF.toInt()
-        const val VIOLET = 0xFF9A5CFF.toInt()
         const val REST = 0.75f
 
         /** The glow is of so many lines, each so much (dp) wider than the last */

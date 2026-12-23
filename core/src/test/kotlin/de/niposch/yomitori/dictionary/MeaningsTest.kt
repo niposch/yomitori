@@ -41,6 +41,26 @@ class MeaningsTest {
     }
 
     @Test
+    fun sensesAreALineEachWithTheirGlossesTogether() {
+        val jitendex = """[{"type": "structured-content", "content": [{"tag": "ol", "content": [
+            {"tag": "li", "data": {"content": "sense"}, "content": [{"tag": "ul", "data": {"content": "glossary"}, "content": {"tag": "li", "content": "to wait"}},
+                {"tag": "div", "data": {"content": "extra-info"}, "content": {"tag": "div", "data": {"content": "example-sentence"}, "content": [
+                    {"tag": "div", "data": {"content": "example-sentence-a"}, "content": {"tag": "span", "content": ["お", {"tag": "ruby", "content": ["待", {"tag": "rt", "content": "ま"}]}, "ちください。"]}},
+                    {"tag": "div", "data": {"content": "example-sentence-b"}, "content": [{"tag": "span", "content": "Please wait."}, {"tag": "span", "data": {"content": "attribution-footnote"}, "content": "[1]"}]}]}}]},
+            {"tag": "li", "data": {"content": "sense"}, "content": {"tag": "ul", "data": {"content": "glossary"}, "content": [{"tag": "li", "content": "to depend on"}, {"tag": "li", "content": "to need"}]}}]}]}]"""
+        assertEquals(listOf("to wait", "to depend on; to need"), Meanings.senses(jitendex))
+        val example = Meanings.example(jitendex)!!
+        assertEquals("Please wait.", example.translation)
+        assertTrue("待" in example.sentence.toString())
+        // Plain glosses are one sense's, a text with lines keeps them, Wiktionary's list is of senses
+        assertEquals(listOf("to reach; to arrive"), Meanings.senses("""["to reach", "to arrive"]"""))
+        assertEquals(listOf("とどく【届く】\n(1)手が触れる"), Meanings.senses("""["とどく【届く】\n(1)手が触れる"]"""))
+        assertEquals(listOf("eins", "zwei"), Meanings.senses("""[{"type": "structured-content", "content": {"tag": "ol", "data": {"content": "glosses"}, "content": [{"tag": "li", "content": "eins"}, {"tag": "li", "content": "zwei"}]}}]"""))
+        assertEquals(emptyList<String>(), Meanings.senses("""[{"type": "image", "path": "a.png"}]"""))
+        assertEquals(null, Meanings.example("""["to reach"]"""))
+    }
+
+    @Test
     fun latinLettersAsTheIndexSaysOrAsTheGlossesAre() {
         assertTrue(Meanings.inLatinLetters("en", emptyList()))
         assertTrue(Meanings.inLatinLetters("de", emptyList()))

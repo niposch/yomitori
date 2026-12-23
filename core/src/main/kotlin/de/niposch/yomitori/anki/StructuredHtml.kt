@@ -34,6 +34,9 @@ object StructuredHtml {
         else -> "" // [term, [rules]] deinflection items have nothing to show
     }
 
+    /** Structured [content] on its own, such as an example sentence out of a definition, without its images */
+    fun content(content: Any?): String = StringBuilder().also { node(content, it) { null } }.toString()
+
     /**
      * An image as Yomitan's StructuredContentGenerator lays it out: the preferred size the
      * dictionary gave (px, or em with sizeUnits "em"), else the image's own, keeping its aspect

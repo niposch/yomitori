@@ -7,14 +7,11 @@ import android.graphics.Rect
 import de.niposch.yomitori.OcrBlocks
 import de.niposch.yomitori.OcrCheck
 import de.niposch.yomitori.Paragraphs
-import de.niposch.yomitori.PictureDetail
 import de.niposch.yomitori.TextBlock
 import de.niposch.yomitori.hasJapanese
 import de.niposch.yomitori.screenBlock
 import de.niposch.yomitori.textBlock
 import java.text.Normalizer
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /**
  * Reads text in a screenshot on the phone (bundled models, no network or Play Services) with
@@ -68,26 +65,6 @@ object ScreenOcr {
                 !OcrCheck.spelledOut(line, appBlocks) && !OcrCheck.isFurigana(line, appBlocks + lineBlocks)
         }
         return Scan(app, OcrBlocks.group(newLines).map { it.textBlock() }, all)
-    }
-
-    /**
-     * The text in [area] of the screen (an area marked by hand, or a box read again), read from
-     * it alone ([PaddleScreenOcr.recognizeArea]): from the picture's bigger copy ([detail]) where
-     * there is one, else from [screenshot]. Its lines put together into blocks ([OcrBlocks]), each
-     * with [area]. Blocks until it's read, so call it off the main thread.
-     */
-    fun readArea(context: Context, screenshot: Bitmap, detail: PictureDetail?, area: Rect): List<TextBlock> {
-        val lines = if (detail != null && detail.area.width() > 0f) {
-            val scale = detail.bitmap.width / detail.area.width()
-            val inDetail = Rect(
-                floor((area.left - detail.area.left) * scale).toInt(), floor((area.top - detail.area.top) * scale).toInt(),
-                ceil((area.right - detail.area.left) * scale).toInt(), ceil((area.bottom - detail.area.top) * scale).toInt(),
-            )
-            PaddleScreenOcr.recognizeArea(context, detail.bitmap, inDetail, 1 / scale, detail.area.left, detail.area.top)
-        } else {
-            PaddleScreenOcr.recognizeArea(context, screenshot, area)
-        }
-        return OcrBlocks.group(lines.map { it.screenBlock() }).map { it.textBlock().copy(area = Rect(area)) }
     }
 
     /** Whether [picture] is black all over, as apps that forbid screenshots give it */

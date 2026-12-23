@@ -257,7 +257,7 @@ class MainActivity : Activity() {
             shareTargets.text = getString(R.string.share_targets, ShareTargets.load(this).joinToString(", ") { it.name }.ifEmpty { getString(R.string.sort_none) })
         }
         showShareTargets()
-        shareTargets.setOnClickListener { ShareTargets.edit(this) { showShareTargets() } }
+        shareTargets.setOnClickListener { ShareTargets.edit(this, onChanged = { showShareTargets() }) }
         findViewById<Button>(R.id.add_profile).setOnClickListener { askAddProfile() }
         findViewById<Button>(R.id.export_settings).setOnClickListener { askExportSettings() }
         findViewById<Button>(R.id.import_settings).setOnClickListener {
@@ -503,6 +503,11 @@ class MainActivity : Activity() {
     /** The results' text size, long results and custom CSS ([DictionarySettings.look]), which an open overlay takes with its next lookup */
     private fun setUpLook() {
         val settings = DictionarySettings(this)
+        findViewById<CheckBox>(R.id.all_details).apply {
+            isChecked = settings.allDetails
+            setOnCheckedChangeListener { _, checked -> settings.allDetails = checked }
+        }
+        findViewById<Button>(R.id.sheet_buttons).setOnClickListener { SheetButtons.choose(this) }
         val sizes = DictionarySettings.FONT_SIZES
         val value = findViewById<TextView>(R.id.font_size_value)
         value.text = getString(R.string.font_size_value, settings.fontSize)

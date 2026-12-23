@@ -13,6 +13,15 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 - **Writing kanji by hand works without Google**: the text recognition that reads pictures reads your strokes now, together with [kanjirecog](https://github.com/quen/kanjirecog) for the rarer kanji. There's nothing to download any more, and Google's ML Kit, which reports usage to Google, is gone from the app.
 
+## 6.1.0
+
+- **A calmer sheet**: the word, its reading, what it means in a few short lines and an example sentence. The tags, frequencies, pitch accents, conjugations and whole dictionary entries are behind *All details* under each word. To always see them, tick *Always show all details* in the sheet's ⋯ or under *Results* in the settings.
+- **Fewer buttons on the sheet, and yours to choose**: up to five at the top, by default translate, copy, correct and share. *Choose buttons…* in ⋯ also offers each share target, so a word's sentence goes straight to ChatGPT, Claude, DeepL or an app.
+- **A misread kanji is put right with a tap**: where OCR wasn't sure of a character in the word, the sheet shows the word with the characters it may be instead.
+- **⋯ is short**: joining boxes, all the text on the screen, the dictionary, *Always show all details* and the choice of buttons. Full screen (pull the sheet up), Select all, Read again and Hide are gone.
+- **Back closes the sheet at once**, however far it's pulled up. Pressed again, it closes the scanner.
+- **The scan animation has the icon's colours**, yellow and red.
+
 ## 6.0.2
 
 - **The part of ONNX Runtime that reports to Microsoft is left out of the app**; 6.0.1 only switched it off once pictures were read, after it had started with the app.

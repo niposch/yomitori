@@ -11,7 +11,6 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.system.Os
 import android.util.Log
-import de.niposch.yomitori.Box
 import de.niposch.yomitori.TextBlock
 import java.nio.FloatBuffer
 
@@ -34,19 +33,6 @@ object PaddleScreenOcr {
         val lines = ocr.read(picture) { found -> onFound(found.map { Rect(it.left, it.top, it.right, it.bottom) }) }
         Log.d(TAG, "Pixels in ${copied - started} ms, read in ${SystemClock.elapsedRealtime() - copied} ms")
         return lines.map(::textBlock)
-    }
-
-    /**
-     * The lines in [area] of [picture], read from it alone ([PaddleOcr.readArea]), where they are
-     * on the screen: [picture] drawn there [scale] times as big, its top left at ([dx], [dy]).
-     * Blocks until it's read, so call it off the main thread.
-     */
-    fun recognizeArea(context: Context, picture: Bitmap, area: Rect, scale: Float = 1f, dx: Float = 0f, dy: Float = 0f): List<TextBlock> {
-        val ocr = load(context)
-        val started = SystemClock.elapsedRealtime()
-        val lines = ocr.readArea(picture(picture), Box(area.left, area.top, area.right, area.bottom))
-        Log.d(TAG, "Area ${area.width()}x${area.height()} read in ${SystemClock.elapsedRealtime() - started} ms")
-        return lines.map { textBlock(if (scale == 1f && dx == 0f && dy == 0f) it else it.mapped(scale, dx, dy)) }
     }
 
     /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */

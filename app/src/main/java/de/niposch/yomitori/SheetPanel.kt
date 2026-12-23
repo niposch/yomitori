@@ -129,6 +129,9 @@ class SheetPanel(context: Context) : LinearLayout(context) {
     var gliding = false
         private set
 
+    /** Where it's on its way to; null at rest, or while that isn't known yet */
+    val goal: Float? get() = target.takeIf { gliding && waiting == null }
+
     private val step = object : Runnable {
         override fun run() {
             if (!gliding) return
