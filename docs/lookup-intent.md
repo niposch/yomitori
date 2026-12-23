@@ -58,6 +58,18 @@ Yomitori checks the version it's sent again, and says which of the two apps to u
 
 To change the version: `lookUpVersion` and `lookUpMinVersion` in `app/build.gradle.kts`, which the manifest and `LookUpTextActivity` both take it from.
 
+## Languages, and whether it's ready
+
+The same activity's `<meta-data>` has `de.niposch.yomitori.lookup.LANGUAGES`, the languages Yomitori looks words up in, as ISO 639-1 codes with commas between them, now `ja`. Without it (before 6.7.0) it's `ja` alone. Don't send other languages.
+
+To say in your setup whether a lookup would find anything, ask the provider `content://<Yomitori's application ID>.status`:
+
+```kotlin
+contentResolver.call(Uri.parse("content://de.niposch.yomitori.status"), "status", null, null)?.getStringArray("READY")
+```
+
+`READY` has the languages with a dictionary turned on, none of them if it's empty. The call may start Yomitori first, so make it off the main thread. Before 6.7.0 there's no such provider, and the call throws `IllegalArgumentException`.
+
 ## Closing it
 
 Back, ✕, a swipe down or a tap beside the sheet closes the whole overlay, not only the sheet as over a screen, and your activity is resumed. Only from a word looked up in a definition does Back go to the word before first.

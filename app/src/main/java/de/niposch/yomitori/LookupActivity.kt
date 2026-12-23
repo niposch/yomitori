@@ -502,6 +502,17 @@ class LookupActivity : Activity() {
         }
     }
 
+    /**
+     * Gone at once, as it opens: sliding down, its glowing edge would run over the screen like a scan
+     * line. Android slides some closed tasks whatever they ask for, so there's nothing left to see of it.
+     */
+    override fun finish() {
+        window.decorView.alpha = 0f
+        super.finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+    }
+
     override fun onDestroy() {
         lookup.close()
         translation.close()
@@ -1617,8 +1628,6 @@ class LookupActivity : Activity() {
     private fun leaveBox() {
         if (shownMoment == null) return showHint()
         finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
     }
 
     /** Whether the sheet is on its way out of the screen, after which nothing of it shows */
@@ -3220,8 +3229,6 @@ class LookupActivity : Activity() {
         keepHeld = translatedBoxes.heldTexts.toSet()
         service.captureAgainAndShow()
         finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
     }
 
     /**
@@ -3243,8 +3250,6 @@ class LookupActivity : Activity() {
                 keepHeld = translatedBoxes.heldTexts.toSet()
                 service.scrollAndShow(scroll)
                 finish()
-                @Suppress("DEPRECATION")
-                overridePendingTransition(0, 0)
                 return true
             }
         }
@@ -4096,7 +4101,7 @@ class LookupActivity : Activity() {
                     return task.moveToFront() // without REORDER_TASKS
                 }
             }
-            context.startActivity(intent(context).putExtra(EXTRA_CAME_BACK, true).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            context.startActivity(intent(context).putExtra(EXTRA_CAME_BACK, true))
         }
 
         /**
@@ -4192,10 +4197,12 @@ class LookupActivity : Activity() {
 
         /**
          * Opens the overlay. Without telling the app below that the user is leaving it
-         * (onUserLeaveHint), on which a video app shrinks its video to picture-in-picture.
+         * (onUserLeaveHint), on which a video app shrinks its video to picture-in-picture. Without
+         * an animation: the overlay is there at once on the same screen, where a tablet would slide
+         * it up, and its glowing upper edge with it, like a second scan line.
          */
         fun intent(context: Context): Intent =
-            Intent(context, LookupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+            Intent(context, LookupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION or Intent.FLAG_ACTIVITY_NO_ANIMATION)
 
         /** The overlay on a picture ([CaptureStore.showPicture]): OCR reads it, and with [translate] each box is translated over it */
         fun showPicture(context: Context, translate: Boolean) {

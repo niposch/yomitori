@@ -1133,7 +1133,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="not_japanese">Tap on a Japanese word</string>
     <string name="lookup_failed">Lookup failed: %s</string>
 
-    <!-- The first run: three steps, one at a time (FirstRunActivity) -->
+    <!-- The first run, one step at a time (FirstRunActivity) -->
     <string name="first_step">%1$d of %2$d</string>
     <string name="first_next">Next</string>
     <string name="first_skip">Not now</string>
@@ -1259,6 +1259,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_downloads_working">Getting your dictionaries: %1$d%%</string>
     <string name="first_downloads_failed">Some dictionaries didn\'t download. Tap to see.</string>
     <string name="first_downloads_done">Your dictionaries are ready.</string>
-    <string name="first_extras">Also get, for use without internet: %1$s (%2$s)</string>
+    <string name="first_more">Get more</string>
+    <string name="first_more_text">All of it works without internet.</string>
     <string name="close_scanner">Close the scanner</string>
 </resources>

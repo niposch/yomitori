@@ -116,7 +116,7 @@
             </intent-filter>
         </activity>
 
-        <!-- The first run's three steps -->
+        <!-- The first run's steps -->
         <activity
             android:name=".FirstRunActivity"
             android:exported="false"
@@ -225,12 +225,21 @@
             <!-- The versions of the intent it understands, for the app sending it -->
             <meta-data android:name="de.niposch.yomitori.lookup.VERSION" android:value="${lookUpVersion}" />
             <meta-data android:name="de.niposch.yomitori.lookup.MIN_VERSION" android:value="${lookUpMinVersion}" />
+            <!-- The languages it looks words up in, with commas between them -->
+            <meta-data android:name="de.niposch.yomitori.lookup.LANGUAGES" android:value="ja" />
             <intent-filter>
                 <action android:name="de.niposch.yomitori.action.LOOK_UP" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Whether a lookup would find anything, for the app sending it to say in its setup -->
+        <provider
+            android:name=".LookUpStatusProvider"
+            android:authorities="${applicationId}.status"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
 
         <!-- Yomitori's own updates; Kikitori opens it too when it needs a newer Yomitori -->
         <activity

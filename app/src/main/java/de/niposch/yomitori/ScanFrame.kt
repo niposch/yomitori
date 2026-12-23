@@ -19,9 +19,9 @@ import android.view.animation.AccelerateDecelerateInterpolator
 
 /**
  * A glow round the screen's edges, as round as its corners are, while the overlay is open, so its
- * picture isn't taken for the app. As it opens, a line of light runs down the screen, again and
- * again while OCR reads it ([scanning]); then the glow stays, and breathes once every few seconds,
- * or when the screen is tapped as if the app were there ([pulse]). Between those nothing is drawn
+ * picture isn't taken for the app. As it opens, a line of light runs down the screen, once however
+ * long OCR reads it: until it's done ([scanning]) the glow stays strong. Then it breathes once every
+ * few seconds, or when the screen is tapped as if the app were there ([pulse]). Between those nothing is drawn
  * again, and breathing only changes how strongly what's drawn already shows, so it costs next to
  * no battery. Still, with Android's animations off.
  */
@@ -43,8 +43,13 @@ class ScanFrame(context: Context) : View(context) {
     private var sweep = -1f // how far down the line is, from 0 to 1; not there below 0
     private var sweeping: ValueAnimator? = null
 
-    /** While OCR reads the screen; the line of light finishes its way down after */
+    /** While OCR reads the screen */
     var scanning = false
+        set(value) {
+            val done = field && !value
+            field = value
+            if (done && sweep < 0f && isAttachedToWindow) rest()
+        }
 
     private val breathe = object : Runnable {
         override fun run() {
@@ -60,7 +65,7 @@ class ScanFrame(context: Context) : View(context) {
 
     /** The glow, strong for a moment */
     fun pulse() {
-        if (!ValueAnimator.areAnimatorsEnabled() || sweep >= 0f) return
+        if (!ValueAnimator.areAnimatorsEnabled() || sweep >= 0f || scanning) return
         animate().alpha(1f).setDuration(PULSE_MS).withLayer().withEndAction { rest() }
     }
 
@@ -92,7 +97,7 @@ class ScanFrame(context: Context) : View(context) {
                 override fun onAnimationEnd(animation: Animator) {
                     sweep = -1f
                     invalidate()
-                    if (scanning && isAttachedToWindow && windowVisibility == VISIBLE) sweepDown() else rest()
+                    if (!scanning) rest()
                 }
             })
             start()

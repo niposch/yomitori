@@ -12,7 +12,6 @@ import android.provider.Settings
 import android.text.format.Formatter
 import android.view.View
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -24,9 +23,9 @@ import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.downloads.DownloadsActivity
 
 /**
- * Setting Yomitori up, in three short steps, one on the screen at a time: the dictionaries, those
+ * Setting Yomitori up in short steps, one on the screen at a time: the dictionaries, those
  * ticked downloaded and imported with one button; the accessibility service; a sentence to try
- * it on, after which the rest for offline use downloads in the background, if it stays ticked.
+ * it on; and everything else there is to download, if any of it is missing.
  * The next steps don't wait for the downloads, which a line under each step follows.
  * [MainActivity] opens it the first time, and later at the step that's still missing.
  */
@@ -35,9 +34,11 @@ class FirstRunActivity : Activity() {
     private val dictionaries by lazy { DictionaryDb.get(this) }
 
     private lateinit var list: DownloadList
-    private val changed: () -> Unit = ::downloadChanged
+    private lateinit var more: DownloadList
 
-    private val extras by lazy { findViewById<CheckBox>(R.id.first_extras) }
+    /** Whether there was anything else to download as the setup began: its last step */
+    private var hasMore = false
+    private val changed: () -> Unit = ::downloadChanged
 
     private var step = STEP_DICTIONARIES
 
@@ -51,7 +52,8 @@ class FirstRunActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_first_run)
         (findViewById<View>(R.id.first_step).parent as View).keepColumn(560)
-        list = DownloadList(this, Downloads.DICTIONARIES, savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this), ::showDictionaries)
+        val ticked = savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this)
+        list = DownloadList(this, Downloads.DICTIONARIES, ticked, ::showDictionaries)
         findViewById<LinearLayout>(R.id.first_dictionary_list).addView(list)
         choosing = savedInstanceState?.getBoolean(KEY_CHOOSING) ?: false
         findViewById<View>(R.id.first_set).background = cardBackground()
@@ -66,8 +68,11 @@ class FirstRunActivity : Activity() {
             }
             show(STEP_SERVICE)
         }
-        // Ticked unless it would take mobile data
-        extras.isChecked = savedInstanceState?.getBoolean(KEY_EXTRAS) ?: !getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+        hasMore = savedInstanceState?.getBoolean(KEY_MORE) ?: Downloads.OTHERS.any { group -> group.ids.none { Downloads.state(this, it) == Downloads.State.Installed } }
+        // Nothing ticked if it would take mobile data
+        val metered = savedInstanceState == null && getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+        more = DownloadList(this, Downloads.OTHERS, if (metered) emptySet() else ticked, ::showMore)
+        findViewById<LinearLayout>(R.id.first_more_list).addView(more)
         // A download that failed: back to the list, which says why
         findViewById<View>(R.id.first_downloads).setOnClickListener { if (Downloads.dictionariesFailed) show(STEP_DICTIONARIES) }
         findViewById<Button>(R.id.first_own_files).setOnClickListener { startActivity(MainActivity.Pages.dictionaries(this)) }
@@ -85,11 +90,13 @@ class FirstRunActivity : Activity() {
                 .show()
         }
         findViewById<Button>(R.id.first_skip_service).setOnClickListener { show(STEP_TRY) }
-        findViewById<Button>(R.id.first_done).setOnClickListener {
+        findViewById<Button>(R.id.first_done).setOnClickListener { if (hasMore) show(STEP_MORE) else finish() }
+        findViewById<Button>(R.id.first_more_download).setOnClickListener {
             // In the background: the home screen and a notification say how far they are
-            if (extras.visibility == View.VISIBLE && extras.isChecked) Downloads.start(this, missingExtras())
+            Downloads.start(this, more.selected)
             finish()
         }
+        findViewById<Button>(R.id.first_skip_more).setOnClickListener { finish() }
         show(savedInstanceState?.getInt(KEY_STEP) ?: intent.getIntExtra(KEY_STEP, STEP_DICTIONARIES))
     }
 
@@ -108,8 +115,8 @@ class FirstRunActivity : Activity() {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_STEP, step)
         outState.putBoolean(KEY_CHOOSING, choosing)
-        outState.putBoolean(KEY_EXTRAS, extras.isChecked)
-        outState.putStringArrayList(KEY_TICKED, ArrayList(list.selected))
+        outState.putBoolean(KEY_MORE, hasMore)
+        outState.putStringArrayList(KEY_TICKED, ArrayList(list.selected + more.selected))
     }
 
     @Deprecated("Deprecated in Java")
@@ -121,20 +128,22 @@ class FirstRunActivity : Activity() {
         when (step) {
             STEP_DICTIONARIES -> showDictionaries()
             STEP_TRY -> showTry()
+            STEP_MORE -> showMore()
         }
         showDownloads()
     }
 
     private fun show(next: Int) {
         step = next
-        for ((i, id) in listOf(R.id.first_step_dictionaries, R.id.first_step_service, R.id.first_step_try).withIndex()) {
+        for ((i, id) in listOf(R.id.first_step_dictionaries, R.id.first_step_service, R.id.first_step_try, R.id.first_step_more).withIndex()) {
             findViewById<View>(id).visibility = if (i == next) View.VISIBLE else View.GONE
         }
-        findViewById<TextView>(R.id.first_step).text = getString(R.string.first_step, next + 1, STEPS)
+        findViewById<TextView>(R.id.first_step).text = getString(R.string.first_step, next + 1, if (hasMore) STEP_MORE + 1 else STEP_TRY + 1)
         when (next) {
             STEP_DICTIONARIES -> showDictionaries()
             STEP_SERVICE -> showService()
             STEP_TRY -> showTry()
+            STEP_MORE -> showMore()
         }
         showDownloads()
     }
@@ -158,14 +167,17 @@ class FirstRunActivity : Activity() {
         findViewById<View>(R.id.first_skip_dictionaries).visibility = if (own) View.VISIBLE else View.GONE
     }
 
-    /** What Yomitori can use offline besides the dictionaries, and isn't on the phone or on its way */
-    private fun missingExtras(): Set<String> = Downloads.OTHERS.flatMap { it.ids }.filterTo(LinkedHashSet()) { it in Downloads.preselected(this) }
+    /** What there is besides the dictionaries: translation, the better one, example sentences, grammar */
+    private fun showMore() {
+        more.show()
+        val selected = more.selected
+        findViewById<Button>(R.id.first_more_download).text =
+            if (selected.isEmpty()) getString(R.string.first_done) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, more.selectedBytes))
+        findViewById<View>(R.id.first_skip_more).visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
+    }
 
     private fun showTry() {
-        val missing = missingExtras()
-        extras.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
-        val items = Downloads.items(this).filterKeys { it in missing }.values
-        extras.text = getString(R.string.first_extras, items.joinToString(", ") { it.name }, Formatter.formatShortFileSize(this, items.sumOf { it.bytes }))
+        findViewById<Button>(R.id.first_done).setText(if (hasMore) R.string.first_next else R.string.first_done)
         val ready = dictionaries.hasDictionaries()
         findViewById<View>(R.id.first_service_off).visibility = if (YomitoriAccessibilityService.isEnabled(this)) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.first_try_text).setText(
@@ -217,11 +229,11 @@ class FirstRunActivity : Activity() {
         const val STEP_DICTIONARIES = 0
         const val STEP_SERVICE = 1
         const val STEP_TRY = 2
-        private const val STEPS = 3
+        private const val STEP_MORE = 3
         private const val KEY_STEP = "step"
         private const val KEY_TICKED = "ticked"
         private const val KEY_CHOOSING = "choosing"
-        private const val KEY_EXTRAS = "extras"
+        private const val KEY_MORE = "more"
 
         fun intent(context: Context, step: Int = STEP_DICTIONARIES): Intent = Intent(context, FirstRunActivity::class.java).putExtra(KEY_STEP, step)
     }
