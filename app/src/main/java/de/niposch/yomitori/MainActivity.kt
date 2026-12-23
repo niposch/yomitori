@@ -106,6 +106,7 @@ import de.niposch.yomitori.downloads.DictionaryWorker
 import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.downloads.DownloadsActivity
 import de.niposch.yomitori.dictionary.get
+import de.niposch.yomitori.marks.KnownWords
 import de.niposch.yomitori.marks.MarksActivity
 import de.niposch.yomitori.stats.get
 import de.niposch.yomitori.settings.ActiveProfile
@@ -1038,6 +1039,8 @@ class MainActivity : Activity() {
         return bitmap
     }
 
+    private val wordsChanged: () -> Unit = { showAnkiConnection() }
+
     /** The Anki page's top: what it's for and the button that connects AnkiDroid, or where cards go; the rest, by hand, folded away */
     private fun showAnkiConnection() {
         val format = anki.cardFormat
@@ -1056,6 +1059,12 @@ class MainActivity : Activity() {
             format.complete -> getString(R.string.connect_summary_lost)
             else -> getString(R.string.connect_summary_off)
         }
+        findViewById<TextView>(R.id.anki_words).apply {
+            val words = KnownWords.syncInfo(this@MainActivity)?.words ?: 0
+            text = getString(R.string.connect_words, words)
+            visibility = if (connected && words > 0) View.VISIBLE else View.GONE
+        }
+        findViewById<View>(R.id.anki_sync).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
         findViewById<View>(R.id.anki_connect).visibility = if (connected) View.GONE else View.VISIBLE
         findViewById<View>(R.id.anki_change).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
@@ -1074,6 +1083,7 @@ class MainActivity : Activity() {
             // Set up already, it's only no longer allowed to: what was chosen stays
             if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else chooseCards()
         }
+        findViewById<View>(R.id.anki_sync).setOnClickListener { AnkiDroidApi.sync(this) }
         findViewById<View>(R.id.anki_change).setOnClickListener { chooseCards() }
         findViewById<View>(R.id.anki_by_hand).setOnClickListener {
             val details = findViewById<View>(R.id.anki_details)
@@ -2341,10 +2351,13 @@ class MainActivity : Activity() {
             else -> {}
         }
         Downloads.listeners += downloadsChanged
+        KnownWords.listeners += wordsChanged
+        KnownWords.syncIfDue(this)
     }
 
     override fun onPause() {
         Downloads.listeners -= downloadsChanged
+        KnownWords.listeners -= wordsChanged
         super.onPause()
     }
 

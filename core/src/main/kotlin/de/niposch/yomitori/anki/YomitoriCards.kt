@@ -92,6 +92,26 @@ object YomitoriCards {
     /** Which kind [format] makes, if it [fills] this note type */
     fun kind(format: CardFormat): Kind? = if (!fills(format)) null else if (format.fields[SENTENCE_CARD].isNullOrBlank()) Kind.WORD else Kind.SENTENCE
 
+    /** The field with the word in a note type with [fields]: the first called so, as "Vocabulary-Kanji" and Kaishi's "Word" are, else its first */
+    fun wordField(fields: List<String>): String? {
+        fun name(field: String) = field.lowercase().replace(Regex("[^a-z]"), "")
+        return fields.firstOrNull { name(it) in WORD_NAMES }
+            ?: fields.firstOrNull { field -> name(field).let { n -> WORD_PARTS.any { it in n } && OTHER_PARTS.none { it in n } } }
+            ?: fields.firstOrNull()
+    }
+
+    /** The fields with the word, of all the note types in [anki] that have notes, and of Yomitori's */
+    fun wordFields(anki: AnkiBackend): List<String> = anki.modelNames()
+        .filter { it.startsWith(NOTE_TYPE) || anki.findNotes("\"note:${AnkiBackend.escape(it)}\"").isNotEmpty() }
+        .mapNotNull { wordField(anki.modelFieldNames(it)) }.distinct()
+
+    private val WORD_NAMES = setOf("expression", "word", "vocab", "vocabulary", "term", "vocabularykanji", "targetword")
+    private val WORD_PARTS = listOf("expression", "word", "vocab")
+    private val OTHER_PARTS = listOf(
+        "reading", "kana", "furigana", "audio", "sound", "meaning", "english", "translation", "sentence", "example",
+        "pos", "type", "note", "index", "pitch", "freq", "image", "picture",
+    )
+
     /**
      * Points [settings] at a [deck] and note type [model] the user has already, whose [fields] are
      * filled as their names suggest; one filled by hand before for the same note type stays so.

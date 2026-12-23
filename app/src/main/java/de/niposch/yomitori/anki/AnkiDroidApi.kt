@@ -285,6 +285,14 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
 
         fun hasPermission(context: Context) = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
+        /**
+         * Has AnkiDroid sync with AnkiWeb. It comes to the front for that, and says so if it can't
+         * (nobody signed in, or the last sync less than two minutes ago), so only when asked to.
+         */
+        fun sync(context: Context) {
+            runCatching { context.startActivity(Intent("$ANKIDROID.DO_SYNC").setPackage(ANKIDROID)) }.onFailure { Log.w("AnkiDroidApi", "AnkiDroid doesn't sync", it) }
+        }
+
         /** AnkiDroid's card browser on [query]. */
         fun browseIntent(query: String): Intent =
             Intent(Intent.ACTION_VIEW, Uri.parse("anki://x-callback-url/browser?search=" + Uri.encode(query)))

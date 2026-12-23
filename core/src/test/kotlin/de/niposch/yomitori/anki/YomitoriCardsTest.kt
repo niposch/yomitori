@@ -123,6 +123,14 @@ class YomitoriCardsTest {
     }
 
     @Test
+    fun findsTheFieldWithTheWord() {
+        assertEquals("Word", YomitoriCards.wordField(listOf("Word", "Word Reading", "Sentence")))
+        assertEquals("Vocabulary-Kanji", YomitoriCards.wordField(listOf("Core-Index", "Vocabulary-Kana", "Vocabulary-Kanji", "Expression-Audio")))
+        assertEquals("VocabKanji", YomitoriCards.wordField(listOf("Id", "VocabReading", "VocabKanji")))
+        assertEquals("Front", YomitoriCards.wordField(listOf("Front", "Back")))
+    }
+
+    @Test
     fun theTemplatesUseOnlyFieldsThereAre() {
         val fields = YomitoriCards.fields().keys + "FrontSide"
         for (template in listOf(YomitoriCards.FRONT, YomitoriCards.BACK)) {

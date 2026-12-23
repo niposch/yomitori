@@ -43,6 +43,20 @@ class MarkSettings(private val prefs: KeyValueStore, private val anki: AnkiSetti
         get() = prefs.getString("base_query", null) ?: anki.deck.takeIf { it.isNotEmpty() }?.let(AnkiBackend::deckQuery).orEmpty()
         set(value) = prefs.edit().putString("base_query", value).apply()
 
+    /**
+     * Every deck's words, not only those of the deck cards go into: [wordFields] are the note types'
+     * fields with the word ([de.niposch.yomitori.anki.YomitoriCards.wordFields]). Leaves a filter or
+     * fields chosen by hand alone.
+     */
+    fun useEveryDeck(wordFields: List<String>) {
+        val before = prefs.getBoolean("every_deck", false)
+        val byHand = if (before) baseQuery.isNotBlank() else prefs.getString("base_query", null) != null || prefs.getString("fields", null) != null
+        if (byHand) return
+        baseQuery = ""
+        fields = wordFields
+        prefs.edit().putBoolean("every_deck", true).apply()
+    }
+
     var rules: List<MarkRule>
         get() = prefs.getString("rules", null)?.let { runCatching { rulesFromJson(JSONArray(it)) }.getOrNull() } ?: DEFAULT_RULES
         set(value) = prefs.edit().putString("rules", JSONArray(value.map { it.toJson() }).toString()).apply()

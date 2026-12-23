@@ -449,6 +449,10 @@
     <string name="connect_sentence_cards_about">You see the sentence, with the word in bold.</string>
     <string name="connect_own_cards">My own cards</string>
     <string name="connect_own_cards_about">Use a card type and deck you already have in Anki.</string>
+    <string name="connect_own_cards_found">You have %1$s, with %2$s. Use that, or another card type and deck.</string>
+    <string name="connect_empty">Already use Anki somewhere else? Sync AnkiDroid first, so that your decks are here.</string>
+    <string name="connect_sync">Sync AnkiDroid</string>
+    <string name="connect_words">Yomitori knows %1$d words from your Anki decks.</string>
     <string name="connect_note_type_title">Which card type?</string>
     <string name="connect_deck_title">Which deck do new cards go into?</string>
     <plurals name="connect_notes">

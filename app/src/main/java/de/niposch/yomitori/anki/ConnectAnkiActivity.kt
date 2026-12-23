@@ -23,6 +23,8 @@ import android.widget.TextView
 import android.widget.Toast
 import de.niposch.yomitori.R
 import de.niposch.yomitori.dp
+import de.niposch.yomitori.marks.KnownWords
+import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.themeColorOf
 import kotlin.concurrent.thread
 
@@ -74,19 +76,27 @@ class ConnectAnkiActivity : Activity() {
         }
     }
 
-    /** What kind of cards: one of Yomitori's, for who has none yet, or the user's own */
-    private fun chooseCards() {
+    /** The note types there are, those with the most notes first, each with how many */
+    private fun noteTypes(anki: AnkiDroidApi): List<Pair<String, Int>> =
+        anki.modelNames().map { it to anki.findNotes("\"note:${AnkiBackend.escape(it)}\"").size }.sortedByDescending { it.second }
+
+    /**
+     * What kind of cards: one of Yomitori's, or the user's own, which come first and by name if there
+     * are any. An AnkiDroid without any may be a new one of someone who has theirs on AnkiWeb.
+     */
+    private fun chooseCards() = work(::noteTypes) { types ->
         val now = AnkiSettings(this).cardFormat
+        val mine = types.firstOrNull { it.second > 0 && !it.first.startsWith(YomitoriCards.NOTE_TYPE) }
         val rows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8f), 0, 0)
         }
-        fun row(title: Int, about: Int, chosen: Boolean, onClick: () -> Unit) = rows.addView(TextView(this).apply {
+        fun row(title: Int, about: String, chosen: Boolean, onClick: () -> Unit) = rows.addView(TextView(this).apply {
             text = SpannableStringBuilder(getString(title)).apply {
                 if (chosen) append(" ✓")
                 setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 val end = length
-                append("\n").append(getString(about))
+                append("\n").append(about)
                 setSpan(RelativeSizeSpan(0.85f), end, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             textSize = 17f
@@ -96,16 +106,26 @@ class ConnectAnkiActivity : Activity() {
             setOnClickListener { onClick() }
         })
         val kind = YomitoriCards.kind(now)
-        row(R.string.connect_word_cards, R.string.connect_word_cards_about, kind == YomitoriCards.Kind.WORD) { setUp(YomitoriCards.Kind.WORD) }
-        row(R.string.connect_sentence_cards, R.string.connect_sentence_cards_about, kind == YomitoriCards.Kind.SENTENCE) { setUp(YomitoriCards.Kind.SENTENCE) }
-        row(R.string.connect_own_cards, R.string.connect_own_cards_about, now.complete && kind == null, ::chooseNoteType)
+        fun ownRow() {
+            val about = if (mine == null) getString(R.string.connect_own_cards_about)
+            else getString(R.string.connect_own_cards_found, mine.first, resources.getQuantityString(R.plurals.connect_notes, mine.second, mine.second))
+            row(R.string.connect_own_cards, about, now.complete && kind == null) { chooseNoteType(types) }
+        }
+        if (mine != null) ownRow()
+        row(R.string.connect_word_cards, getString(R.string.connect_word_cards_about), kind == YomitoriCards.Kind.WORD) { setUp(YomitoriCards.Kind.WORD) }
+        row(R.string.connect_sentence_cards, getString(R.string.connect_sentence_cards_about), kind == YomitoriCards.Kind.SENTENCE) { setUp(YomitoriCards.Kind.SENTENCE) }
+        if (mine == null) {
+            ownRow()
+            rows.addView(TextView(this).apply {
+                setText(R.string.connect_empty)
+                textSize = 14f
+                setPadding(dp(24f), dp(12f), dp(24f), dp(4f))
+            })
+        }
         show(AlertDialog.Builder(this).setTitle(R.string.connect_kind_title).setView(ScrollView(this).apply { addView(rows) }))
     }
 
-    /** The note types there are, those with the most notes first, each with how many */
-    private fun chooseNoteType() = work({ anki ->
-        anki.modelNames().map { it to anki.findNotes("\"note:${AnkiBackend.escape(it)}\"").size }.sortedByDescending { it.second }
-    }) { types ->
+    private fun chooseNoteType(types: List<Pair<String, Int>>) {
         val labels = types.map { (name, notes) -> if (notes == 0) name else "$name  ·  ${resources.getQuantityString(R.plurals.connect_notes, notes, notes)}" }
         show(AlertDialog.Builder(this).setTitle(R.string.connect_note_type_title).setItems(labels.toTypedArray()) { _, which -> chooseDeck(types[which].first) })
     }
@@ -113,7 +133,7 @@ class ConnectAnkiActivity : Activity() {
     /** The decks there are, those that have cards of note type [model] first */
     private fun chooseDeck(model: String) = work({ anki ->
         val used = anki.decksWith(model)
-        Triple(anki.deckNames().sortedByDescending { used[it] ?: 0 }, anki.modelFieldNames(model), Unit)
+        anki.deckNames().sortedByDescending { used[it] ?: 0 } to anki.modelFieldNames(model)
     }) { (decks, fields) ->
         show(AlertDialog.Builder(this).setTitle(R.string.connect_deck_title).setItems(decks.toTypedArray()) { _, which ->
             val settings = AnkiSettings(this)
@@ -158,6 +178,12 @@ class ConnectAnkiActivity : Activity() {
 
     private fun connected(settings: AnkiSettings, own: Boolean) {
         Toast.makeText(applicationContext, getString(R.string.connect_done, settings.cardFormat.deck), Toast.LENGTH_LONG).show()
+        // What the user knows from any deck, read right away
+        val app = applicationContext
+        thread(name = "yomitori-word-fields") {
+            runCatching { MarkSettings(app).useEveryDeck(YomitoriCards.wordFields(AnkiDroidApi(app))) }.onFailure { Log.w(TAG, "Finding the words' fields failed", it) }
+            KnownWords.sync(app)
+        }
         val then = onConnected
         finish()
         then?.invoke(own)
