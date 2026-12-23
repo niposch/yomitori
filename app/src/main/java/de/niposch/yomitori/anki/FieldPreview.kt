@@ -1,5 +1,6 @@
 package de.niposch.yomitori.anki
 
+import de.niposch.yomitori.language.ActiveLanguage
 import android.content.Context
 import de.niposch.yomitori.YOMITORI_VERSION
 import de.niposch.yomitori.R
@@ -28,7 +29,7 @@ object FieldPreview {
         val db = DictionaryDb.get(context)
         val settings = DictionarySettings(context)
         val translator = Translator(db, { settings.frequencySort(db) }, { settings.grouping() }, { settings.kinds(db) }) { settings.options() }
-        val start = text.indexOfFirst(Japanese::isJapanese)
+        val start = text.indexOfFirst(ActiveLanguage.current::isText)
         val term = (if (start < 0) null else translator.lookUp(text, start))?.terms?.firstOrNull() ?: return null
         val data = CardData(
             term, text, start, start + term.source.length, documentTitle = context.getString(R.string.app_name),

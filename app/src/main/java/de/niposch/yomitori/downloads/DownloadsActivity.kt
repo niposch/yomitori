@@ -31,8 +31,8 @@ class DownloadsActivity : Activity() {
         // Beside each other, the lists have their own column
         if (!sideBySide) (findViewById<View>(R.id.downloads_ring).parent as View).keepColumn()
         val ticked = savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet() ?: Downloads.preselected(this)
-        dictionaries = DownloadList(this, Downloads.DICTIONARIES, ticked, ::showButton)
-        others = DownloadList(this, Downloads.OTHERS, ticked, ::showButton)
+        dictionaries = DownloadList(this, Downloads.dictionaries(this), ticked, ::showButton)
+        others = DownloadList(this, Downloads.others(), ticked, ::showButton)
         findViewById<LinearLayout>(R.id.downloads_dictionaries).addView(dictionaries)
         findViewById<LinearLayout>(R.id.downloads_others).addView(others)
         findViewById<Button>(R.id.downloads_start).setOnClickListener {
@@ -74,7 +74,7 @@ class DownloadsActivity : Activity() {
     /** At the top, how much is there, or how far what's going is, and the button for what's ticked: Done with nothing ticked */
     private fun showButton() {
         val selected = dictionaries.selected + others.selected
-        val groups = Downloads.DICTIONARIES + Downloads.OTHERS
+        val groups = Downloads.dictionaries(this) + Downloads.others()
         // One of a kind is enough
         val there = groups.count { group -> group.ids.any { Downloads.state(this, it) == Downloads.State.Installed } }
         val working = Downloads.working

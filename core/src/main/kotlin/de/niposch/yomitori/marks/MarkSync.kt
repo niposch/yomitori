@@ -1,5 +1,7 @@
 package de.niposch.yomitori.marks
 
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.anki.AnkiBackend
 import de.niposch.yomitori.anki.AnkiException
 import org.json.JSONArray
@@ -29,6 +31,8 @@ class MarkSync(
     private val client: AnkiBackend,
     /** Runs the field script on a batch of notes; one result per note. */
     private val runScript: (code: String, notes: List<AnkiBackend.Note>) -> List<ScriptResult>,
+    /** The language of the notes' words */
+    private val language: Language = ActiveLanguage.current,
 ) {
     data class Config(
         val baseQuery: String,
@@ -112,7 +116,7 @@ class MarkSync(
                 val r = scripted.getOrNull(i)
                 if (r?.error != null) throw AnkiException("Field script failed on note ${note.id}: ${r.error}")
                 // The fields' words come first in a note's words
-                notes[note.id] = CachedNote(mods?.get(note.id) ?: note.mod, noteWords(note, config.fields, r?.words.orEmpty()), noteWords(note, config.fields).size)
+                notes[note.id] = CachedNote(mods?.get(note.id) ?: note.mod, noteWords(note, config.fields, r?.words.orEmpty(), language), noteWords(note, config.fields, language = language).size)
             }
         }
 
@@ -153,10 +157,10 @@ class MarkSync(
         private const val FULL_REREAD_MS = 24 * 60 * 60 * 1000L
 
         /** A note's words: its chosen fields (or, having none of them, its first field) plus the field script's. */
-        fun noteWords(note: AnkiBackend.Note, fields: List<String>, scriptWords: List<String> = emptyList()): List<String> {
+        fun noteWords(note: AnkiBackend.Note, fields: List<String>, scriptWords: List<String> = emptyList(), language: Language = ActiveLanguage.current): List<String> {
             var values = fields.mapNotNull { note.fields[it] }
             if (values.isEmpty()) values = listOfNotNull(note.fields.values.firstOrNull())
-            return (values + scriptWords).flatMap(NoteWords::extractWords).distinct()
+            return (values + scriptWords).flatMap { NoteWords.extractWords(it, language) }.distinct()
         }
     }
 }

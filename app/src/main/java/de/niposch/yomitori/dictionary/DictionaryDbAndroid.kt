@@ -1,5 +1,6 @@
 package de.niposch.yomitori.dictionary
 
+import de.niposch.yomitori.settings.Profiles
 import android.content.Context
 import android.graphics.BitmapFactory
 import de.niposch.yomitori.settings.activeProfile
@@ -15,7 +16,7 @@ private var instance: DictionaryDb? = null
 fun DictionaryDb.Companion.get(context: Context): DictionaryDb = instance ?: synchronized(DictionaryDb) {
     instance ?: run {
         val app = context.applicationContext
-        DictionaryDb(File(app.filesDir, "dictionaries"), File(app.filesDir, "dictionaries.json"), app::activeProfile, ::rasterSize)
+        DictionaryDb(File(app.filesDir, "dictionaries"), File(app.filesDir, "dictionaries.json"), app::activeProfile, { Profiles(app).list().associate { it.id to it.language } }, ::rasterSize)
     }.also { instance = it }
 }
 

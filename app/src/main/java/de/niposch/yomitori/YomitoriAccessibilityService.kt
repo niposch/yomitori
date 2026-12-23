@@ -1,5 +1,7 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.settings.withProfile
+import de.niposch.yomitori.settings.Profiles
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.ComponentName
@@ -305,7 +307,7 @@ class YomitoriAccessibilityService : AccessibilityService() {
     private fun captureNow(then: () -> Unit) {
         // Triggered again while a page is waited for: the overlay opens once it's there
         if (awaitingPage) return
-        val capture = AccessibilityCapture.capture(this, typing())
+        val capture = readScreen()
         val since = SystemClock.uptimeMillis()
         val done = { read: Capture ->
             awaitingPage = false
@@ -346,11 +348,11 @@ class YomitoriAccessibilityService : AccessibilityService() {
     private fun awaitPage(capture: Capture, read: Boolean, since: Long, timeout: Long, then: (Capture) -> Unit) {
         val waited = SystemClock.uptimeMillis() - since
         val built = !read && AccessibilityCapture.pageBuilt(capture.unbuiltPages)
-        val again = if (read || built) AccessibilityCapture.capture(this, typing()) else null
+        val again = if (read || built) readScreen() else null
         when {
             waited >= timeout -> {
                 Log.d(TAG, if (read) "The page still changing after $waited ms" else "WebView without its page's views after $waited ms")
-                then(again ?: AccessibilityCapture.capture(this, typing()))
+                then(again ?: readScreen())
             }
             again == null -> handler.postDelayed({ awaitPage(capture, false, since, timeout, then) }, PAGE_POLL_MS)
             read && again.blocks == capture.blocks -> {
@@ -378,8 +380,15 @@ class YomitoriAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** The screen's text as it is now, in the language of the app in front */
+    private fun readScreen(): Capture = withProfile(profileInFront()) { AccessibilityCapture.capture(this, typing()) }
+
+    /** The settings profile for the app in front, which says the language read there */
+    private fun profileInFront() = Profiles(this).forApp(rootInActiveWindow?.packageName?.toString())
+
     private fun shoot(capture: Capture, then: () -> Unit) {
-        CaptureStore.update(capture.blocks, capture.ignored, tree = capture.raw)
+        val profile = profileInFront()
+        withProfile(profile) { CaptureStore.update(capture.blocks, capture.ignored, tree = capture.raw) }
         CaptureStore.source = capture.source
         CaptureStore.sourcePackage = rootInActiveWindow?.packageName?.toString()
         CaptureStore.screenshot = null
@@ -393,7 +402,7 @@ class YomitoriAccessibilityService : AccessibilityService() {
             val clean = screen?.let { shot -> if (button != null) under?.let { (window, at) -> ButtonEraser.erase(shot, button, window, at, resources.displayMetrics.density) } else null }
             CaptureStore.screenshot = clean ?: screen
             // Its place shows the app now, so OCR may read there
-            if (clean != null) CaptureStore.update(capture.blocks, capture.ignored - button!!, tree = capture.raw)
+            if (clean != null) withProfile(profile) { CaptureStore.update(capture.blocks, capture.ignored - button!!, tree = capture.raw) }
             then()
         }
         shootUnder(capture.button) { window, at ->

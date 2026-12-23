@@ -1,5 +1,7 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.settings.languageName
+import de.niposch.yomitori.language.ActiveLanguage
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -135,6 +137,8 @@ class DictionaryLookup(
 
     /** The word at [at] in [text], as the dictionaries split the text: a tap anywhere on a word is for all of it. Null if it's in none. */
     fun wordAt(text: String, at: Int, onResult: (IntRange?) -> Unit) {
+        // Between spaces, the lookup itself finds the word a tap is in, and phrases it begins
+        if (ActiveLanguage.current.spaced) return onResult(null)
         val around = FieldCursor.stretch(text, at)
         // Without dictionaries nothing is split, and the lookup says so
         if (around.isEmpty() || DictionaryDb.get(activity).enabledDictionaries().isEmpty()) return onResult(null)
@@ -247,7 +251,7 @@ class DictionaryLookup(
             run(script)
         }
 
-        override fun text(text: LookupText, vararg args: Any): String = activity.getString(text.resource(), *args)
+        override fun text(text: LookupText, vararg args: Any): String = activity.getString(text.resource(), *(if (text in NAMES_LANGUAGE) arrayOf(languageName(), *args) else args))
 
         override fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 
@@ -410,6 +414,9 @@ class DictionaryLookup(
     private companion object {
         const val TAG = "YomitoriLookup"
         const val CROP_MARGIN_DP = 12
+
+        /** The texts that begin with the language read */
+        val NAMES_LANGUAGE = setOf(LookupText.SECTION_JAPANESE, LookupText.NOT_JAPANESE, LookupText.AUDIO_NO_TTS)
 
         fun LookupText.resource(): Int = when (this) {
             LookupText.SEARCH_PREPARING_SUFFIX -> R.string.search_preparing_suffix

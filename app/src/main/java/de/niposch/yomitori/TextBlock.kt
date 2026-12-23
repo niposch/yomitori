@@ -3,7 +3,7 @@ package de.niposch.yomitori
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.RectF
-import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.saved.Replay
 import de.niposch.yomitori.saved.Snapshot
 
@@ -157,8 +157,8 @@ fun TextBlock.isVertical(): Boolean {
     return kotlin.math.abs(b.centerY() - a.centerY()) > kotlin.math.abs(b.centerX() - a.centerX())
 }
 
-/** Only text with Japanese in it gets a box; the rest (English labels, numbers, icons) is noise here. */
-fun TextBlock.hasText() = text.any(Japanese::isJapanese)
+/** Only text in the language read gets a box; the rest (over Japanese: English labels, numbers, icons) is noise here. */
+fun TextBlock.hasText() = ActiveLanguage.current.hasText(text)
 
 /** Hands the latest capture from the trigger (accessibility button or assistant) to [LookupActivity]. */
 object CaptureStore {
@@ -189,6 +189,11 @@ object CaptureStore {
     /** The screen as it was when the overlay was triggered, for OCR; null if there is none. */
     @Volatile
     var screenshot: Bitmap? = null
+
+    /** The profile to use for what's shown, if what sent it said its language ([showMoment]); null for the app's ([Profiles.forApp]) */
+    @Volatile
+    var profile: Int? = null
+        private set
 
     /** Called once when [LookupActivity] goes away, so an assistant session can end itself. */
     @Volatile
@@ -234,6 +239,7 @@ object CaptureStore {
 
     /** [raw] boxes as the overlay shows them ([ScreenTextReader.boxes]) */
     fun update(raw: List<TextBlock>, ignored: List<Rect> = emptyList(), via: String = VIA_ACCESSIBILITY, tree: RawScreen? = null) {
+        profile = null
         replay = null
         moment = null
         picture = false
@@ -247,6 +253,7 @@ object CaptureStore {
 
     /** A saved screen, to replay: the app's boxes as [replay] says, OCR reads the screenshot again. */
     fun restore(snapshot: Snapshot, replay: Replay) {
+        profile = null
         this.replay = replay
         moment = null
         picture = false
@@ -265,6 +272,7 @@ object CaptureStore {
 
     /** A picture fitted to the screen ([Snapshot.fitted]), with no boxes: OCR reads it */
     fun showPicture(fitted: Snapshot, label: String?, detail: PictureDetail?) {
+        profile = null
         replay = null
         moment = null
         picture = true
@@ -285,7 +293,8 @@ object CaptureStore {
      * [block] from the app [from], which stays visible under the overlay as it is: nothing is
      * read from the screen. The character to look up is its [TextBlock.selection].
      */
-    fun showMoment(block: TextBlock, from: String?, source: ScreenSource, moment: Moment) {
+    fun showMoment(block: TextBlock, from: String?, source: ScreenSource, moment: Moment, profile: Int? = null) {
+        this.profile = profile
         replay = null
         picture = false
         pictureLabel = null

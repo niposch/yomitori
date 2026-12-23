@@ -162,7 +162,7 @@ class MarkSyncTest {
     fun namesTheRuleWithAnInvalidSearch() {
         val bad = config.copy(rules = rules + MarkRule("x", "Broken", "bad:", "#000000"))
         assertEquals("Rule \"Broken\": invalid search", assertThrows(AnkiException::class.java) { sync(bad) }.message)
-        val checked = MarkSync(client) { _, _ -> emptyList() }.checkRules(bad.baseQuery, bad.rules)
+        val checked = MarkSync(client, { _, _ -> emptyList() }).checkRules(bad.baseQuery, bad.rules)
         assertEquals(2, checked.getValue("learning").getOrThrow())
         assertTrue(checked.getValue("x").isFailure)
     }

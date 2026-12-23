@@ -1,5 +1,6 @@
 package de.niposch.yomitori.audio
 
+import de.niposch.yomitori.language.ActiveLanguage
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
@@ -9,7 +10,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Plays word audio: downloaded recordings, the phone's Japanese text-to-speech, and Yomitan's
+ * Plays word audio: downloaded recordings, the phone's text-to-speech, and Yomitan's
  * fallback sounds. One thing at a time, as Yomitan stops the playing audio for the next.
  * Call from the main thread; [release] when done.
  */
@@ -18,6 +19,7 @@ class AudioPlayer(context: Context) {
     private var player: MediaPlayer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var ttsLanguage: String? = null
     private var pendingSpeech: Pair<String, Int>? = null
     private var onSpeechFailed: (() -> Unit)? = null
 
@@ -36,12 +38,23 @@ class AudioPlayer(context: Context) {
     }
 
     /**
-     * Speaks [text] with the phone's Japanese voice; the engine starts on first use. [onFailed]
-     * runs if there's no text-to-speech engine or it has no Japanese voice.
+     * Speaks [text] with the phone's voice for the language read; the engine starts on first use. [onFailed]
+     * runs if there's no text-to-speech engine or it has no such voice.
      */
     fun speak(text: String, volume: Int, onFailed: () -> Unit = {}) {
         stop()
         onSpeechFailed = onFailed
+        // The language of the profile in use, which may not be the last one's
+        val spoken = ActiveLanguage.current.code
+        if (ttsReady && spoken != ttsLanguage) {
+            ttsLanguage = spoken
+            ttsReady = (tts?.setLanguage(Locale(spoken)) ?: TextToSpeech.ERROR) >= TextToSpeech.LANG_AVAILABLE
+            if (!ttsReady) {
+                tts?.shutdown()
+                tts = null
+                return onFailed()
+            }
+        }
         if (ttsReady) {
             say(text, volume)
             return
@@ -49,12 +62,13 @@ class AudioPlayer(context: Context) {
         pendingSpeech = text to volume
         if (tts == null) {
             tts = TextToSpeech(context) { status ->
-                val language = if (status == TextToSpeech.SUCCESS) tts?.setLanguage(Locale.JAPANESE) else null
+                val language = if (status == TextToSpeech.SUCCESS) tts?.setLanguage(Locale(spoken)) else null
+                ttsLanguage = spoken
                 ttsReady = language != null && language >= TextToSpeech.LANG_AVAILABLE
                 val pending = pendingSpeech
                 pendingSpeech = null
                 if (!ttsReady) {
-                    Log.w(TAG, "No Japanese text-to-speech (status $status, language $language)")
+                    Log.w(TAG, "No text-to-speech in $spoken (status $status, language $language)")
                     tts?.shutdown()
                     tts = null
                     onSpeechFailed?.invoke()

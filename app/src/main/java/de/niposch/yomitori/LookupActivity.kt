@@ -1,5 +1,9 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.downloads.Downloads
+import de.niposch.yomitori.ocr.PaddleScreenOcr
+import de.niposch.yomitori.settings.languageName
+import de.niposch.yomitori.language.ActiveLanguage
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -59,7 +63,6 @@ import de.niposch.yomitori.audio.MediaPause
 import de.niposch.yomitori.dictionary.DictionaryDb
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.get
-import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.marks.KnownWords
 import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.marks.MarkStyle
@@ -301,7 +304,7 @@ class LookupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        profile = ActiveProfile.use(Profiles(this).forApp(CaptureStore.sourcePackage))
+        profile = ActiveProfile.use((CaptureStore.profile ?: Profiles(this).forApp(CaptureStore.sourcePackage)))
         screenTranslating = keepTranslating
         screenSlowly = keepTranslating && keepSlowly
         keepTranslating = false
@@ -362,7 +365,7 @@ class LookupActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_CAME_BACK, false)) return
         setIntent(intent)
         // A screen from an app with another profile: its settings, from the start
-        if (Profiles(this).forApp(CaptureStore.sourcePackage) != profile.profile) return recreate()
+        if ((CaptureStore.profile ?: Profiles(this).forApp(CaptureStore.sourcePackage)) != profile.profile) return recreate()
         // Another screen starts in Japanese, unless it's to go on as the one before (scrolled, read
         // again) or it's a picture opened to be translated
         translatedBoxes.clear()
@@ -1839,7 +1842,9 @@ class LookupActivity : Activity() {
                 ScannerButton.OCR_ONLY -> screenshot
                 ScannerButton.SAVE -> CaptureStore.replay == null
                 ScannerButton.READ_AGAIN -> canCaptureAgain()
-                ScannerButton.PROFILE -> sourceApp() != null
+                ScannerButton.PROFILE -> sourceApp() != null && CaptureStore.profile == null
+                // Readings are written over characters that don't say them
+                ScannerButton.FURIGANA -> ActiveLanguage.current.hasKanji
                 else -> true
             }
         }
@@ -2053,8 +2058,8 @@ class LookupActivity : Activity() {
         val blocks = overlay.blocks
         val count = blocks.size
         val boxes = when {
-            count == 0 && scanning -> getString(R.string.hint_none_scanning)
-            count == 0 -> getString(R.string.hint_none)
+            count == 0 && scanning -> getString(R.string.hint_none_scanning, languageName())
+            count == 0 -> getString(R.string.hint_none, languageName())
             else -> {
                 // Where they're from, those there are
                 val from = listOf(
@@ -2068,7 +2073,7 @@ class LookupActivity : Activity() {
                 ).joinToString(" · ")
             }
         }
-        val characters = blocks.sumOf { block -> block.text.count(Japanese::isJapanese) }
+        val characters = blocks.sumOf { block -> block.text.count(ActiveLanguage.current::isText) }
         val read = getString(
             when {
                 CaptureStore.picture -> R.string.stats_read_picture
@@ -2135,8 +2140,8 @@ class LookupActivity : Activity() {
         val parts = mutableListOf(
             when {
                 count > 0 -> resources.getQuantityString(R.plurals.chip_boxes, count, count) + if (scanning) "…" else ""
-                scanning -> getString(R.string.hint_none_scanning)
-                else -> getString(R.string.hint_none)
+                scanning -> getString(R.string.hint_none_scanning, languageName())
+                else -> getString(R.string.hint_none, languageName())
             },
         )
         val stats = markStats
@@ -2240,7 +2245,7 @@ class LookupActivity : Activity() {
                         if (rule == MarkSettings.LOOKED_UP) {
                             lookedUp += m.word
                         } else {
-                            chars[rule] = (chars[rule] ?: 0) + block.text.substring(m.start, m.end).count(Japanese::isJapanese)
+                            chars[rule] = (chars[rule] ?: 0) + block.text.substring(m.start, m.end).count(ActiveLanguage.current::isText)
                             notes.getOrPut(rule) { HashSet() } += m.entry.noteId
                         }
                         val lines = block.lineRects(m.start, m.end)
@@ -2248,7 +2253,7 @@ class LookupActivity : Activity() {
                     }
                 }
                 stats = MarkStats(
-                    total = blocks.sumOf { block -> block.text.count(Japanese::isJapanese) },
+                    total = blocks.sumOf { block -> block.text.count(ActiveLanguage.current::isText) },
                     unique = notes.values.flatten().toSet().size,
                     rules = rules.filter { (chars[it.id] ?: 0) > 0 }.map { RuleStats(it.name, it.argb, chars.getValue(it.id), notes.getValue(it.id).size) },
                     lookedUp = lookedUp.takeIf { it.isNotEmpty() }?.let { LookedUpStats(colors.getValue(MarkSettings.LOOKED_UP), it.size) },
@@ -2834,7 +2839,7 @@ class LookupActivity : Activity() {
             val chips = LinkedHashMap<String, String>() // the word (or the character), and the text with it
             if (read.text.length == block.text.length) for (i in word.first until minOf(word.second, block.text.length)) {
                 for (other in listOf(read.text[i].toString()) + others.getOrNull(read.textOffset + i).orEmpty()) {
-                    if (other.length != 1 || other == block.text[i].toString() || !Japanese.isJapanese(other[0])) continue
+                    if (other.length != 1 || other == block.text[i].toString() || !ActiveLanguage.current.isText(other[0])) continue
                     val text = block.text.replaceRange(i, i + 1, other)
                     // Of a long word, only the character, for more to fit
                     chips[if (word.second - word.first > SHORT_WORD) other else text.substring(word.first, word.second)] = text
@@ -3203,7 +3208,7 @@ class LookupActivity : Activity() {
     private fun holdScreen() {
         if (joining) return
         if (overlay.blocks.any { it.hasText() }) toggleScreenTranslation()
-        else Toast.makeText(this, if (scanning) R.string.hint_none_scanning else R.string.hint_none, Toast.LENGTH_SHORT).show()
+        else Toast.makeText(this, getString(if (scanning) R.string.hint_none_scanning else R.string.hint_none, languageName()), Toast.LENGTH_SHORT).show()
     }
 
     /** Whether the app below can be read again: not a saved screen's or a picture's, and only with the accessibility service */
@@ -3326,6 +3331,11 @@ class LookupActivity : Activity() {
                     }
                 }
             }
+        }
+        // What reads the script, if it was left out of the setup
+        if (PaddleScreenOcr.isMissing(this, ActiveLanguage.current)) {
+            Downloads.startReading(this)
+            say(getString(R.string.ocr_missing, languageName()))
         }
         scanner.execute {
             val started = SystemClock.elapsedRealtime()
@@ -3708,7 +3718,7 @@ class LookupActivity : Activity() {
         if (!TranslationSettings(this).background || Lfm2Translation.unavailable(this) != null) return
         // Sentences, not labels: LFM2 translates a button's word worse than Firefox's models (保存: "Preservation")
         val texts = overlay.blocks.map { ScreenTranslation.source(it.text) }
-            .filter { text -> text.any(Japanese::isJapanese) && (text.length >= BACKGROUND_MIN_LENGTH || text.any { it in SENTENCE_MARKS }) }.distinct()
+            .filter { text -> ActiveLanguage.current.hasText(text) && (text.length >= BACKGROUND_MIN_LENGTH || text.any { it in SENTENCE_MARKS }) }.distinct()
         val start: Boolean
         synchronized(backgroundQueue) {
             for (text in texts) if (backgroundAsked.add(text)) backgroundQueue.addLast(text)

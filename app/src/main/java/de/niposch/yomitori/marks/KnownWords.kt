@@ -1,5 +1,9 @@
 package de.niposch.yomitori.marks
 
+import de.niposch.yomitori.dictionary.get
+import de.niposch.yomitori.dictionary.Translator
+import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.language.Language
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -49,6 +53,8 @@ object KnownWords {
     }
 
     private val states = HashMap<Int, State>()
+
+    private fun language(context: Context, profile: Int) = Language.of(Profiles(context).language(profile))
 
     @Synchronized
     private fun state(profile: Int) = states.getOrPut(profile, ::State)
@@ -130,7 +136,11 @@ object KnownWords {
         val rules = settings.rules.filter { it.enabled }.map { it.id }
         val options = settings.matcherOptions
         val lookedUp = lookedUpWords(context, settings, state.dict)
-        val key = listOf(state.dictVersion, rules, options, lookedUp)
+        val key = listOf(state.dictVersion, rules, options, lookedUp, language(context, profile).code)
+        // The words a word on screen is a form of, for languages whose dictionaries know their inflections
+        val translator by lazy { Translator(DictionaryDb.get(context)) }
+        fun formsOf(word: String): List<String> =
+            translator.lookUp(word, 0, definitions = false)?.terms.orEmpty().filter { it.source.length == word.length }.map { it.expression }.distinct()
         if (key != state.matcherKey) {
             val rank = rules.withIndex().associate { (i, id) -> id to i }
             val entries = HashMap<String, RuleNote>()
@@ -138,7 +148,7 @@ object KnownWords {
                 matches.filter { it.ruleId in rank }.minByOrNull { rank.getValue(it.ruleId) }?.let { entries[word] = it }
             }
             for (word in lookedUp) entries[word] = RuleNote(MarkSettings.LOOKED_UP, -1)
-            state.matcher = if (entries.isEmpty()) null else WordMatcher(entries, options)
+            state.matcher = if (entries.isEmpty()) null else WordMatcher(entries, options, language(context, profile), ::formsOf)
             state.matcherKey = key
         }
         return state.matcher
@@ -226,7 +236,7 @@ object KnownWords {
         val config = MarkSync.Config(settings.baseQuery, settings.rules, settings.fields, settings.fieldScript, anki.source, settings.notesBatch, settings.memoryLevels)
         val cache = runCatching { cacheFile(context, profile).takeIf { it.exists() }?.readText()?.let { MarkSync.NoteCache.fromJson(JSONObject(it)) } }.getOrNull()
         val result = FieldScript(context).use { script ->
-            MarkSync(anki.client(SYNC_TIMEOUT_MS), script::run).run(config, cache)
+            MarkSync(anki.client(SYNC_TIMEOUT_MS), script::run, language(context, profile)).run(config, cache)
         }
         cacheFile(context, profile).writeText(result.cache.toJson().toString())
         val changed = synchronized(this) {

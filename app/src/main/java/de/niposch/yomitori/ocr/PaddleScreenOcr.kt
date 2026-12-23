@@ -1,5 +1,8 @@
 package de.niposch.yomitori.ocr
 
+import java.io.File
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.ActiveLanguage
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtLoggingLevel
@@ -20,13 +23,16 @@ import java.nio.FloatBuffer
  * a screen is read, which takes a moment, and kept after.
  */
 object PaddleScreenOcr {
-    @Volatile
-    private var ocr: PaddleOcr? = null
+    /** What reads each script, loaded once and kept */
+    private val loaded = HashMap<String, PaddleOcr>()
+
+    /** Where the recognizers for other scripts are kept ([RecognizerModel]) */
+    fun folder(context: Context) = File(context.applicationContext.noBackupFilesDir, "ocr")
 
     /** Blocks until it's read, so call it off the main thread. */
     /** [onFound]: where the lines are on the screen, as soon as they're found, before they're read */
     fun recognize(context: Context, screenshot: Bitmap, onFound: (List<Rect>) -> Unit = {}): List<TextBlock> {
-        val ocr = load(context)
+        val ocr = load(context, ActiveLanguage.current)
         val started = SystemClock.elapsedRealtime()
         val picture = picture(screenshot)
         val copied = SystemClock.elapsedRealtime()
@@ -36,11 +42,11 @@ object PaddleScreenOcr {
     }
 
     /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */
-    fun character(context: Context, picture: Picture): List<PaddleOcr.Guess> = load(context).character(picture)
+    fun character(context: Context, picture: Picture): List<PaddleOcr.Guess> = load(context, Language.JAPANESE).character(picture)
 
-    /** Loads the models, if they aren't yet. Blocks. */
+    /** Loads the models for Japanese, which read handwriting, if they aren't yet. Blocks. */
     fun prepare(context: Context) {
-        load(context)
+        load(context, Language.JAPANESE)
     }
 
     /** [bitmap]'s pixels; a screenshot from Android is a hardware bitmap, whose pixels can't be read */
@@ -61,8 +67,22 @@ object PaddleScreenOcr {
 
     private const val TAG = "YomitoriOcr"
 
+    /** Whether reading [language] in pictures needs a model that isn't on the phone */
+    fun isMissing(context: Context, language: Language): Boolean = RecognizerModel.of(language)?.isIn(folder(context)) == false
+
+    /** The finder of lines, which all languages share, and the APK's recognizer */
+    private var detector: OcrModel? = null
+    private var recognizer: OcrModel? = null
+
+    /**
+     * What reads [language]. Without its script's model on the phone, the APK's reads what it can of
+     * it: Latin letters, but without their accents.
+     */
     @Synchronized
-    private fun load(context: Context): PaddleOcr = ocr ?: run {
+    private fun load(context: Context, language: Language): PaddleOcr {
+        val own = RecognizerModel.of(language)?.takeIf { it.isIn(folder(context)) }
+        val key = own?.name ?: language.script.name
+        loaded[key]?.let { return it }
         val started = SystemClock.elapsedRealtime()
         // Microsoft's builds send usage events and a device ID to Microsoft unless this is set before
         // the library is loaded (its docs/Privacy.md); setTelemetry alone comes too late for all of it
@@ -74,8 +94,7 @@ object PaddleScreenOcr {
             // Not its warnings about the models' unused values
             setSessionLogLevel(OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR)
         }
-        fun model(name: String): OcrModel {
-            val session = env.createSession(context.assets.open("ocr/$name").use { it.readBytes() }, options)
+        fun model(session: OrtSession): OcrModel {
             val input = session.inputNames.first()
             return OcrModel { values, shape ->
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(values), shape).use { tensor ->
@@ -90,9 +109,17 @@ object PaddleScreenOcr {
                 }
             }
         }
-        val characters = context.assets.open("ocr/characters.txt").use { it.readBytes().decodeToString() }
-        PaddleOcr(model("det.onnx"), model("rec.onnx"), characters).also {
-            ocr = it
+        fun asset(name: String) = context.assets.open("ocr/$name").use { it.readBytes() }
+        val finder = detector ?: model(env.createSession(asset("det.onnx"), options)).also { detector = it }
+        val reader = if (own != null) model(env.createSession(own.modelFile(folder(context)).path, options))
+        else recognizer ?: model(env.createSession(asset("rec.onnx"), options)).also { recognizer = it }
+        val characters = when {
+            own != null -> own.characters(folder(context))
+            language.isJapanese -> asset("characters.txt").decodeToString()
+            else -> RecognizerModel.chinese(asset("characters.txt").decodeToString())
+        }
+        return PaddleOcr(finder, reader, characters, columns = language.vertical).also {
+            loaded[key] = it
             Log.d(TAG, "Models loaded in ${SystemClock.elapsedRealtime() - started} ms")
         }
     }

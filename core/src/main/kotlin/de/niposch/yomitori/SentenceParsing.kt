@@ -73,12 +73,19 @@ data class SentenceParsing(
         val openings = if (!custom) emptyMap() else characters.filter { it.enabled && it.isQuote }.associateBy { it.character1 }
         val closings = if (!custom) emptyMap() else characters.filter { it.enabled && it.isQuote }.associateBy { it.character2!! }
 
+        // An apostrophe in a word (don't, l'homme) is no quote mark, and a full stop in a number or an address no end
+        fun inWord(i: Int) = text[i] in "'’." && text.getOrNull(i - 1)?.isLetterOrDigit() == true && text.getOrNull(i + 1)?.isLetterOrDigit() == true
+
         // The quotes being passed over, innermost first: the mark each ends at, in the direction of the scan
         val quotes = ArrayDeque<Char>()
         var start = wordStart
         while (start > from) {
             val c = text[start - 1]
             if (c == '\n' && atNewlines) break
+            if (inWord(start - 1)) {
+                start--
+                continue
+            }
             if (quotes.isEmpty()) {
                 val ender = enders[c]
                 if (ender != null) {
@@ -107,6 +114,10 @@ data class SentenceParsing(
         while (end < to) {
             val c = text[end]
             if (c == '\n' && atNewlines) break
+            if (inWord(end)) {
+                end++
+                continue
+            }
             if (quotes.isEmpty()) {
                 val ender = enders[c]
                 if (ender != null) {
