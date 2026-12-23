@@ -5,7 +5,7 @@
     <string name="accessibility_description">Reads the text on screen when you press Yomitori\'s button or open Yomitori as assistant, and scrolls the app when you drag with two fingers. Nothing is stored or sent anywhere.</string>
 
     <string name="step_accessibility">Accessibility service</string>
-    <string name="step_accessibility_hint">Switch greyed out? App info → ⋮ → Allow restricted settings.</string>
+    <string name="step_accessibility_hint">Switch greyed out? Tap it once, then App info → ⋮ → Allow restricted settings.</string>
     <string name="accessibility_switched_off">The phone stopped Yomitori and turned this off. Turn it on again, and let Yomitori run in the background.</string>
     <string name="background_status_on">Runs in the background</string>
     <string name="background_status_off">✗ The phone may stop it in the background</string>
@@ -1148,7 +1148,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_service_on">Yomitori can read the screen.</string>
     <string name="first_open_settings">Open settings</string>
     <string name="first_greyed_out">The switch is greyed out</string>
-    <string name="first_greyed_out_text">In App info, tap ⋮ and choose \"Allow restricted settings\". Then try the switch again.</string>
+    <string name="first_greyed_out_text">Tap the greyed-out switch once, even though Android says no. Then, in App info, tap ⋮ and choose \"Allow restricted settings\", and try the switch again.</string>
     <string name="first_try">Try it</string>
     <string name="first_try_text">Press the Yomitori button, then tap a word, or swipe across a few characters.</string>
     <string name="first_try_sentence">毎日、日本語を勉強しています。</string>
