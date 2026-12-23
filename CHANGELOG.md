@@ -12,6 +12,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 ## 6.2.0
 
 - **Writing kanji by hand works without Google**: the text recognition that reads pictures reads your strokes now, together with [kanjirecog](https://github.com/quen/kanjirecog) for the rarer kanji. There's nothing to download any more, and Google's ML Kit, which reports usage to Google, is gone from the app.
+- **The sheet always covers the glow round the screen**, down to the bottom edge too, where it used to show under the sheet.
 
 ## 6.1.0
 

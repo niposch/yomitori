@@ -3,6 +3,8 @@ package de.niposch.yomitori
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -46,6 +48,29 @@ class SheetPanel(context: Context) : LinearLayout(context) {
             translationY = value
             onMoved()
         }
+
+    /**
+     * The colour it goes on in below its own bottom, behind the navigation bar to the screen's
+     * edge; null while it doesn't stand on it. Its parent mustn't clip its children.
+     */
+    var footColor: Int? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+    private val foot = Paint()
+
+    init {
+        setWillNotDraw(false)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        foot.color = footColor ?: return
+        // As far as is needed wherever it is
+        canvas.drawRect(0f, height.toFloat(), width.toFloat(), height.toFloat() + rootView.height, foot)
+    }
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val fastest = ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat()
