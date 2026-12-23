@@ -68,7 +68,20 @@ To say in your setup whether a lookup would find anything, ask the provider `con
 contentResolver.call(Uri.parse("content://de.niposch.yomitori.status"), "status", null, null)?.getStringArray("READY")
 ```
 
-`READY` has the languages with a dictionary turned on, none of them if it's empty. The call may start Yomitori first, so make it off the main thread. Before 6.7.0 there's no such provider, and the call throws `IllegalArgumentException`.
+`READY` has the languages with a dictionary of words turned on, none of them if it's empty. The boolean `COMING` is true while a dictionary of words is being downloaded or added. The call may start Yomitori first, so make it off the main thread. Before 6.7.0 there's no such provider, and the call throws `IllegalArgumentException`.
+
+## Lines translated on the phone
+
+The same provider translates, with Firefox's models, if they're on the phone (*Settings → Downloads → Translation*):
+
+```kotlin
+contentResolver.call(uri, "translate", "en", Bundle().apply {
+    putString("LANGUAGE", "ja")
+    putStringArray("TEXTS", lines) // at most 100, of 500 characters each
+})?.getStringArray("TEXTS")
+```
+
+The answer has as many texts, in the same order. It's null if the models aren't there, or for another language than `ja`. Nothing is downloaded for it and nothing leaves the phone. It takes a moment for each line, so call it off the main thread, a few lines at a time.
 
 ## Closing it
 

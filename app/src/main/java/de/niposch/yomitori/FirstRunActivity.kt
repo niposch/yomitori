@@ -169,6 +169,7 @@ class FirstRunActivity : Activity() {
 
     /** What there is besides the dictionaries: translation, the better one, example sentences, grammar */
     private fun showMore() {
+        Downloads.offered(this)
         more.show()
         val selected = more.selected
         findViewById<Button>(R.id.first_more_download).text =
@@ -178,7 +179,7 @@ class FirstRunActivity : Activity() {
 
     private fun showTry() {
         findViewById<Button>(R.id.first_done).setText(if (hasMore) R.string.first_next else R.string.first_done)
-        val ready = dictionaries.hasDictionaries()
+        val ready = dictionaries.hasWords()
         findViewById<View>(R.id.first_service_off).visibility = if (YomitoriAccessibilityService.isEnabled(this)) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.first_try_text).setText(
             when {
@@ -187,7 +188,8 @@ class FirstRunActivity : Activity() {
                 else -> R.string.first_try_none
             },
         )
-        findViewById<View>(R.id.first_try_sentence).alpha = if (ready) 1f else 0.4f
+        // Nothing to try it on before there are words to find: it comes once they're there
+        findViewById<View>(R.id.first_try_sentence).visibility = if (ready) View.VISIBLE else View.GONE
     }
 
     /** How far the downloads are, under every step but the first, whose list says it */
@@ -195,7 +197,7 @@ class FirstRunActivity : Activity() {
         val working = Downloads.dictionariesWorking
         val failed = Downloads.dictionariesFailed
         val view = findViewById<View>(R.id.first_downloads)
-        view.visibility = if (step != STEP_DICTIONARIES && (working || failed || dictionaries.hasDictionaries())) View.VISIBLE else View.GONE
+        view.visibility = if (step != STEP_DICTIONARIES && (working || failed || dictionaries.hasWords())) View.VISIBLE else View.GONE
         val overall = (Downloads.overall(this) * 100).toInt()
         findViewById<TextView>(R.id.first_status).text = when {
             working -> getString(R.string.first_downloads_working, overall)

@@ -295,5 +295,25 @@ object Downloads {
         tell()
     }
 
-    private fun tell() = listeners.toList().forEach { it() }
+    /** Whether a dictionary of words is on its way; for any thread */
+    @Volatile
+    var wordsComing = false
+        private set
+
+    private fun tell() {
+        wordsComing = StarterDictionaries.ALL.any { it.kind == Kind.WORDS && states[it.name] is State.Working }
+        listeners.toList().forEach { it() }
+    }
+
+    /** What there is besides the dictionaries that's neither on the phone nor was ever offered ([offered]): new in an update, or left out in the setup */
+    fun new(context: Context): List<String> {
+        val seen = prefs(context).getStringSet(KEY_OFFERED, null).orEmpty()
+        return OTHERS.flatMap { it.ids }.filter { it !in seen && state(context, it) == State.Missing }
+    }
+
+    /** All there is to download was on the screen: none of it is [new] any more */
+    fun offered(context: Context) = prefs(context).edit().putStringSet(KEY_OFFERED, OTHERS.flatMapTo(HashSet()) { it.ids }).apply()
+
+    private fun prefs(context: Context) = context.getSharedPreferences("downloads", Context.MODE_PRIVATE)
+    private const val KEY_OFFERED = "offered"
 }
