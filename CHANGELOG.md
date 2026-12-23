@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.1.1
+
+- **The sheet always covers the glow round the screen**, down to the bottom edge too, where it used to show under the sheet.
+
 ## 6.1.0
 
 - **A calmer sheet**: the word, its reading, what it means in a few short lines and an example sentence. The tags, frequencies, pitch accents, conjugations and whole dictionary entries are behind *All details* under each word. To always see them, tick *Always show all details* in the sheet's ⋯ or under *Results* in the settings.

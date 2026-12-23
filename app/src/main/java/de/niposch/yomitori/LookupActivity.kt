@@ -505,7 +505,8 @@ class LookupActivity : Activity() {
     }
 
     private fun buildContent(): FrameLayout {
-        root = FrameLayout(this)
+        // The sheet goes on behind the navigation bar ([SheetPanel.footColor])
+        root = FrameLayout(this).apply { clipChildren = false }
         // A double tap zooms: the tap outside the boxes before it isn't remembered for when images are read
         overlay = OverlayView(
             this, CaptureStore.blocks, ::showBlock, ::onEmptyTap, ::scrollApp, ::holdBlock,
@@ -1635,6 +1636,8 @@ class LookupActivity : Activity() {
         showTabsButton()
         preview.visibility = if (!hasText || editing) View.GONE else if (full) View.INVISIBLE else View.VISIBLE
         actions.visibility = if (hasText && !editing) View.VISIBLE else View.GONE
+        // Over the glow round the screen all the way down, as it is on its sides; at the top, above the keyboard, there's screen below it
+        panel.footColor = if (editing) null else themeColor(android.R.attr.colorBackground)
         misreadRow.visibility = if (hasText && !editing && !joining && misread.childCount > 0) View.VISIBLE else View.GONE
         sizeSheet()
         // Over all of the screen, the picture behind it stays as it is
