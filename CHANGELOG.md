@@ -16,6 +16,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Words are no longer torn apart right after the setup**: the names and kanji were often there before the dictionary of words, and Yomitori already looked words up with only those. Now it waits for the words and says that they're still on their way.
 - **No dictionaries yet?** The lookup says so with a button to the downloads, where the text was cut off.
 - **A card on the home screen** tells you once of downloads you haven't been offered, such as the better translation.
+- **Pick the translation on the phone**: with LFM2 downloaded, *Settings → Translation* has one choice between it and Firefox's quicker models, for a single box too.
 - **Kikitori's subtitles can be translated on the phone**, when YouTube doesn't give a translation.
 - **If the accessibility switch is greyed out**, the setup says to tap it once first: only then does Android show *Allow restricted settings*.
 - **Other apps can ask whether Yomitori is ready** ([how](docs/lookup-intent.md)), as Kikitori does when it's set up.

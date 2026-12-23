@@ -74,7 +74,7 @@ class Translations(context: Context, private val online: OnlineTranslation = Onl
                 done[text] = Translated(translation, service)
             }
             // Translated by LFM2 already (in the background, or held): that, better, rather than Firefox's
-            if (service.type == "firefox" && settings.background) for (text in asked) cachedLfm2(text, target, source)?.let { done[text] = Translated(it, LFM2) }
+            if (service.type == "firefox" && settings.lfm2) for (text in asked) cachedLfm2(text, target, source)?.let { done[text] = Translated(it, LFM2) }
             if (service.type == "firefox") asked.removeAll { it in done }
             if (service.type == "deepl" || service.type == "firefox") {
                 try {

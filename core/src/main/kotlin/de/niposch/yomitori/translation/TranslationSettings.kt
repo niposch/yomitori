@@ -24,11 +24,11 @@ class TranslationSettings(private val prefs: KeyValueStore) {
         set(value) = prefs.edit().putBoolean("auto", value).apply()
 
     /**
-     * Translate every box with LFM2 in the background as soon as the overlay opens, one after
-     * another, and show its translation instead of Firefox's models' wherever it's there: on by
-     * default, where LFM2 runs.
+     * Which of the two on the phone translates, once both are there: LFM2, every box in the
+     * background as soon as the overlay opens, one after another, its translation shown instead of
+     * Firefox's models' wherever it's there; or only Firefox's, LFM2 just where it's asked for (文A held).
      */
-    var background: Boolean
+    var lfm2: Boolean
         get() = prefs.getBoolean("background_lfm2", true)
         set(value) = prefs.edit().putBoolean("background_lfm2", value).apply()
 

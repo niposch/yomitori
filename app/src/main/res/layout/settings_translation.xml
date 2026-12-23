@@ -49,11 +49,33 @@
             android:layout_height="wrap_content"
             android:text="@string/translation_auto" />
 
-        <CheckBox
-            android:id="@+id/translation_background"
-            android:layout_width="wrap_content"
+        <!-- Which of the two on the phone, once both are there -->
+        <RadioGroup
+            android:id="@+id/translation_engine"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/translation_background" />
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/translation_engine" />
+
+            <RadioButton
+                android:id="@+id/translation_engine_firefox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/translation_engine_firefox" />
+
+            <RadioButton
+                android:id="@+id/translation_engine_lfm2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/translation_engine_lfm2" />
+        </RadioGroup>
 
         <TextView
             android:id="@+id/translation_model_status"

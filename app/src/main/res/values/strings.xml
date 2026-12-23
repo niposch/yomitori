@@ -233,7 +233,9 @@
     <string name="translation_services_title">Translation services</string>
     <string name="translation_services_help">Tried in this order until one has a translation. Tap a service with a key or address to change it.</string>
     <string name="translation_auto">Translate automatically</string>
-    <string name="translation_background">Translate everything in the background with LFM2</string>
+    <string name="translation_engine">On this phone, translate with</string>
+    <string name="translation_engine_firefox">Firefox\'s models (quick)</string>
+    <string name="translation_engine_lfm2">LFM2 (better, a second or two a sentence)</string>
     <string name="translation_add_service">Add a service</string>
     <string name="translation_no_services">No translation service is set up</string>
     <string name="translation_firefox">Firefox\'s models (on this phone)</string>
