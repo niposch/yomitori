@@ -196,7 +196,11 @@ data class CardFormat(
                 "example" in n && "sentences" in n -> "{example-sentences}"
                 // Yomitori's: the word's conjugation table
                 "conjugations" in n || "conjugationtable" in n -> "{conjugations}"
-                "sentence" in n && "audio" in n -> ""
+                // Yomitori's: the line as it was said, from a video app that sends it, else empty
+                "sentence" in n && "audio" in n -> AnkiMarkers.SENTENCE_AUDIO
+                // Yomitori's: Kaishi's "Sentence Meaning"
+                "sentence" in n && listOf("meaning", "translation", "english").any { it in n } -> AnkiMarkers.SENTENCE_TRANSLATION
+                "pitch" in n && "note" in n -> ""
                 "sentence" in n && "furigana" in n -> "{sentence-furigana}"
                 "sentence" in n -> "{sentence}"
                 "audio" in n -> "{audio}"

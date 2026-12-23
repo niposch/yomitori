@@ -62,7 +62,7 @@ class YomitoriCardsTest {
         val anki = Anki()
         YomitoriCards.setUp(anki, settings)
         val german = AnkiSettings(MemoryStore())
-        YomitoriCards.setUp(anki, german, "de", "German")
+        YomitoriCards.setUp(anki, german, language = "de", languageName = "German")
         assertEquals("Yomitori German", german.cardFormat.deck)
         assertEquals("de", german.cardFormat.fields["Language"])
         assertEquals(setOf("Yomitori"), anki.types.keys)
@@ -84,6 +84,42 @@ class YomitoriCardsTest {
         assertEquals("Kaishi", settings.deck)
         YomitoriCards.setUp(Anki(), settings)
         assertEquals("Yomitori Japanese", settings.deck)
+    }
+
+    @Test
+    fun aSentenceCardIsTheSameNoteType() {
+        val anki = Anki()
+        YomitoriCards.setUp(anki, settings)
+        assertEquals(YomitoriCards.Kind.WORD, YomitoriCards.kind(settings.cardFormat))
+        YomitoriCards.setUp(anki, settings, YomitoriCards.Kind.SENTENCE)
+        assertEquals(YomitoriCards.Kind.SENTENCE, YomitoriCards.kind(settings.cardFormat))
+        assertEquals(setOf("Yomitori"), anki.types.keys)
+    }
+
+    @Test
+    fun aNoteTypeOfOnesOwnIsFilledByItsFieldsNames() {
+        // As Kaishi 1.5k has them
+        val kaishi = listOf(
+            "Word", "Word Reading", "Word Meaning", "Word Furigana", "Word Audio", "Sentence", "Sentence Meaning",
+            "Sentence Furigana", "Sentence Audio", "Notes", "Pitch Accent", "Pitch Accent Notes", "Frequency", "Picture",
+        )
+        YomitoriCards.useOwn(settings, "Mining", "Kaishi 1.5k", kaishi)
+        assertEquals(
+            listOf(
+                "{expression}", "{reading}", "{glossary}", "{furigana-plain}", "{audio}", "{sentence}", "{sentence-translation}",
+                "{sentence-furigana}", "{sentence-audio}", "{comment}", "{pitch-accent-positions}", "", "{frequency-harmonic-rank}", "{screenshot}",
+            ),
+            settings.cardFormat.fields.values.toList(),
+        )
+        assertEquals("Mining" to "Word", settings.deck to settings.field)
+        // What was changed by hand stays when it's chosen again
+        settings.cardFormat = settings.cardFormat.copy(fields = settings.cardFormat.fields + ("Notes" to "{hint}"))
+        YomitoriCards.useOwn(settings, "Other", "Kaishi 1.5k", kaishi)
+        assertEquals("{hint}", settings.cardFormat.fields["Notes"])
+        // A first field that says nothing gets the word
+        YomitoriCards.useOwn(settings, "Other", "Mine", listOf("Id", "Meaning"))
+        assertEquals("{expression}", settings.cardFormat.fields["Id"])
+        assertEquals("Id", settings.field)
     }
 
     @Test

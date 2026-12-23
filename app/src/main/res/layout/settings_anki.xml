@@ -25,6 +25,13 @@
             android:layout_marginTop="16dp"
             android:text="@string/connect_button" />
 
+        <Button
+            android:id="@+id/anki_change"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/connect_change" />
+
         <LinearLayout
             android:id="@+id/anki_by_hand"
             android:layout_width="match_parent"

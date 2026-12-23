@@ -8,17 +8,28 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.graphics.Typeface
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.util.Log
+import android.util.TypedValue
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import de.niposch.yomitori.R
+import de.niposch.yomitori.dp
+import de.niposch.yomitori.themeColorOf
 import kotlin.concurrent.thread
 
 /**
  * Connects AnkiDroid, over whatever is on screen: gets it if it isn't there, asks for its
- * permission, and makes the deck and the note type ([YomitoriCards]). Each step only shows if it's
- * needed, so usually it's just Android's question. Coming back from the Play Store, AnkiDroid or
+ * permission, and then which cards: Yomitori's own ([YomitoriCards]), which it makes, or a deck and
+ * note type there already. Each step only shows if it's needed. Coming back from the Play Store, AnkiDroid or
  * Android's settings, it goes on by itself.
  */
 class ConnectAnkiActivity : Activity() {
@@ -59,8 +70,57 @@ class ConnectAnkiActivity : Activity() {
                 askedAt = SystemClock.elapsedRealtime()
                 requestPermissions(arrayOf(AnkiDroidApi.PERMISSION), REQUEST_PERMISSION)
             }
-            else -> setUp()
+            else -> chooseCards()
         }
+    }
+
+    /** What kind of cards: one of Yomitori's, for who has none yet, or the user's own */
+    private fun chooseCards() {
+        val now = AnkiSettings(this).cardFormat
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8f), 0, 0)
+        }
+        fun row(title: Int, about: Int, chosen: Boolean, onClick: () -> Unit) = rows.addView(TextView(this).apply {
+            text = SpannableStringBuilder(getString(title)).apply {
+                if (chosen) append(" ✓")
+                setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val end = length
+                append("\n").append(getString(about))
+                setSpan(RelativeSizeSpan(0.85f), end, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            textSize = 17f
+            setTextColor(themeColorOf(android.R.attr.textColorPrimary))
+            setPadding(dp(24f), dp(12f), dp(24f), dp(12f))
+            setBackgroundResource(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+            setOnClickListener { onClick() }
+        })
+        val kind = YomitoriCards.kind(now)
+        row(R.string.connect_word_cards, R.string.connect_word_cards_about, kind == YomitoriCards.Kind.WORD) { setUp(YomitoriCards.Kind.WORD) }
+        row(R.string.connect_sentence_cards, R.string.connect_sentence_cards_about, kind == YomitoriCards.Kind.SENTENCE) { setUp(YomitoriCards.Kind.SENTENCE) }
+        row(R.string.connect_own_cards, R.string.connect_own_cards_about, now.complete && kind == null, ::chooseNoteType)
+        show(AlertDialog.Builder(this).setTitle(R.string.connect_kind_title).setView(ScrollView(this).apply { addView(rows) }))
+    }
+
+    /** The note types there are, those with the most notes first, each with how many */
+    private fun chooseNoteType() = work({ anki ->
+        anki.modelNames().map { it to anki.findNotes("\"note:${AnkiBackend.escape(it)}\"").size }.sortedByDescending { it.second }
+    }) { types ->
+        val labels = types.map { (name, notes) -> if (notes == 0) name else "$name  ·  ${resources.getQuantityString(R.plurals.connect_notes, notes, notes)}" }
+        show(AlertDialog.Builder(this).setTitle(R.string.connect_note_type_title).setItems(labels.toTypedArray()) { _, which -> chooseDeck(types[which].first) })
+    }
+
+    /** The decks there are, those that have cards of note type [model] first */
+    private fun chooseDeck(model: String) = work({ anki ->
+        val used = anki.decksWith(model)
+        Triple(anki.deckNames().sortedByDescending { used[it] ?: 0 }, anki.modelFieldNames(model), Unit)
+    }) { (decks, fields) ->
+        show(AlertDialog.Builder(this).setTitle(R.string.connect_deck_title).setItems(decks.toTypedArray()) { _, which ->
+            val settings = AnkiSettings(this)
+            YomitoriCards.useOwn(settings, decks[which], model, fields)
+            settings.backend = "ankidroid"
+            connected(settings, own = true)
+        })
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -76,27 +136,38 @@ class ConnectAnkiActivity : Activity() {
         }
     }
 
-    private fun setUp() {
+    private fun setUp(kind: YomitoriCards.Kind) {
+        val settings = AnkiSettings(this)
+        work({ anki ->
+            YomitoriCards.setUp(anki, settings, kind)
+            settings.backend = "ankidroid"
+        }) { connected(settings, own = false) }
+    }
+
+    /** Asks AnkiDroid, off the main thread, and shows what it says, or that it couldn't be asked */
+    private fun <T> work(ask: (AnkiDroidApi) -> T, onDone: (T) -> Unit) {
         busy = true
         askedAt = 0
         dialog?.dismiss()
-        val settings = AnkiSettings(this)
         val anki = AnkiDroidApi(this)
         thread(name = "yomitori-connect-anki") {
-            val result = runCatching {
-                YomitoriCards.setUp(anki, settings)
-                settings.backend = "ankidroid"
-            }
-            runOnUiThread { if (!isDestroyed) result.fold({ connected(settings) }, ::failed) }
+            val result = runCatching { ask(anki) }
+            runOnUiThread { if (!isDestroyed) result.fold(onDone, ::failed) }
         }
     }
 
-    private fun connected(settings: AnkiSettings) {
+    private fun connected(settings: AnkiSettings, own: Boolean) {
         Toast.makeText(applicationContext, getString(R.string.connect_done, settings.cardFormat.deck), Toast.LENGTH_LONG).show()
         val then = onConnected
-        setResult(RESULT_OK)
         finish()
-        then?.invoke()
+        then?.invoke(own)
+    }
+
+    private fun show(builder: AlertDialog.Builder) {
+        dialog?.dismiss()
+        // Until it's answered: coming back to the front, it's still there
+        busy = true
+        dialog = builder.setNegativeButton(R.string.connect_later) { _, _ -> finish() }.setOnCancelListener { finish() }.show()
     }
 
     /** Nearly always an AnkiDroid never opened, which has no collection yet; opened, this tries again */
@@ -144,9 +215,10 @@ class ConnectAnkiActivity : Activity() {
         private const val NOT_ASKED_MS = 400
 
         /** What to do once connected, for who opened it last; forgotten once it's closed */
-        private var onConnected: (() -> Unit)? = null
+        private var onConnected: ((own: Boolean) -> Unit)? = null
 
-        fun open(activity: Activity, onConnected: () -> Unit = {}) {
+        /** [onConnected]: own says whether it's a deck and note type of the user's own, whose fields were guessed */
+        fun open(activity: Activity, onConnected: (own: Boolean) -> Unit = {}) {
             this.onConnected = onConnected
             activity.startActivity(Intent(activity, ConnectAnkiActivity::class.java))
         }

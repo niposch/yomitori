@@ -11,9 +11,9 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 ## 6.8.0
 
-- **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and makes the deck and a card layout of Yomitori's own. No note type, fields or AnkiConnect to know about, and no computer.
+- **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and what cards you'd like: word cards or sentence cards, which Yomitori sets up for you, or your own card type and deck, with its fields filled by their names for you to check. No AnkiConnect and no computer.
 - **It's optional, and says so.** With AnkiDroid on the phone, results have **＋ Anki** before anything is set up: the first tap connects it, then adds that card. Without AnkiDroid, nothing asks for it.
-- **The new cards** ask with the word and its sentence, and answer with the reading, sound, meaning, translation and picture. From Kikitori, they have the video's frame, the line said aloud and a link to the moment.
+- **The new cards** ask with the word or the sentence, and answer with the reading, sound, meaning, translation and picture. From Kikitori, they have the video's frame, the line said aloud and a link to the moment.
 - Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself*.
 
 ## 6.7.0

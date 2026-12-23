@@ -438,7 +438,23 @@
     <string name="count_kanji">%,d\u00A0kanji</string>
     <string name="count_images">%,d\u00A0images</string>
     <string name="connect_summary_off">Make flashcards from the words you look up: the sentence, picture, sound and meaning are filled in for you.\n\nThis is optional. Yomitori works without Anki, and you can connect it any time.</string>
-    <string name="connect_summary_on">＋ Anki on a word puts its card into “%s”.</string>
+    <string name="connect_summary_word">＋ Anki on a word puts a word card into “%1$s”.</string>
+    <string name="connect_summary_sentence">＋ Anki on a word puts a sentence card into “%1$s”.</string>
+    <string name="connect_summary_own">＋ Anki on a word puts a “%2$s” card into “%1$s”.</string>
+    <string name="connect_change">Other cards or deck</string>
+    <string name="connect_kind_title">What cards would you like?</string>
+    <string name="connect_word_cards">Word cards</string>
+    <string name="connect_word_cards_about">You see the word, with its sentence under it.</string>
+    <string name="connect_sentence_cards">Sentence cards</string>
+    <string name="connect_sentence_cards_about">You see the sentence, with the word in bold.</string>
+    <string name="connect_own_cards">My own cards</string>
+    <string name="connect_own_cards_about">Use a card type and deck you already have in Anki.</string>
+    <string name="connect_note_type_title">Which card type?</string>
+    <string name="connect_deck_title">Which deck do new cards go into?</string>
+    <plurals name="connect_notes">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
     <string name="connect_summary_lost">Yomitori can\'t reach AnkiDroid any more.</string>
     <string name="connect_button">Connect AnkiDroid</string>
     <string name="connect_by_hand">Set it up yourself, or use Anki on a computer</string>

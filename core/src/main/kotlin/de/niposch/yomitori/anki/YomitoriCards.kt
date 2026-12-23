@@ -10,12 +10,18 @@ object YomitoriCards {
     /** The field with the word, the note type's first */
     const val WORD = "Word"
 
+    /** What a card asks: the word, with its sentence under it, or the sentence, the word bold in it */
+    enum class Kind { WORD, SENTENCE }
+
+    /** Not empty on a sentence card, as Lapis has it: one note type for both, and each note can be changed to the other in Anki */
+    private const val SENTENCE_CARD = "IsSentenceCard"
+
     /**
      * The note type's fields and what fills them. Fields can't be added to it later without Anki
      * asking for a full sync, so there are some the cards don't show: to sort by, or for a
      * template of one's own.
      */
-    fun fields(language: String = "ja"): Map<String, String> = linkedMapOf(
+    fun fields(language: String = "ja", kind: Kind = Kind.WORD): Map<String, String> = linkedMapOf(
         WORD to "{expression}",
         "Reading" to "{reading}",
         "Furigana" to "{furigana-plain}",
@@ -35,13 +41,15 @@ object YomitoriCards {
         "Link" to "{url-plain}",
         // For the shapes of kanji: which language's font shows the card
         "Language" to language,
+        SENTENCE_CARD to if (kind == Kind.SENTENCE) "x" else "",
     )
 
-    /** Just the word and its sentence: what's asked */
+    /** What's asked ([Kind]); a sentence card without a sentence asks the word */
     val FRONT = """
-        <div class="word" lang="{{Language}}">{{Word}}</div>
-        {{#Hint}}<div class="hint">{{Hint}}</div>{{/Hint}}
+        {{^IsSentenceCard}}<div class="word" lang="{{Language}}">{{Word}}</div>{{/IsSentenceCard}}
+        {{#IsSentenceCard}}{{^Sentence}}<div class="word" lang="{{Language}}">{{Word}}</div>{{/Sentence}}{{/IsSentenceCard}}
         {{#Sentence}}<div class="sentence" lang="{{Language}}">{{Sentence}}</div>{{/Sentence}}
+        {{#Hint}}<div class="hint">{{Hint}}</div>{{/Hint}}
     """.trimIndent()
 
     val BACK = """
@@ -81,16 +89,38 @@ object YomitoriCards {
     /** Whether [format] fills this note type, so what it leaves empty is as meant, and nobody chose its fields */
     fun fills(format: CardFormat) = format.fields.keys.containsAll(fields().keys)
 
+    /** Which kind [format] makes, if it [fills] this note type */
+    fun kind(format: CardFormat): Kind? = if (!fills(format)) null else if (format.fields[SENTENCE_CARD].isNullOrBlank()) Kind.WORD else Kind.SENTENCE
+
+    /**
+     * Points [settings] at a [deck] and note type [model] the user has already, whose [fields] are
+     * filled as their names suggest; one filled by hand before for the same note type stays so.
+     */
+    fun useOwn(settings: AnkiSettings, deck: String, model: String, fields: List<String>) {
+        val old = settings.cardFormat
+        val filled = CardFormat.guessTemplates(fields).mapValuesTo(LinkedHashMap()) { (name, guess) -> old.fields[name].takeIf { old.model == model } ?: guess }
+        // Without its first field Anki takes no note, and the word is what it's nearly always for
+        fields.firstOrNull()?.let { if (filled[it].isNullOrBlank()) filled[it] = "{expression}" }
+        settings.cardFormat = old.copy(
+            deck = deck, model = model, fields = filled,
+            // The field of another note type
+            contextField = old.contextField.takeIf { old.model == model }.orEmpty(),
+            longPressEdits = old.longPressEdits.takeIf { old.model == model },
+        )
+        settings.deck = deck
+        settings.field = filled.entries.firstOrNull { it.value == "{expression}" }?.key ?: fields.firstOrNull().orEmpty()
+    }
+
     /**
      * Makes the deck and the note type in [anki], those that aren't there yet, and points
      * [settings] at them. A deck chosen before for looking up which words have a note stays, if
      * [anki] has it. Can be run again: what's there is used, and a note type left half made is finished.
      * [language] is the code cards have, [languageName] its name in English.
      */
-    fun setUp(anki: AnkiBackend, settings: AnkiSettings, language: String = "ja", languageName: String = "Japanese") {
+    fun setUp(anki: AnkiBackend, settings: AnkiSettings, kind: Kind = Kind.WORD, language: String = "ja", languageName: String = "Japanese") {
         val decks = anki.deckNames()
         val deck = decks.firstOrNull { it.equals(deck(languageName), ignoreCase = true) } ?: deck(languageName).also(anki::createDeck)
-        val fields = fields(language)
+        val fields = fields(language, kind)
         val types = anki.modelNames()
         // One of that name with other fields is someone else's: it's left alone
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) NOTE_TYPE else "$NOTE_TYPE $it" }

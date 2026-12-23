@@ -82,6 +82,7 @@ import de.niposch.yomitori.anki.NoteTypeStyles
 import de.niposch.yomitori.anki.AnkiMarkers
 import de.niposch.yomitori.anki.AnkiTemplates
 import de.niposch.yomitori.anki.YomitanCardFormat
+import de.niposch.yomitori.anki.YomitoriCards
 import de.niposch.yomitori.anki.YomitanSettings
 import de.niposch.yomitori.audio.AndroidLocalAudio
 import de.niposch.yomitori.audio.AudioSettings
@@ -1044,20 +1045,36 @@ class MainActivity : Activity() {
         val works = !anki.ankiDroid || AnkiDroidApi.installed(this) && AnkiDroidApi.hasPermission(this)
         val connected = format.complete && works
         findViewById<TextView>(R.id.anki_summary).text = when {
-            connected -> getString(R.string.connect_summary_on, format.deck)
+            connected -> getString(
+                when (YomitoriCards.kind(format)) {
+                    YomitoriCards.Kind.WORD -> R.string.connect_summary_word
+                    YomitoriCards.Kind.SENTENCE -> R.string.connect_summary_sentence
+                    null -> R.string.connect_summary_own
+                },
+                format.deck, format.model,
+            )
             format.complete -> getString(R.string.connect_summary_lost)
             else -> getString(R.string.connect_summary_off)
         }
         findViewById<View>(R.id.anki_connect).visibility = if (connected) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.anki_change).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
+    }
+
+    /** The user's own note type: what fills its fields was guessed from their names, so it's shown to check */
+    private fun chooseCards() = ConnectAnkiActivity.open(this) { own ->
+        if (isDestroyed) return@open
+        showAnkiChoices()
+        if (own) editFieldTemplates()
     }
 
     private fun setUpAnki() {
         anki.startWithAnkiDroid()
         findViewById<View>(R.id.anki_connect).setOnClickListener {
             // Set up already, it's only no longer allowed to: what was chosen stays
-            if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else ConnectAnkiActivity.open(this)
+            if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else chooseCards()
         }
+        findViewById<View>(R.id.anki_change).setOnClickListener { chooseCards() }
         findViewById<View>(R.id.anki_by_hand).setOnClickListener {
             val details = findViewById<View>(R.id.anki_details)
             val open = details.visibility != View.VISIBLE

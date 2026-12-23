@@ -186,6 +186,14 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
         call { resolver.update(Uri.withAppendedPath(MODELS, model(model).id.toString()), values, null, null) }
     }
 
+    /** The decks of (a sample of) note type [model]'s notes, the latest ones, with how many of those each has */
+    fun decksWith(model: String): Map<String, Int> {
+        val names = decks.entries.associate { it.value to it.key }
+        return findNotes("\"note:${AnkiBackend.escape(model)}\"").takeLast(DECK_SAMPLE)
+            .mapNotNull { id -> query(Uri.withAppendedPath(NOTES, "$id/cards"), arrayOf(CARD_DECK_ID)) { it.getLong(0) }.firstOrNull()?.let(names::get) }
+            .groupingBy { it }.eachCount()
+    }
+
     override fun createDeck(name: String) {
         call { resolver.insert(DECKS, ContentValues().apply { put(DECK_NAME, name) }) } ?: throw AnkiException("AnkiDroid didn't make the deck")
     }
@@ -268,6 +276,7 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
 
         private const val FIELD_SEPARATOR = '\u001f'
         private const val MOD_BATCH = 1000
+        private const val DECK_SAMPLE = 20
 
         /** Whether the app is there, if perhaps without its API ([installed]) */
         fun appInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(ANKIDROID, 0) }.isSuccess
