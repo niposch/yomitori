@@ -1,0 +1,130 @@
+package de.niposch.yomitori
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.graphics.Rect
+import android.graphics.RectF
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import de.niposch.yomitori.anki.RecordedAudio
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+
+/**
+ * Another app's text with a character tapped in it, looked up in the overlay over that app
+ * (docs/lookup-intent.md has the extras). Any app may send it, so nothing it says is trusted:
+ * missing or senseless extras are left out, files are read only through the sender's own provider
+ * and only so much of them.
+ */
+class LookUpTextActivity : Activity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(MAX_TEXT)
+        if (intent.action != ACTION || text.isNullOrBlank()) return finish()
+        val offset = intent.getIntExtra(EXTRA_OFFSET, 0).coerceIn(text.indices)
+        val block = TextBlock(text, bounds(), characters(text.length), selection = offset..offset)
+        val picture = uri(EXTRA_PICTURE)
+        val audio = uri(EXTRA_AUDIO)
+        val frame = CompletableFuture<Bitmap?>()
+        val sound = CompletableFuture<RecordedAudio?>()
+        CaptureStore.showMoment(
+            block, referrer?.takeIf { it.scheme == "android-app" }?.host,
+            ScreenSource(
+                title = intent.getStringExtra(EXTRA_TITLE)?.take(MAX_LINE)?.ifBlank { null },
+                url = intent.getStringExtra(EXTRA_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.take(MAX_LINE),
+                playbackTime = intent.getStringExtra(EXTRA_PLAYBACK_TIME)?.take(MAX_TIME),
+            ),
+            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }),
+        )
+        startActivity(LookupActivity.intent(this).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        // This activity's right to read the files ends with it: they're opened first, and read after
+        val worker = Executors.newFixedThreadPool(2)
+        val opened = listOf(CompletableFuture<Unit>(), CompletableFuture<Unit>())
+        fun <T> read(uri: Uri?, open: CompletableFuture<Unit>, into: CompletableFuture<T?>, max: Int, make: (ByteArray, String?) -> T?) = worker.execute {
+            val made = runCatching {
+                val type = uri?.let(contentResolver::getType)
+                val stream = uri?.let(contentResolver::openInputStream)
+                open.complete(Unit)
+                stream?.use { it.atMost(max) }?.takeIf { it.isNotEmpty() }?.let { make(it, type) }
+            }.onFailure { Log.w(TAG, "Couldn't read what came with the text", it) }.getOrNull()
+            open.complete(Unit)
+            into.complete(made)
+        }
+        read(picture, opened[0], frame, MAX_PICTURE) { bytes, _ -> decode(bytes) }
+        read(audio, opened[1], sound, MAX_AUDIO) { bytes, type -> extension(type)?.let { RecordedAudio(bytes, it) } }
+        worker.shutdown()
+        CompletableFuture.allOf(*opened.toTypedArray()).thenRun { runOnUiThread { finish() } }
+    }
+
+    private fun bounds(): Rect {
+        val at = intent.getIntArrayExtra(EXTRA_TEXT_BOUNDS)?.takeIf { it.size == 4 } ?: return Rect()
+        return Rect(at[0], at[1], at[2], at[3])
+    }
+
+    /** Where each character is, four numbers each; null for those with no room, and all if there aren't as many as characters */
+    private fun characters(count: Int): List<RectF?>? {
+        val at = intent.getIntArrayExtra(EXTRA_CHARACTER_BOUNDS)?.takeIf { it.size == count * 4 } ?: return null
+        return List(count) { i ->
+            RectF(at[i * 4].toFloat(), at[i * 4 + 1].toFloat(), at[i * 4 + 2].toFloat(), at[i * 4 + 3].toFloat()).takeUnless { it.isEmpty }
+        }
+    }
+
+    /** A file of the sender's: not one of Yomitori's own, which it could otherwise have put on a card */
+    private fun uri(extra: String): Uri? {
+        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(extra, Uri::class.java)
+        else @Suppress("DEPRECATION") intent.getParcelableExtra(extra)
+        return uri?.takeIf { it.scheme == "content" && it.authority?.substringAfterLast('@')?.startsWith(packageName) == false }
+    }
+
+    private fun decode(bytes: ByteArray): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val scale = MAX_SIDE.toFloat() / maxOf(info.size.width, info.size.height)
+        if (scale < 1f) decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
+    }
+
+    private fun InputStream.atMost(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) return out.toByteArray()
+            out.write(buffer, 0, count)
+            require(out.size() <= max) { "more than $max bytes" }
+        }
+    }
+
+    private fun extension(type: String?) = when (type) {
+        "audio/mp4", "audio/m4a", "audio/x-m4a" -> "m4a"
+        "audio/mpeg" -> "mp3"
+        "audio/ogg", "audio/opus" -> "ogg"
+        "audio/wav", "audio/x-wav" -> "wav"
+        else -> null
+    }
+
+    companion object {
+        private const val TAG = "YomitoriLookUpText"
+        const val ACTION = "de.niposch.yomitori.action.LOOK_UP"
+        private const val EXTRA = "de.niposch.yomitori.extra."
+        const val EXTRA_OFFSET = EXTRA + "OFFSET"
+        const val EXTRA_TITLE = EXTRA + "TITLE"
+        const val EXTRA_URL = EXTRA + "URL"
+        const val EXTRA_PLAYBACK_TIME = EXTRA + "PLAYBACK_TIME"
+        const val EXTRA_TEXT_BOUNDS = EXTRA + "TEXT_BOUNDS"
+        const val EXTRA_CHARACTER_BOUNDS = EXTRA + "CHARACTER_BOUNDS"
+        const val EXTRA_PICTURE = EXTRA + "PICTURE"
+        const val EXTRA_AUDIO = EXTRA + "AUDIO"
+        private const val MAX_TEXT = 2_000
+        private const val MAX_LINE = 1_000
+        private const val MAX_TIME = 20
+        private const val MAX_PICTURE = 10 shl 20
+        private const val MAX_AUDIO = 10 shl 20
+        private const val MAX_SIDE = 1920
+    }
+}

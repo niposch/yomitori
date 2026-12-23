@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.3.0
+
+- **Words in a video's subtitles, from Kikitori**: tap one there and Yomitori opens over the video with it looked up. The card gets the video's frame, a link to the moment and, with the new `{sentence-audio}` marker, the line said aloud. Other apps can send their text the same way ([how](docs/lookup-intent.md)).
+
 ## 6.2.0
 
 - **Writing kanji by hand works without Google**: the text recognition that reads pictures reads your strokes now, together with [kanjirecog](https://github.com/quen/kanjirecog) for the rarer kanji. There's nothing to download any more, and Google's ML Kit, which reports usage to Google, is gone from the app.

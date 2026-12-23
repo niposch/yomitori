@@ -34,6 +34,9 @@ object AnkiMarkers {
     /** {screenshot-picture}: the picture the text is on (the manga page, a panel), cut out of the screenshot */
     const val SCREENSHOT_PICTURE = "{screenshot-picture}"
 
+    /** {sentence-audio}: the text said aloud, as the app it was looked up from recorded it (a video's line) */
+    const val SENTENCE_AUDIO = "{sentence-audio}"
+
     /**
      * Yomitori's own markers, besides Yomitan's ([yomitoriMarkers] fills them): the sentence translated;
      * each kanji of the word with its meanings, with its readings, with its parts, and with all
@@ -48,7 +51,7 @@ object AnkiMarkers {
      */
     val YOMITORI_MARKERS by lazy {
         listOf(
-            "sentence-translation", "kanji-meanings", "kanji-readings", "kanji-parts", "kanji-glossary", "kanji-strokes", "kanji-tree", "conjugation-description", "conjugations", "text-block",
+            "sentence-translation", "sentence-audio", "kanji-meanings", "kanji-readings", "kanji-parts", "kanji-glossary", "kanji-strokes", "kanji-tree", "conjugation-description", "conjugations", "text-block",
             "text-block-prefix", "text-block-suffix", "frequency-sort-rank", "screenshot-region", "screenshot-picture", "screenshot-box", "screenshot-picture-box", "playback-time",
             "section-url", "section-url-plain", "link-url", "link-url-plain", "local-time", "yomitori-version", "comment", "hint", "word-link",
         ) + EXAMPLE_MARKERS + EXAMPLE_LIST_MARKERS

@@ -33,6 +33,9 @@ class DuplicateNoteException : Exception("Already in Anki")
 /** How many examples of a source a card asks for beyond those it has, to take the place of those whose files can't be downloaded */
 private const val SPARE_EXAMPLES = 3
 
+/** A recording and what its file name ends in ("m4a") */
+class RecordedAudio(val bytes: ByteArray, val extension: String)
+
 /**
  * What a card is made from: the looked-up [term] and the [text] it was found in, where
  * [start]..[end] is the matched word. [parse] splits any text (the sentence) into words with
@@ -74,6 +77,8 @@ class CardData(
     val aliases: Map<String, String> = emptyMap(),
     /** Where a video was, as its player showed it ("12:34"), for {playback-time}; empty without one */
     val playbackTime: String = "",
+    /** The text said aloud, for {sentence-audio}, waited for as the card is made; null without one */
+    val sentenceAudio: (() -> RecordedAudio?)? = null,
     /** The version of Yomitori and the commit it was built from ("1.0.0 (7e3b759)"), for {yomitori-version} */
     val yomitoriVersion: String = "",
     /** The time now, for {local-time} */
@@ -93,6 +98,9 @@ class CardData(
 ) {
     /** When the card is made, for {local-time}: once, so both passes have the same */
     val time: LocalDateTime by lazy(now)
+
+    /** The text said aloud as stored in Anki, for {sentence-audio}; set by [CardCreator] */
+    var sentenceAudioFile: String? = null
 
     /** The screenshot of the box or region as stored in Anki, for {screenshot-region}; set by [CardCreator] */
     var screenshotRegion: String? = null
@@ -289,6 +297,7 @@ fun yomitoriMarkers(fields: Map<String, String>, data: CardData): Pair<Map<Strin
             "screenshot-box" -> data.screenshotBox?.css().orEmpty()
             "screenshot-picture-box" -> data.screenshotPictureBox?.css().orEmpty()
             "playback-time" -> markerHtml(data.playbackTime)
+            "sentence-audio" -> data.sentenceAudioFile?.let { "[sound:$it]" }.orEmpty()
             "section-url" -> linkHtml(data.sectionUrl)
             "section-url-plain" -> markerHtml(data.sectionUrl)
             "link-url" -> linkHtml(data.linkUrl)
@@ -744,6 +753,10 @@ class CardCreator(
         val encoded = if (screenshot != null && fields.any { "{screenshot}" in it }) background { image(screenshot) } else null
         if (data.screenshotRegion == null) data.screenshotRegion = stored(region, AnkiMarkers.SCREENSHOT_REGION, "yomitori_screenshot_region")
         if (data.screenshotPicture == null) data.screenshotPicture = stored(picture, AnkiMarkers.SCREENSHOT_PICTURE, "yomitori_screenshot_picture")
+        if (cancelled()) throw CancellationException()
+        if (data.sentenceAudioFile == null && fields.any { AnkiMarkers.SENTENCE_AUDIO in it }) {
+            data.sentenceAudioFile = data.sentenceAudio?.invoke()?.let { anki.storeMediaFile("yomitori_sentence_audio_${System.currentTimeMillis()}.${it.extension}", it.bytes) }
+        }
         if (cancelled()) throw CancellationException()
         storeExampleMedia(data, cancelled)
         if (cancelled()) throw CancellationException()

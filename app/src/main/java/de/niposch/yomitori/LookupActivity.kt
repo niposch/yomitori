@@ -270,6 +270,7 @@ class LookupActivity : Activity() {
     private var pendingSave = false // Save tapped while scanning: saved once the scan is done
     private var pendingShare = false // Save held while scanning: sent to an app once the scan is done
     private var shownScreenshot: Bitmap? = null // CaptureStore's when this screen was shown
+    private var shownMoment: Moment? = null // and what an app sent with its text
     private val saver: ExecutorService = Executors.newSingleThreadExecutor()
     private var captureGeneration = 0 // tells a scan's result from an older capture's, or the same screen's before OCR only was switched
     private var screenNumber = 0 // tells the screen shown from one shown before it in the same overlay
@@ -314,6 +315,7 @@ class LookupActivity : Activity() {
             ::selectedText,
             { CaptureStore.source.copy(url = CaptureStore.pageUrl) },
             onSwipe = ::stepWord,
+            moment = { CaptureStore.moment },
         ) {
             // The box tapped (around the boxes joined into it); all boxes ("All") are the whole screen
             shownBlock?.bounds
@@ -337,6 +339,7 @@ class LookupActivity : Activity() {
         // The phone turned under the overlay: what it shows is no longer where it was
         if (screenTurned()) return finish()
         shownScreenshot = CaptureStore.screenshot
+        shownMoment = CaptureStore.moment
         newScreen()
         showScreen()
         startScan()
@@ -370,6 +373,7 @@ class LookupActivity : Activity() {
         place()
         overlay.blocks = CaptureStore.blocks
         shownScreenshot = CaptureStore.screenshot
+        shownMoment = CaptureStore.moment
         newScreen()
         showScreen()
         startScan()
@@ -498,6 +502,7 @@ class LookupActivity : Activity() {
             leftOpen = null
             CaptureStore.onClosed?.invoke()
             CaptureStore.onClosed = null
+            CaptureStore.releaseMoment(shownMoment)
             // ~10 MB; not a new capture's, which a scroll of the app below has taken by now (scrollApp)
             if (shownScreenshot == null || CaptureStore.screenshot === shownScreenshot) CaptureStore.releasePixels()
         }
@@ -2632,7 +2637,8 @@ class LookupActivity : Activity() {
         val block = overlay.blocks.firstOrNull { !it.ocr && it.selection != null } ?: return false
         val offset = block.selection!!.first - block.textOffset
         if (offset !in block.text.indices) return false
-        showBlock(block, offset)
+        // One character tapped in another app stands for the word it's in
+        showBlock(block, offset, tap = CaptureStore.moment != null)
         return true
     }
 
@@ -3171,6 +3177,7 @@ class LookupActivity : Activity() {
         val service = YomitoriAccessibilityService.instance
         when {
             CaptureStore.replay != null -> Toast.makeText(this, R.string.scroll_saved_screen, Toast.LENGTH_SHORT).show()
+            CaptureStore.moment != null -> return false
             CaptureStore.picture -> Toast.makeText(this, R.string.scroll_picture, Toast.LENGTH_SHORT).show()
             service == null -> Toast.makeText(this, R.string.scroll_needs_service, Toast.LENGTH_LONG).show()
             else -> {

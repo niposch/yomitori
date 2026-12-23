@@ -12,6 +12,7 @@ import de.niposch.yomitori.anki.ExampleSentences
 import de.niposch.yomitori.anki.Furigana
 import de.niposch.yomitori.anki.Html
 import de.niposch.yomitori.anki.MarkedGlossary
+import de.niposch.yomitori.anki.RecordedAudio
 import de.niposch.yomitori.anki.Screenshots
 import de.niposch.yomitori.anki.YomitanNoteData
 import de.niposch.yomitori.anki.chosen
@@ -211,6 +212,9 @@ interface LookupHost {
 
     /** Where a video was when the text was read, as its player showed it, for {playback-time}; empty without one */
     fun playbackTime(): String
+
+    /** The text said aloud, for {sentence-audio}: waits until it's there, so not on the main thread; null without one */
+    fun sentenceAudio(): (() -> RecordedAudio?)? = null
 
     /** The version of Yomitori and the commit it was built from, for {yomitori-version} */
     fun yomitoriVersion(): String
@@ -1118,6 +1122,7 @@ class LookupSession(
             kanjiStrokes = kanjiStrokes,
             aliases = settings.aliases,
             playbackTime = host.playbackTime(),
+            sentenceAudio = host.sentenceAudio(),
             yomitoriVersion = host.yomitoriVersion(),
             // Its answers kept, so the card needn't ask again for the examples on screen
             examples = exampleSentences,

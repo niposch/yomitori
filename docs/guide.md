@@ -8,6 +8,7 @@ Everything Yomitori does, in detail. For a short introduction, see the [README](
 |---|---|
 | **Long-press the power button** | Make Yomitori the *digital assistant app*, then set the power button to open the voice assistant. On many phones this is under Settings → Additional settings → Power button. Gesture navigation can also open the assistant by swiping up from a bottom corner. Either again, with Yomitori open, closes it. |
 | **Yomitori button** | Once the service is on, Yomitori's own button floats over other apps. Drag it anywhere on the screen, where it stays, or onto the cross to hide it. *Yomitori button* on the home screen, or the tile of that name in the quick settings, brings it back or hides it. It needs no other permission, isn't in the screen Yomitori reads, and Android's own accessibility shortcuts aren't needed: they only turn the service on and off. |
+| **A video's subtitles, in Kikitori** | Tap a word in a line. The overlay opens over the video with the word looked up, and its card can have the video's frame, the line said aloud (`{sentence-audio}`) and a link to the moment. Other apps can do the same: [the intent](lookup-intent.md). |
 | **Camera, or a picture** | **Camera** on the home screen (or the launcher icon's long-press menu) reads text through the camera, and **Open a picture** a picture from the phone, in the same overlay: see [Camera and pictures](#camera-and-pictures). |
 
 Yomitori doesn't open on the lock screen, so holding the power button a little too long to turn the screen on doesn't open it. **Open on the lock screen**, in the setup screen, lets it open there too, to read the notifications (for all [profiles](#profiles)). Either way it doesn't open in the first half second after the screen turns on, for a power button that unlocks the phone with a fingerprint as it turns the screen on.
@@ -480,6 +481,10 @@ Long-press **＋ Anki** and tap **More** under the sentence for what else that o
 - **Fields**: a box for each field chosen; what you write replaces what the card format puts there, and an empty box leaves it. A field that's on or off, such as Lapis's *IsSentenceCard* or *ShowFurigana* (`Is…` or `Show…`), is a checkbox.
 
 *Anki → Cards* sets this for each card format: the tag buttons (next to the tags), and **Long-press ＋ Anki: … things to change**, a list to check what More has and in which order (those checked first). Until it's changed, More has the translation, the hint and the picture where a field has them, the tags, and the fields the card format leaves empty, but for the first field, on-or-off fields and fields for audio or pictures; *Default* goes back to that. Overwriting a duplicate note changes its fields by their overwrite modes, these too, but keeps its deck and tags; replacing one gives it the card's.
+
+#### The line said aloud
+
+`{sentence-audio}` is the sentence as it was said in the video, if the app the word was looked up from sent it, as Kikitori does; empty otherwise. For a field with *sentence* and *audio* in its name, the card format suggests it first, before `{example-sentence-audio}`.
 
 #### Example sentences
 
