@@ -38,7 +38,8 @@ jobs:
             --build-arg UNSIGNED=true \
             -o type=local,dest=out --progress=plain .
       - name: Take what's new from the changelog
-        run: awk '/^## /{n++; next} n==1' CHANGELOG.md > out/notes.md
+        # Its links to docs/ work from the repository only: here they lead to the version's files
+        run: awk '/^## /{n++; next} n==1' CHANGELOG.md | sed "s#](docs/#]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/#g" > out/notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned
