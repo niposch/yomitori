@@ -9,6 +9,13 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.8.0
+
+- **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and makes the deck and a card layout of Yomitori's own. No note type, fields or AnkiConnect to know about, and no computer.
+- **It's optional, and says so.** With AnkiDroid on the phone, results have **＋ Anki** before anything is set up: the first tap connects it, then adds that card. Without AnkiDroid, nothing asks for it.
+- **The new cards** ask with the word and its sentence, and answer with the reading, sound, meaning, translation and picture. From Kikitori, they have the video's frame, the line said aloud and a link to the moment.
+- Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself*.
+
 ## 6.7.0
 
 - **The setup shows everything there is to download**: its new last step, *Get more*, has the translation, the better translation (LFM2), example sentences and grammar hints, each with its size and a box to tick.

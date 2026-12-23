@@ -15,6 +15,7 @@ import de.niposch.yomitori.anki.MarkedGlossary
 import de.niposch.yomitori.anki.RecordedAudio
 import de.niposch.yomitori.anki.Screenshots
 import de.niposch.yomitori.anki.YomitanNoteData
+import de.niposch.yomitori.anki.YomitoriCards
 import de.niposch.yomitori.anki.chosen
 import de.niposch.yomitori.anki.contextKey
 import de.niposch.yomitori.audio.AudioInfo
@@ -230,6 +231,15 @@ interface LookupHost {
 
     /** Translates [sentence], for {sentence-translation}; throws with the reason when it can't */
     fun translate(sentence: String): String
+
+    /** The same for a card that can do without: empty where nothing is set up to translate it, rather than downloading it now */
+    fun translateIfReady(sentence: String): String = runCatching { translate(sentence) }.getOrDefault("")
+
+    /** Whether cards aren't set up but could be right now ([connectAnki]): their buttons show, and a tap on one does that first */
+    fun canConnectAnki(): Boolean = false
+
+    /** Sets cards up, asking what it has to; [onConnected] on the main thread once a card can be made, not if it's called off */
+    fun connectAnki(onConnected: () -> Unit) {}
 
     /** Makes cards with the user's card format and Anki, with [clipboard] for {clipboard-text} */
     fun cardCreator(clipboard: String? = null): CardCreator
@@ -543,7 +553,7 @@ class LookupSession(
                             val deckCheck = checkDeck(listed(result), lookup)
                             val notes = if (grammar) grammarOf(text, result) else null
                             val results = html.Page(
-                                result, AnkiStatus.ASKING.takeIf { anki.enabled }, styles, anki.cardFormat.complete, frequencies,
+                                result, AnkiStatus.ASKING.takeIf { anki.enabled }, styles, anki.cardFormat.complete || host.canConnectAnki(), frequencies,
                                 dictionaries::findMedia, audioSettings.enabled, pageStyles::contains, tabs(), settings.pitchAccents(), dictionaries::findTags, anki.compactTags,
                                 lookups = { history?.stats(it) }, comments = comments?.let { it::get }, checkingCards = duplicateCheck != null,
                                 tilesSearch = onTileSearch != null, tabPicker = onTabs != null,
@@ -1129,7 +1139,7 @@ class LookupSession(
             audio = found.audio[index],
             // The recordings played are kept, so the card needn't download them again
             downloadAudio = ::download,
-            translate = host::translate,
+            translate = if (YomitoriCards.fills(anki.cardFormat)) host::translateIfReady else host::translate,
             frequencySort = settings.frequencySort(dictionaries),
             kanjiParts = kanjiParts,
             kanjiStrokes = kanjiStrokes,
@@ -1167,6 +1177,7 @@ class LookupSession(
     private fun editCard(index: Int, marks: List<MarkedGlossary.Mark>) {
         val found = shown ?: return
         if (found.adding.containsKey(index)) return
+        if (!anki.cardFormat.complete) return host.connectAnki { if (shown === found) editCard(index, marks) }
         val term = found.result.terms.getOrNull(index)?.full() ?: return
         val text = found.text
         val start = found.result.start
@@ -1215,6 +1226,7 @@ class LookupSession(
     private fun addCard(index: Int, marks: List<MarkedGlossary.Mark>, edits: CardEdits = CardEdits()) {
         val found = shown ?: return
         if (index !in found.result.terms.indices) return
+        if (!anki.cardFormat.complete) return host.connectAnki { if (shown === found) addCard(index, marks, edits) }
         val format = anki.cardFormat
         val context = contextKey(edits.context).takeIf { format.context != null && it.isNotEmpty() }
         val chosen = edits.duplicate

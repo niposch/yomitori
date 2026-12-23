@@ -26,6 +26,7 @@ import de.niposch.yomitori.anki.CardCreator
 import de.niposch.yomitori.anki.CardEditDialog
 import de.niposch.yomitori.anki.CardEditing
 import de.niposch.yomitori.anki.CardEdits
+import de.niposch.yomitori.anki.ConnectAnkiActivity
 import de.niposch.yomitori.anki.Furigana
 import de.niposch.yomitori.anki.OfflineExamples
 import de.niposch.yomitori.anki.Screenshots
@@ -46,6 +47,9 @@ import de.niposch.yomitori.share.ShareTargets
 import de.niposch.yomitori.stats.LookupHistory
 import de.niposch.yomitori.stats.WordComments
 import de.niposch.yomitori.stats.get
+import de.niposch.yomitori.translation.Lfm2Translation
+import de.niposch.yomitori.translation.OnDeviceTranslation
+import de.niposch.yomitori.translation.TranslationSettings
 import de.niposch.yomitori.translation.Translations
 import org.json.JSONObject
 
@@ -300,6 +304,23 @@ class DictionaryLookup(
         }
 
         override fun translate(sentence: String) = Translations(activity).translate(sentence).text
+
+        override fun translateIfReady(sentence: String): String {
+            val settings = TranslationSettings(activity)
+            val ready = settings.services.any {
+                when (it.type) {
+                    "firefox" -> OnDeviceTranslation.isReady(activity, settings.target)
+                    "lfm2" -> Lfm2Translation.isReady(activity)
+                    else -> it.inPlace
+                }
+            }
+            return if (ready) super.translateIfReady(sentence) else ""
+        }
+
+        // Without AnkiDroid there's no button: Yomitori is whole without cards. The Anki settings offer to get it
+        override fun canConnectAnki() = AnkiDroidApi.appInstalled(activity)
+
+        override fun connectAnki(onConnected: () -> Unit) = ConnectAnkiActivity.open(activity) { if (!activity.isDestroyed) onConnected() }
 
         override fun cardCreator(clipboard: String?) = CardCreator(activity, anki) { clipboard }
 

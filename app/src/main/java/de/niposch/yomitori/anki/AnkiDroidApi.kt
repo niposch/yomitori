@@ -186,6 +186,31 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
         call { resolver.update(Uri.withAppendedPath(MODELS, model(model).id.toString()), values, null, null) }
     }
 
+    override fun createDeck(name: String) {
+        call { resolver.insert(DECKS, ContentValues().apply { put(DECK_NAME, name) }) } ?: throw AnkiException("AnkiDroid didn't make the deck")
+    }
+
+    /** AnkiDroid makes a note type with templates of its own, which are then replaced: still there, they weren't. */
+    override fun ensureNoteType(name: String, fields: List<String>, front: String, back: String, css: String) {
+        val id = models.firstOrNull { it.name == name }?.id ?: run {
+            val values = ContentValues().apply {
+                put(MODEL_NAME, name)
+                put(MODEL_FIELD_NAMES, joinFields(fields))
+                put(MODEL_CARDS, 1)
+                put(MODEL_CSS, css)
+            }
+            call { resolver.insert(MODELS, values) }?.lastPathSegment?.toLongOrNull() ?: throw AnkiException("AnkiDroid didn't make the note type")
+        }
+        val template = Uri.withAppendedPath(MODELS, "$id/templates/0")
+        val now = query(template, arrayOf(TEMPLATE_FRONT)) { it.getString(0).orEmpty() }.firstOrNull()
+        if (now != "{{${fields.first()}}}") return
+        val values = ContentValues().apply {
+            put(TEMPLATE_FRONT, front)
+            put(TEMPLATE_BACK, back)
+        }
+        call { resolver.update(template, values, null, null) }
+    }
+
     /** Each row of a query as [row] reads it; none for a search without hits (AnkiDroid's null). */
     private fun <T> query(uri: Uri, projection: Array<String>?, selection: String? = null, row: (Cursor) -> T): List<T> = call {
         resolver.query(uri, projection, selection, null, null)?.use { c ->
@@ -231,6 +256,9 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
         private const val MODEL_NAME = "name"
         private const val MODEL_FIELD_NAMES = "field_names"
         private const val MODEL_CSS = "css"
+        private const val MODEL_CARDS = "num_cards"
+        private const val TEMPLATE_FRONT = "question_format"
+        private const val TEMPLATE_BACK = "answer_format"
         private const val DECK_ID = "deck_id"
         private const val DECK_NAME = "deck_name"
         private const val CARD_ORD = "ord"
@@ -240,6 +268,9 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
 
         private const val FIELD_SEPARATOR = '\u001f'
         private const val MOD_BATCH = 1000
+
+        /** Whether the app is there, if perhaps without its API ([installed]) */
+        fun appInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(ANKIDROID, 0) }.isSuccess
 
         fun installed(context: Context) = context.packageManager.resolveContentProvider(AUTHORITY, 0) != null
 

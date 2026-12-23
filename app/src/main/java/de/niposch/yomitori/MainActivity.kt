@@ -75,6 +75,7 @@ import de.niposch.yomitori.anki.MarkerCatalog
 import de.niposch.yomitori.anki.MarkerPicker
 import de.niposch.yomitori.anki.MarkerSamples
 import de.niposch.yomitori.anki.CardFormat
+import de.niposch.yomitori.anki.ConnectAnkiActivity
 import de.niposch.yomitori.anki.ExampleSentences
 import de.niposch.yomitori.anki.OfflineExamples
 import de.niposch.yomitori.anki.NoteTypeStyles
@@ -1036,7 +1037,32 @@ class MainActivity : Activity() {
         return bitmap
     }
 
+    /** The Anki page's top: what it's for and the button that connects AnkiDroid, or where cards go; the rest, by hand, folded away */
+    private fun showAnkiConnection() {
+        val format = anki.cardFormat
+        // Reached through AnkiConnect, whether it answers only shows as it's asked
+        val works = !anki.ankiDroid || AnkiDroidApi.installed(this) && AnkiDroidApi.hasPermission(this)
+        val connected = format.complete && works
+        findViewById<TextView>(R.id.anki_summary).text = when {
+            connected -> getString(R.string.connect_summary_on, format.deck)
+            format.complete -> getString(R.string.connect_summary_lost)
+            else -> getString(R.string.connect_summary_off)
+        }
+        findViewById<View>(R.id.anki_connect).visibility = if (connected) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
+    }
+
     private fun setUpAnki() {
+        findViewById<View>(R.id.anki_connect).setOnClickListener {
+            // Set up already, it's only no longer allowed to: what was chosen stays
+            if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else ConnectAnkiActivity.open(this)
+        }
+        findViewById<View>(R.id.anki_by_hand).setOnClickListener {
+            val details = findViewById<View>(R.id.anki_details)
+            val open = details.visibility != View.VISIBLE
+            details.visibility = if (open) View.VISIBLE else View.GONE
+            findViewById<ImageView>(R.id.anki_by_hand_arrow).rotation = if (open) 180f else 0f
+        }
         findViewById<Button>(R.id.anki_backend).setOnClickListener {
             pickOne(R.string.anki_backend_title, AnkiSettings.BACKENDS, ::backendLabel, anki.backend) {
                 anki.backend = it
@@ -1857,6 +1883,7 @@ class MainActivity : Activity() {
     }
 
     private fun showAnkiChoices() {
+        showAnkiConnection()
         val none = getString(R.string.anki_none)
         findViewById<Button>(R.id.anki_deck).text = getString(R.string.anki_deck, anki.deck.ifEmpty { none })
         findViewById<Button>(R.id.anki_field).apply {
@@ -2286,6 +2313,9 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.accessibility_switched_off).visibility = if (!ready && wasOn) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.background_status).setText(if (runsInBackground()) R.string.background_status_on else R.string.background_status_off)
         showAnkiBackend()
+        // Connected meanwhile, there's a deck and a note type
+        showAnkiChoices()
+        showDuplicateOptions()
         showNoteTypeStyles()
         showDictionaries()
         when (page) {
