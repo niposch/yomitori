@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.5.0
+
+- **The scanner's bar goes where you want it**: drag it by any part, not only by the round button, and it stays where you let go, over every app. However the screen is turned or split the next time, all of it is on the screen.
+
 ## 6.4.0
 
 - **Draw what you can't type**: the pen in the search box opens a pad in the keyboard's place. Draw one character at a time; the likeliest goes into the box as you draw and is searched already, and tapping another puts that there instead. Kana work too, and a small っ or ゃ is one drawn small.

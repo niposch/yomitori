@@ -160,11 +160,10 @@ class LookupActivity : Activity() {
     private var resultsShown: View? = null // what's under the panel's text, shown once joining is done ([showResults])
 
     // The round button's icons, in a tray it's the end of, out while no box is shown ([showTray])
-    private lateinit var tray: LinearLayout
+    private lateinit var tray: BarTray
     private var trayIcons: List<ImageButton> = emptyList()
-    private var trayLaidOut: Pair<Int, Int>? = null // the side of the round button the tray goes to, and its icons' size
+    private var trayLaidOut: OverlayPlaces.Fit? = null // its icons' size and how many show, as it's laid out
     private var trayScroll: HorizontalScrollView? = null // its icons' row, scrolled back to the round button whenever the tray shows ([scrollTrayHome])
-    private var trayAway = true // its row grows right from the round button, else left
     private var trayFromHome = 0 // how far the row is scrolled from the round button, px, kept when it's laid out again
     private var statsShown = false // the panel shows the screen's stats, instead of nothing, until a box is tapped
     private lateinit var marksButton: ImageButton
@@ -261,7 +260,7 @@ class LookupActivity : Activity() {
     private lateinit var frame: ScanFrame // round the screen while the overlay is open
     private lateinit var badge: OverlayBadge // the screen in short, until a box is tapped; tapped, its icons
     private val places by lazy { OverlayPlaces(this) }
-    private var badgePlace: Pair<Float, Float>? = null // dragged to, for the app; null: where it hides the least
+    private var barFrom = 0f to 0f // where the round button and its tray were when a finger started to drag them
     private var dragging = false // the badge or the panel, which then stays where the finger has it
     private val scanner: ExecutorService = Executors.newSingleThreadExecutor() // OCR, apart from lookups
     private var readBlocks: List<TextBlock> = emptyList() // the boxes as read with the screen, before fixes
@@ -307,7 +306,6 @@ class LookupActivity : Activity() {
         translatedBoxes.restore(keepHeld)
         keepHeld = emptySet()
         rememberApp()
-        loadPlaces()
         // Edge-to-edge is the default from Android 15 on, but still has to be requested on 14.
         @Suppress("DEPRECATION")
         window.setDecorFitsSystemWindows(false)
@@ -371,7 +369,6 @@ class LookupActivity : Activity() {
         if (keepHeld.isNotEmpty()) translatedBoxes.restore(keepHeld)
         keepHeld = emptySet()
         rememberApp()
-        loadPlaces()
         place()
         overlay.blocks = CaptureStore.blocks
         shownScreenshot = CaptureStore.screenshot
@@ -613,7 +610,12 @@ class LookupActivity : Activity() {
         profileButton = icon(R.drawable.ic_profile, R.string.profile_button) { showProfileMenu() }
         moreButton = icon(R.drawable.ic_more, R.string.more_buttons) { showMoreMenu() }
         statsButton = icon(R.drawable.ic_stats, R.string.stats_button) { toggleStats() }
-        tray = LinearLayout(this).apply {
+        // Dragged by any part of it, the round button along with it
+        tray = BarTray(this).apply {
+            onStart = ::startBarDrag
+            onDrag = ::dragBar
+            onDrop = ::dropBar
+            keepFromBackGesture()
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 setColor(themeColor(android.R.attr.colorBackground))
@@ -804,29 +806,10 @@ class LookupActivity : Activity() {
             setOnClickListener {
                 if (this@LookupActivity.overlay.blocks.isEmpty()) toggleStats() else showAll()
             }
-            // Held, it closes Yomitori; dragged, it stays against the edge it's let go nearest, for the app
+            // Held, it closes Yomitori; dragged, it and its tray go along, and stay where they're let go
             setOnLongClickListener { finish(); true }
-            var startX = 0f
-            var startY = 0f
-            draggable(
-                onStart = {
-                    dragging = true
-                    animate().cancel()
-                    startX = x
-                    startY = y
-                },
-                onDrag = { dx, dy ->
-                    val room = room()
-                    x = (startX + dx).coerceIn(room.left.toFloat(), (room.right - width).toFloat())
-                    y = (startY + dy).coerceIn(room.top.toFloat(), (room.bottom - height).toFloat())
-                    placeTray()
-                },
-                onDrop = {
-                    dragging = false
-                    val room = room()
-                    setBadgePlace(OverlayPlaces.snapToEdge(x - room.left, y - room.top, (room.width() - width).toFloat(), (room.height() - height).toFloat()))
-                },
-            )
+            draggable(::startBarDrag, ::dragBar, ::dropBar)
+            keepFromBackGesture()
         }
         // The badge over the tray it's the end of
         root.addView(tray, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
@@ -1407,11 +1390,6 @@ class LookupActivity : Activity() {
             .getOrDefault(packageName)
     }
 
-    /** Where the badge was dragged to for the app the overlay is over, if anywhere */
-    private fun loadPlaces() {
-        badgePlace = CaptureStore.sourcePackage?.let(places::badge)
-    }
-
     /** The room the badge and the panel have: the screen, clear of the system bars */
     private fun room(): Rect {
         val margin = (8 * dp).toInt()
@@ -1438,10 +1416,8 @@ class LookupActivity : Activity() {
                 setMargins(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             }
         }
-        (translationPill.layoutParams as FrameLayout.LayoutParams).topMargin = systemBars.top + (8 * dp).toInt()
-        translationPill.requestLayout()
         positionPanel()
-        placeBadge()
+        placeBar()
     }
 
     /** How far down the panel goes: to the bottom; to the top while its text is corrected, above the keyboard */
@@ -1719,28 +1695,64 @@ class LookupActivity : Activity() {
         }
     }
 
-    /** The badge's place in the room, in pixels: where it was dragged to for the app, else where it hides the least */
-    private fun badgeXY(): Pair<Float, Float> {
+    /**
+     * The round button and its tray, one bar with the round button at its right end, where it was
+     * dragged to, else in the bottom right corner, where the thumb is. All of it is in the room
+     * there is now, however wide it is and however the screen changed since ([OverlayPlaces]).
+     */
+    private fun placeBar() {
+        if (dragging || !::badge.isInitialized) return
+        layOutTray()
         val room = room()
-        val size = OverlayBadge.SIZE_DP * dp
-        // Bottom right, where the thumb is, until it's dragged elsewhere
-        val (fx, fy) = badgePlace ?: (1f to 1f)
-        return room.left + fx * (room.width() - size) to room.top + fy * (room.height() - size)
+        val (fx, fy) = places.bar
+        moveBar(room.left + OverlayPlaces.at(fx, room.width(), barWidth()), room.top + OverlayPlaces.at(fy, room.height(), badgeSize()))
+        placeTranslationPill()
     }
 
-    private fun placeBadge() {
-        if (dragging) return
-        val (x, y) = badgeXY()
-        badge.x = x
+    private fun badgeSize() = (OverlayBadge.SIZE_DP * dp).toInt()
+
+    private fun barWidth() = tray.measuredWidth
+
+    private fun moveBar(x: Float, y: Float) {
+        tray.x = x
+        tray.y = y
+        badge.x = x + barWidth() - badgeSize()
         badge.y = y
-        placeTray()
     }
 
-    private fun setBadgePlace(place: Pair<Float, Float>?) {
-        badgePlace = place
-        CaptureStore.sourcePackage?.let { places.setBadge(it, place) }
-        val (x, y) = badgeXY()
-        badge.animate().x(x).y(y).setDuration(150).setUpdateListener { placeTray() }.start()
+    private fun startBarDrag() {
+        dragging = true
+        barFrom = tray.x to tray.y
+    }
+
+    /** The bar [dx] and [dy] from where it was, but not out of its room */
+    private fun dragBar(dx: Float, dy: Float) {
+        val room = room()
+        moveBar(
+            room.left + OverlayPlaces.within(barFrom.first + dx - room.left, room.width(), barWidth()),
+            room.top + OverlayPlaces.within(barFrom.second + dy - room.top, room.height(), badgeSize()),
+        )
+    }
+
+    private fun dropBar() {
+        dragging = false
+        val room = room()
+        val (fx, fy) = places.bar
+        places.bar = OverlayPlaces.fraction(tray.x - room.left, room.width(), barWidth(), fx) to
+            OverlayPlaces.fraction(tray.y - room.top, room.height(), badgeSize(), fy)
+        // What waited for the finger, such as the screen's size changing meanwhile
+        place()
+    }
+
+    /** The way back from a translated screen: at the top, or under the bar if that's there */
+    private fun placeTranslationPill() {
+        val top = systemBars.top + (8 * dp).toInt()
+        val under = tray.y + badgeSize() + 8 * dp
+        val params = translationPill.layoutParams as FrameLayout.LayoutParams
+        val margin = if (tray.y < top + 56 * dp && under < room().bottom - 56 * dp) under.toInt() else top
+        if (params.topMargin == margin) return
+        params.topMargin = margin
+        translationPill.layoutParams = params
     }
 
     /** The panel while a box's text (or the stats) shows; the badge while no box's does, with its icons beside it. */
@@ -1766,6 +1778,8 @@ class LookupActivity : Activity() {
         val trayShown = !hasText
         if (trayShown && tray.visibility != View.VISIBLE) scrollTrayHome()
         tray.visibility = if (trayShown) View.VISIBLE else View.GONE
+        // Only shown is it known how wide the bar is
+        placeBar()
         // One shape with its tray, without a shadow over it
         badge.outlineProvider = if (tray.visibility == View.VISIBLE) null else ViewOutlineProvider.BACKGROUND
     }
@@ -1781,12 +1795,11 @@ class LookupActivity : Activity() {
         if (statsShown) setPanelText(statsText(), isText = false)
         else setPanelText("", isText = false)
         updateBadge()
-        placeBadge()
         showTray()
     }
 
     /**
-     * The round button's icons that apply here, in a row from it ([placeTray]): those that switch
+     * The round button's icons that apply here, in a row from it ([placeBar]): those that switch
      * something on shown on while it is. Holding one shows its name.
      */
     private fun showTray() {
@@ -1819,7 +1832,6 @@ class LookupActivity : Activity() {
             trayLaidOut = null
         }
         showPanelOrBadge()
-        placeTray()
     }
 
     /** The round button's icons that apply to this screen, beside it or not */
@@ -1890,43 +1902,22 @@ class LookupActivity : Activity() {
     }
 
     /**
-     * The tray with the round button at its end, its icons in a single row from it, left of it
-     * or, with the round button on the left of the screen, right of it. Its icons are smaller
-     * where they wouldn't fit.
+     * The tray's icons in a row left from the round button (which is over its right end), the first
+     * nearest: [TRAY_VISIBLE] of them at most showing, whole, fewer and smaller where the room is
+     * narrow ([OverlayPlaces.fit]), and the rest as the row is scrolled, fading where it goes on;
+     * past them, always there, ⋯ and Close. Scrolled as far from the round button as it was, so an
+     * icon tapped that changes which icons there are stays where it was.
      */
-    private fun placeTray() {
-        if (tray.visibility != View.VISIBLE) return
-        val room = room()
-        val size = badge.width.takeIf { it > 0 } ?: (OverlayBadge.SIZE_DP * dp).toInt()
-        val left = badge.x - room.left
-        val right = room.right - badge.x - size
-        val side = if (left >= right) Gravity.LEFT else Gravity.RIGHT
-        val space = maxOf(left, right)
-        val icon = ((space - 4 * dp) / (TRAY_VISIBLE + 2)).coerceIn(TRAY_ICON_MIN_DP * dp, TRAY_ICON_DP * dp).toInt()
-        if (trayLaidOut != side to icon) {
-            trayLaidOut = side to icon
-            layOutTray(side, size, icon)
-        }
-        tray.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        val x = if (side == Gravity.LEFT) badge.x + size - tray.measuredWidth else badge.x
-        tray.x = x.coerceIn(room.left.toFloat(), maxOf(room.left, room.right - tray.measuredWidth).toFloat())
-        tray.y = badge.y
-    }
-
-    /**
-     * The tray's icons, [icon] pixels each, in a row from the round button ([size] pixels, under
-     * its end) toward [side], the first nearest: [TRAY_VISIBLE] of them showing, whole, and the
-     * rest as the row is scrolled, fading where it goes on; past them, always there, ⋯ and Close. Scrolled as far from the round button
-     * as it was, so an icon tapped that changes which icons there are stays where it was.
-     */
-    private fun layOutTray(side: Int, size: Int, icon: Int) {
+    private fun layOutTray() {
+        val size = badgeSize()
+        val fit = OverlayPlaces.fit(room().width(), size, minOf(TRAY_VISIBLE, trayIcons.size), (TRAY_ICON_DP * dp).toInt(), (TRAY_ICON_MIN_DP * dp).toInt())
+        if (trayLaidOut == fit) return
+        trayLaidOut = fit
+        val icon = fit.icon
         tray.removeAllViews()
-        tray.orientation = LinearLayout.HORIZONTAL
-        val away = side == Gravity.RIGHT
-        val end = (size - icon) / 2 // the last icon as far from the tray's far end as from its sides
-        tray.setPadding(if (away) 0 else end, 0, if (away) end else 0, 0)
+        tray.setPadding(fit.end, 0, 0, 0)
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        for (view in if (away) trayIcons else trayIcons.reversed()) {
+        for (view in trayIcons.reversed()) {
             (view.parent as? ViewGroup)?.removeView(view)
             row.addView(view, LinearLayout.LayoutParams(icon, icon))
         }
@@ -1938,16 +1929,14 @@ class LookupActivity : Activity() {
             setFadingEdgeLength(icon / 2)
             addView(row)
         }
-        val length = icon * minOf(TRAY_VISIBLE, trayIcons.size)
-        val roundButton = View(this)
+        tray.addView(closeButton, LinearLayout.LayoutParams(icon, size))
+        tray.addView(moreButton, LinearLayout.LayoutParams(icon, size))
+        tray.addView(scroller, LinearLayout.LayoutParams(icon * fit.shown, size))
         // The tray as thick as the round button, which ends it
-        val parts = listOf(
-            roundButton to LinearLayout.LayoutParams(size, size), scroller to LinearLayout.LayoutParams(length, size),
-            moreButton to LinearLayout.LayoutParams(icon, size), closeButton to LinearLayout.LayoutParams(icon, size),
-        )
-        for ((view, params) in if (away) parts else parts.reversed()) tray.addView(view, params)
+        tray.addView(View(this), LinearLayout.LayoutParams(size, size))
+        tray.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        tray.row = scroller
         trayScroll = scroller
-        trayAway = away
         scrollTray(trayFromHome)
     }
 
@@ -1964,7 +1953,7 @@ class LookupActivity : Activity() {
         scroller.post {
             if (scroller !== trayScroll) return@post
             val most = maxOf(0, (scroller.getChildAt(0)?.width ?: 0) - scroller.width)
-            fun toHome(x: Int) = if (trayAway) x else most - x
+            fun toHome(x: Int) = most - x
             scroller.scrollTo(toHome(fromHome.coerceIn(0, most)), 0)
             trayFromHome = toHome(scroller.scrollX)
             scroller.setOnScrollChangeListener { _, x, _, _, _ -> trayFromHome = toHome(x) }
@@ -3970,8 +3959,6 @@ class LookupActivity : Activity() {
 
         /** The apps whose screens OCR only reads, the app's own text left out */
         private const val KEY_OCR_ONLY_APPS = "ocr_only_apps"
-
-        /** The round button in a box's row, smaller than on its own */
 
         /** The round button's icons: their size, and how many to a row */
         private const val TRAY_ICON_DP = 48
