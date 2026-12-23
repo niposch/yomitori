@@ -275,8 +275,10 @@ class MainActivity : Activity() {
         }
         findViewById<ImageView>(R.id.example_image).setImageBitmap(exampleImage())
         setUpAnki()
+        layOutPages()
         val restored = savedInstanceState?.getString(KEY_PAGE)?.let(Page::valueOf)
-        if (restored != null) showPage(restored, back = savedInstanceState.getString(KEY_BACK)?.let(Page::valueOf)) else showPage(pageFrom(intent) ?: Page.SETTINGS)
+        // Turned meanwhile, a tablet may have the list beside the page, or not any more ([beside])
+        if (restored != null) showPage(restored, back = savedInstanceState.getString(KEY_BACK)?.let(Page::valueOf) ?: listWith(restored)) else showPage(pageFrom(intent) ?: Page.SETTINGS)
         if (savedInstanceState == null) importFrom(intent)
     }
 
@@ -613,6 +615,39 @@ class MainActivity : Activity() {
         else -> Page.MORE
     }
 
+    /** On a tablet on its side, Settings' list stays at the left, the page chosen in it beside it */
+    private val beside by lazy { sideBySide }
+
+    /** The pages as there's room for them: each in a column on a tablet, beside the list ([beside]) with its title */
+    private fun layOutPages() {
+        if (!isTablet) return
+        for (p in Page.entries) {
+            val scroll = findViewById<ScrollView>(p.view)
+            val content = scroll.getChildAt(0) as LinearLayout
+            if (!beside) {
+                content.keepColumn()
+                continue
+            }
+            val params = scroll.layoutParams as FrameLayout.LayoutParams
+            if (p == Page.SETTINGS) {
+                params.width = dp(LIST_DP.toFloat())
+                val pad = dp(10f)
+                content.setPadding(pad, content.paddingTop, pad, content.paddingBottom)
+            } else {
+                params.marginStart = dp(LIST_DP + 1f)
+                content.addView(TextView(this).apply {
+                    setText(p.title)
+                    setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Large)
+                    setPadding(0, 0, 0, dp(12f))
+                }, 0)
+                content.keepColumn(within = resources.configuration.screenWidthDp - LIST_DP)
+            }
+            scroll.layoutParams = params
+        }
+        if (beside) (findViewById<View>(R.id.page_settings).parent as FrameLayout)
+            .addView(paneLine(), FrameLayout.LayoutParams(dp(1f), LinearLayout.LayoutParams.MATCH_PARENT).apply { marginStart = dp(LIST_DP.toFloat()) })
+    }
+
     /** The page an intent's [EXTRA_PAGE] names, e.g. `usage`, or `try` for Help at Try it (scripts/emulator.sh app) */
     private fun pageFrom(intent: Intent): Page? {
         val name = intent.getStringExtra(EXTRA_PAGE) ?: return null
@@ -624,18 +659,20 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Shows [shown], from its top. Back goes to [back]: from a settings page to the list it's in.
+     * Shows [asked], from its top. Back goes to [back]: from a settings page to the list it's in.
      */
-    private fun showPage(shown: Page, back: Page? = listWith(shown)) {
-        this.back = back
+    private fun showPage(asked: Page, back: Page? = listWith(asked)) {
+        // Beside the list there's always a page
+        val shown = if (beside && asked == Page.SETTINGS) Page.SCANNER else asked
+        this.back = back.takeUnless { beside && it == Page.SETTINGS }
         page = shown
-        for (p in Page.entries) findViewById<View>(p.view).visibility = if (p == shown) View.VISIBLE else View.GONE
-        setTitle(shown.title)
+        for (p in Page.entries) findViewById<View>(p.view).visibility = if (p == shown || beside && p == Page.SETTINGS) View.VISIBLE else View.GONE
+        setTitle(if (beside) R.string.settings_title else shown.title)
         actionBar?.setDisplayHomeAsUpEnabled(true)
         // With more than one profile, which one's settings these are
         val profiles = Profiles(this)
         actionBar?.subtitle = profiles.list().takeIf { it.size > 1 }?.let { getString(R.string.profile_subtitle, profiles.get(profile.profile)?.name) }
-        if (shown == Page.SETTINGS) showSettings()
+        if (shown == Page.SETTINGS || beside) showSettings()
         if (shown == Page.MORE) showMore()
         // A database copied there by hand meanwhile
         if (shown == Page.AUDIO) showLocalAudio()
@@ -674,10 +711,11 @@ class MainActivity : Activity() {
     private fun showSettings() {
         val list = findViewById<LinearLayout>(R.id.settings_pages)
         list.removeAllViews()
-        list.addView(pageRow(getString(Page.SCANNER.title), getString(R.string.page_scanner_summary)) { showPage(Page.SCANNER) })
-        list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary()) { showPage(Page.DICTIONARIES) })
+        fun chosen(inList: Page) = beside && (page == inList || listWith(page) == inList)
+        list.addView(pageRow(getString(Page.SCANNER.title), getString(R.string.page_scanner_summary), chosen = chosen(Page.SCANNER)) { showPage(Page.SCANNER) })
+        list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary(), chosen = chosen(Page.DICTIONARIES)) { showPage(Page.DICTIONARIES) })
         list.addView(pageRow(getString(R.string.downloads_title), "") { startActivity(Intent(this, DownloadsActivity::class.java)) })
-        list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up)) { showPage(Page.ANKI) })
+        list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up), chosen = chosen(Page.ANKI)) { showPage(Page.ANKI) })
         list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseTargetLanguage(::showSettings) })
         list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
         val prefs = profilePreferences(LookupActivity.PREFS)
@@ -685,13 +723,14 @@ class MainActivity : Activity() {
             setText(R.string.pause_media)
             setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium)
             val pad = (16 * resources.displayMetrics.density).toInt()
-            setPadding(0, pad, 0, pad)
+            val side = if (beside) dp(14f) else 0
+            setPadding(side, pad, side, pad)
             isChecked = prefs.getBoolean(LookupActivity.KEY_PAUSE_MEDIA, false)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(LookupActivity.KEY_PAUSE_MEDIA, checked).apply() }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
         val assistant = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
         list.addView(pageRow(getString(R.string.power_button_title), getString(if (assistant) R.string.setting_on else R.string.setting_off)) { askPowerButton() })
-        list.addView(pageRow(getString(Page.MORE.title), "") { showPage(Page.MORE) })
+        list.addView(pageRow(getString(Page.MORE.title), "", chosen = chosen(Page.MORE)) { showPage(Page.MORE) })
     }
 
     /** More settings: everything that isn't in Settings itself */
@@ -826,13 +865,14 @@ class MainActivity : Activity() {
         }
     }
 
-    /** A row in a list of pages: a page's [title] and [summary] (if not empty; after its [icon], if any), opening it on a tap. */
-    private fun pageRow(title: String, summary: String, icon: Int? = null, open: () -> Unit): View {
+    /** A row in a list of pages: a page's [title] and [summary] (if not empty; after its [icon], if any), opening it on a tap; [chosen]: it shows beside the list */
+    private fun pageRow(title: String, summary: String, icon: Int? = null, chosen: Boolean = false, open: () -> Unit): View {
         val density = resources.displayMetrics.density
         return LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (12 * density).toInt(), 0, (12 * density).toInt())
-            background = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground)).run {
+            val side = if (beside) dp(14f) else 0
+            setPadding(side, (12 * density).toInt(), side, (12 * density).toInt())
+            background = if (chosen) cardBackground() else obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground)).run {
                 getDrawable(0).also { recycle() }
             }
             setOnClickListener { open() }
@@ -3440,6 +3480,9 @@ class MainActivity : Activity() {
 
         const val KEY_PAGE = "page"
         const val KEY_BACK = "back"
+
+        /** How wide the list is with a page beside it, in dp */
+        const val LIST_DP = 380
         const val REQUEST_IMPORT = 1
         const val REQUEST_YOMITAN_SETTINGS = 2
         const val REQUEST_EXPORT_COLLECTION = 3

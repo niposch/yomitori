@@ -20,6 +20,19 @@ fun Context.dp(value: Float): Int = (value * resources.displayMetrics.density).t
 
 fun Context.themeColorOf(attr: Int): Int = obtainStyledAttributes(intArrayOf(attr)).run { getColor(0, Color.GRAY).also { recycle() } }
 
+/** Whether there's a tablet's room: on a tablet, or an unfolded phone, but not in a narrow part of its split screen */
+val Context.isTablet: Boolean get() = resources.configuration.smallestScreenWidthDp >= 600
+
+/** Whether there's room for two things side by side: a tablet on its side. As layout-sw600dp-w840dp-land */
+val Context.sideBySide: Boolean get() = isTablet && resources.configuration.run { screenWidthDp >= 840 && screenWidthDp > screenHeightDp }
+
+/** On a tablet, this no wider than [most] dp, in the middle of the [within] dp it has; to be called once its own padding is set */
+fun View.keepColumn(most: Int = 640, within: Int = resources.configuration.screenWidthDp) {
+    if (!context.isTablet || within <= most) return
+    val side = context.dp((within - most) / 2f)
+    setPadding(paddingLeft + side, paddingTop, paddingRight + side, paddingBottom)
+}
+
 /** A button that's only [icon], with [label] for a long press and for who can't see it */
 fun Context.iconButton(icon: Int, label: CharSequence, onClick: (View) -> Unit): ImageButton = ImageButton(this).apply {
     setImageResource(icon)
@@ -46,6 +59,11 @@ fun Context.cardBackground(radius: Float = 16f): RippleDrawable {
         setColor(themeColorOf(android.R.attr.textColorPrimary) and 0xFFFFFF or (CARD_ALPHA shl 24))
     }
     return RippleDrawable(ColorStateList.valueOf(themeColorOf(android.R.attr.colorControlHighlight)), shape, shape)
+}
+
+/** The thin line between two things side by side */
+fun Context.paneLine(): View = View(this).apply {
+    setBackgroundColor(themeColorOf(android.R.attr.textColorPrimary) and 0xFFFFFF or (CARD_ALPHA shl 24))
 }
 
 /** A card saying [title], and [summary] under it if not empty, after its [icon]; a tap opens what it's about */

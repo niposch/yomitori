@@ -94,6 +94,7 @@ class KanjiActivity : Activity() {
         writing = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, 0)
+            keepColumn()
         }
         content = FrameLayout(this).apply {
             addView(grid, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -104,6 +105,7 @@ class KanjiActivity : Activity() {
         detail = FrameLayout(this).apply {
             setBackgroundColor(themeColor(android.R.attr.colorBackground))
             setPadding(pad / 2, 0, pad / 2, 0)
+            keepColumn(760)
             visibility = View.GONE
         }
         val bar = LinearLayout(this).apply {

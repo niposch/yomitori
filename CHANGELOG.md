@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.3.0
+
+- **At home on a tablet.** On its side, the lookup sheet is a panel at the side of the screen away from the word tapped, search keeps home and your searches beside the results, and the settings their list beside the page. Upright, the sheet and the pages are a column in the middle instead of as wide as the screen. Phones stay as they are.
+
 ## 6.1.1
 
 - **The sheet always covers the glow round the screen**, down to the bottom edge too, where it used to show under the sheet.

@@ -89,6 +89,10 @@ class SearchActivity : Activity() {
     private lateinit var scopeRow: LinearLayout
     private lateinit var scopeLabel: TextView
 
+    /** On a tablet on its side, home stays at the left, with the results beside it */
+    private val beside by lazy { sideBySide }
+    private var nothingYet: View? = null // what's at the right before anything is searched
+
     private val main = Handler(Looper.getMainLooper())
     private val marker = Executors.newSingleThreadExecutor()
     private val searchSoon = Runnable { search() }
@@ -356,29 +360,56 @@ class SearchActivity : Activity() {
             })
         }
 
+        var results: View? = null
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad / 2, 0)
             // Takes the focus from the box once a search is done
             isFocusableInTouchMode = true
             defaultFocusHighlightEnabled = false
+            fun LinearLayout.row(view: View) = addView(view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = pad / 2 })
-            addView(searchRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(scopeRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(pasted, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(queryScroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(containing, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(translation.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(message, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(FrameLayout(this@SearchActivity).apply {
+            row(searchRow)
+            row(scopeRow)
+            row(pasted)
+            val found = if (!beside) this else LinearLayout(this@SearchActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(pad * 2, pad, pad * 2, 0)
+                keepColumn(RESULTS_DP, resources.configuration.screenWidthDp - HOME_DP)
+            }
+            found.row(queryScroll)
+            found.row(containing)
+            found.row(translation.view)
+            found.row(message)
+            found.addView(FrameLayout(this@SearchActivity).apply {
                 addView(lookup.web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                addView(hint, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                if (beside) {
+                    nothingYet = ImageView(this@SearchActivity).apply {
+                        setImageResource(R.drawable.ic_search)
+                        alpha = 0.12f
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }.also { addView(it, FrameLayout.LayoutParams(dp(96f), dp(96f), Gravity.CENTER)) }
+                } else {
+                    addView(hint, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            if (beside) {
+                addView(hint, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+                results = found
+            } else {
+                keepColumn()
+            }
         }
         // The insets become the frame's padding, so the content keeps its own.
         setContentView(FrameLayout(this).apply {
             fitsSystemWindows = true
-            addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            val right = results
+            if (right == null) addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            else addView(LinearLayout(this@SearchActivity).apply {
+                addView(content, LinearLayout.LayoutParams(dp(HOME_DP.toFloat()), MATCH_PARENT))
+                addView(paneLine(), LinearLayout.LayoutParams(dp(1f), MATCH_PARENT))
+                addView(right, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+            }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         })
         this.content = content
         showBoxButton()
@@ -842,6 +873,7 @@ class SearchActivity : Activity() {
             rememberNow = false
             history.add(entry)
             remembered = entry.query
+            if (beside) showHistory()
         } else {
             pending = entry
             main.postDelayed(rememberSoon, REMEMBER_DELAY_MS)
@@ -861,6 +893,7 @@ class SearchActivity : Activity() {
             else -> return
         }
         remembered = entry.query
+        if (beside && !isDestroyed) showHistory()
     }
 
     private fun forgetPending() {
@@ -892,7 +925,10 @@ class SearchActivity : Activity() {
     /** [entry]'s query, with the word it found under it if that's another; tapping it searches it again */
     private fun historyRow(entry: SearchHistory.Entry): View = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setBackgroundResource(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+        // The one whose results are beside it
+        if (beside && entry.query == input.text.toString().trim()) background = cardBackground()
+        else setBackgroundResource(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+        if (beside) setPadding(dp(12f), 0, 0, 0)
         setOnClickListener {
             hideKeyboard()
             searchFor(entry.query)
@@ -981,9 +1017,10 @@ class SearchActivity : Activity() {
         message.text = text
         message.visibility = if (what == Shown.Message) View.VISIBLE else View.GONE
         lookup.web.visibility = if (what == Shown.Results) View.VISIBLE else View.INVISIBLE
-        hint.visibility = if (what == Shown.Hint) View.VISIBLE else View.GONE
+        hint.visibility = if (what == Shown.Hint || beside) View.VISIBLE else View.GONE
         header.visibility = hint.visibility
-        if (what == Shown.Hint) showHistory()
+        nothingYet?.visibility = if (what == Shown.Hint) View.VISIBLE else View.GONE
+        if (hint.visibility == View.VISIBLE) showHistory()
     }
 
     private fun hideKeyboard() {
@@ -998,6 +1035,10 @@ class SearchActivity : Activity() {
         runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString() }.getOrDefault(packageName)
 
     companion object {
+        /** On a tablet on its side: how wide home is, and at most the results beside it, in dp */
+        private const val HOME_DP = 420
+        private const val RESULTS_DP = 760
+
         private const val SEARCH_DELAY_MS = 300L
 
         /** "Looking up…" shows only for a search that takes longer */

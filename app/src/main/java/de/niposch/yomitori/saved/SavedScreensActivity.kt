@@ -1,5 +1,6 @@
 package de.niposch.yomitori.saved
 
+import de.niposch.yomitori.keepColumn
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -118,6 +119,7 @@ class SavedScreensActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad })
         content.addView(TextView(this).apply { text = getString(R.string.saved_screens_keep_recent_hint, SavedScreens.RECENT) })
+        content.keepColumn()
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(content)
