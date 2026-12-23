@@ -16,7 +16,7 @@ import android.text.InputType
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.TextWatcher
-import android.text.style.UnderlineSpan
+import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
@@ -162,7 +162,9 @@ class SearchActivity : Activity() {
 
     /** Where in the box the likeliest character for what's on the pad is, until it's sure ([keepGuess]) */
     private var guess: IntRange? = null
-    private val guessLine = UnderlineSpan()
+
+    /** The guess in the accent colour, as in the row above the pad; a line under it would make 日 look like 旦 */
+    private val guessColor by lazy { ForegroundColorSpan(themeColorOf(android.R.attr.colorAccent)) }
 
     /** Whether the search shown was for a text with a [guess]: the next takes its place */
     private var guessSearched = false
@@ -460,7 +462,7 @@ class SearchActivity : Activity() {
         } else {
             takeText(intent)
         }
-        if (savedInstanceState?.getBoolean(STATE_DRAWING) == true) startDrawing()
+        if (savedInstanceState?.getBoolean(STATE_DRAWING) == true) startDrawing(goOn = true)
         if (savedInstanceState == null) openFirstRun()
     }
 
@@ -1073,15 +1075,16 @@ class SearchActivity : Activity() {
 
     /**
      * The pad in the keyboard's place: what's drawn goes where the cursor is, or, once a search is
-     * done, in the place of its text, as typing does.
+     * done, in the place of its text, as typing does. [goOn]: after its text, the page being made
+     * again while drawing.
      */
-    private fun startDrawing() {
+    private fun startDrawing(goOn: Boolean = false) {
         val typing = input.hasFocus()
         input.showSoftInputOnFocus = false
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(input.windowToken, 0)
         input.requestFocus()
-        if (!typing) input.selectAll()
+        if (goOn) input.post { input.setSelection(input.text.length) } else if (!typing) input.selectAll()
         if (pad == null) pad = HandwritingPad(this, drawn, ::putDrawn).also {
             padPlace.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8f) })
             it.start()
@@ -1155,13 +1158,13 @@ class SearchActivity : Activity() {
             padWrites = false
         }
         input.setSelection(end)
-        if (guess != null) box.setSpan(guessLine, at.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (guess != null) box.setSpan(guessColor, at.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     /** What was guessed is meant: a search for it is one like any other, kept in the history once it has shown a while */
     private fun keepGuess() {
         guess = null
-        input.text.removeSpan(guessLine)
+        input.text.removeSpan(guessColor)
         // Unless another candidate was tapped than the one searched, which the next search then replaces
         val text = input.text.toString().trim()
         if (steps.current?.query == text) guessSearched = false
@@ -1173,8 +1176,10 @@ class SearchActivity : Activity() {
 
     /** The box's text changed otherwise: what's on the pad has nothing to do with it any more */
     private fun dropGuess() {
+        // A search shown for the guess was one all the same: ✕ after it keeps it for Back and the history
+        if (guess != null) guessSearched = false
         guess = null
-        input.text.removeSpan(guessLine)
+        input.text.removeSpan(guessColor)
         pad?.next()
     }
 

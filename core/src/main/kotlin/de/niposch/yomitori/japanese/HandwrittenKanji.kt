@@ -51,7 +51,9 @@ class HandwrittenKanji(private val read: (Picture) -> List<Guess>) {
             seen[character] = max(seen[character] ?: 0f, guess.probability)
         }
         val far = HandwrittenKana.distances(written)
-        val likely = (seen.keys + far.keys).associateWith { c ->
+        // Not the kana that neither look nor were written like it: among the likeliest for 猫 otherwise
+        val possible = (seen.keys + far.keys).filter { c -> (far[c] ?: 0f) < FAR || (seen[c] ?: 0f) > SEEN }
+        val likely = possible.associateWith { c ->
             ln((seen[c] ?: 0f) + UNSEEN) - KANA_WEIGHT * (far[WrittenCharacter.shapeOf(c)] ?: FAR).coerceAtMost(FAR)
         }
         val size = maxOf(written.maxOf { it.x.max() } - written.minOf { it.x.min() }, written.maxOf { it.y.max() } - written.minOf { it.y.min() })
@@ -71,6 +73,9 @@ class HandwrittenKanji(private val read: (Picture) -> List<Guess>) {
 
         /** How likely what the text recognition didn't see is still */
         private const val UNSEEN = 1e-3f
+
+        /** From this on, the text recognition alone makes a kana worth offering */
+        private const val SEEN = 0.01f
 
         /**
          * What the distance from a kana counts ([HandwrittenKana]), against the logarithm of the text
