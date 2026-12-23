@@ -488,7 +488,7 @@ class SearchActivity : Activity() {
         if (savedInstanceState == null) openFirstRun()
     }
 
-    /** The first time Yomitori is opened with nothing set up yet, its three steps, once: the home screen leads back to them */
+    /** The first time Yomitori is opened with nothing set up yet, its setup, once: the home screen leads back to them */
     private fun openFirstRun() {
         val prefs = getSharedPreferences(FIRST_RUN_PREFS, MODE_PRIVATE)
         if (intent.action != Intent.ACTION_MAIN || prefs.getBoolean(KEY_FIRST_RUN, false)) return

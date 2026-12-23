@@ -9,6 +9,12 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.7.0
+
+- **The setup shows everything there is to download**: its new last step, *Get more*, has the translation, the better translation (LFM2), example sentences and grammar hints, each with its size and a box to tick.
+- **One scan line**: opening the overlay, the whole screen slid up first, its bright edge like a second line, and the line itself ran down again and again while a large screen was read. Now the overlay is there and gone at once, and the line runs down once.
+- **Other apps can ask whether Yomitori is ready** ([how](docs/lookup-intent.md)), as Kikitori does when it's set up.
+
 ## 6.6.0
 
 The first version to download, from [GitHub](https://github.com/niposch/yomitori/releases).

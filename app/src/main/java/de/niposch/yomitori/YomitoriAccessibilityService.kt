@@ -223,7 +223,7 @@ class YomitoriAccessibilityService : AccessibilityService() {
             // The closed overlay's, if it hasn't gone all the way yet (an assistant session ends with it)
             CaptureStore.onClosed?.invoke()
             CaptureStore.onClosed = null
-            startActivity(LookupActivity.intent(this).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            startActivity(LookupActivity.intent(this))
         }
     }
 

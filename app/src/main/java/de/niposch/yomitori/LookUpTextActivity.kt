@@ -59,7 +59,7 @@ class LookUpTextActivity : Activity() {
             Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(EXTRA_HIDE_STATUS_BAR, false)),
             profile,
         )
-        startActivity(LookupActivity.intent(this).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        startActivity(LookupActivity.intent(this))
         // This activity's right to read the files ends with it: they're opened first, and read after
         val worker = Executors.newFixedThreadPool(2)
         val opened = listOf(CompletableFuture<Unit>(), CompletableFuture<Unit>())
