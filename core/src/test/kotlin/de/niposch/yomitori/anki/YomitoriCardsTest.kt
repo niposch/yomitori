@@ -49,6 +49,15 @@ class YomitoriCardsTest {
     }
 
     @Test
+    fun startsWithAnkiDroidUnlessAnkiConnectWasUsed() {
+        settings.startWithAnkiDroid()
+        assertTrue(settings.ankiDroid)
+        val used = AnkiSettings(MemoryStore()).apply { deck = "Kaishi" }
+        used.startWithAnkiDroid()
+        assertFalse(used.ankiDroid)
+    }
+
+    @Test
     fun aLanguageHasADeckOfItsOwnButTheSameNoteType() {
         val anki = Anki()
         YomitoriCards.setUp(anki, settings)

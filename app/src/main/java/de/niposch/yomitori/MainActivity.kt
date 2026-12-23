@@ -1053,6 +1053,7 @@ class MainActivity : Activity() {
     }
 
     private fun setUpAnki() {
+        anki.startWithAnkiDroid()
         findViewById<View>(R.id.anki_connect).setOnClickListener {
             // Set up already, it's only no longer allowed to: what was chosen stays
             if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else ConnectAnkiActivity.open(this)
