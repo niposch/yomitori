@@ -1207,6 +1207,20 @@ class OverlayView(
         if (block != null) onBlockHold(block) else onHoldEmpty()
     }
 
+    /** Whether a tap at screen point ([x], [y]) is clearly not for any text; not zoomed in, where the text may be out of sight */
+    fun awayFromText(x: Int, y: Int): Boolean =
+        zoomScale == 1f && blockAt(x, y) == null && blocks.none { it.hasText() && distance(it, x, y) / dp <= MISSED_TEXT }
+
+    private var onlyTap: Runnable? = null
+
+    /** Does [action] once the tap just made can't become a double tap any more, unless a finger comes down first */
+    fun ifOnlyTap(action: () -> Unit) {
+        removeCallbacks(onlyTap)
+        // Nothing to zoom, so there's no double tap to wait for
+        if (frozen == null) return action()
+        onlyTap = Runnable(action).also { postDelayed(it, ViewConfiguration.getDoubleTapTimeout().toLong()) }
+    }
+
     /** How far screen point ([x], [y]) is from [block], 0 on it */
     private fun distance(block: TextBlock, x: Int, y: Int): Float {
         val dx = maxOf(block.bounds.left - x, 0, x - block.bounds.right)
@@ -1240,6 +1254,7 @@ class OverlayView(
      */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) removeCallbacks(onlyTap)
         getLocationOnScreen(screenOffset)
         if (scrollTouch(event)) {
             endHandle()
@@ -1599,6 +1614,9 @@ class OverlayView(
 
         /** A finger held this near a box (dp) is meant for its text; farther from all of them, for the whole screen */
         const val BESIDE_TEXT = 48f
+
+        /** A tap this near a box (dp) may have been meant for it; farther from all of them, it's a tap away from the text */
+        const val MISSED_TEXT = 24f
 
         /** A replayed screen's boxes compared with when it was saved: gone, new, read differently */
         const val GONE = 0xFFE53935.toInt()

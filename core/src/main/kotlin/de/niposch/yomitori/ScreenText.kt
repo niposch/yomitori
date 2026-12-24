@@ -393,7 +393,9 @@ object ScreenTextReader {
         val description = node.description?.takeIf { d ->
             labels.inWindow && !isLabel(node, d, labels.shortSide) && !node.any { it.text == d && it.shownText == null }
         }
-        val hasText = !text.isNullOrBlank() || !description.isNullOrBlank()
+        // A web page's own text is its <title>, which isn't on it: its box would be all of the page's
+        val isPage = node.className == ScreenSourceCollector.WEB_VIEW
+        val hasText = !isPage && (!text.isNullOrBlank() || !description.isNullOrBlank())
         // Chrome reports a block's lines as nodes of their own when the page sets each line
         // apart, as mokuro's speech bubbles do: one text-less node with only lines in it. It
         // also cuts a paragraph into pieces around each <ruby> (今日は, 漢字, を…), and a link

@@ -288,6 +288,7 @@ class LookupActivity : Activity() {
             if (::frame.isInitialized) frame.scanning = value
         }
     private var pendingTap: Pair<Int, Int>? = null // a tap outside the boxes while scanning
+    private var pendingClose = false // and with nothing open: the overlay closes if there turns out to be no text near it
     private var pendingSave = false // Save tapped while scanning: saved once the scan is done
     private var pendingShare = false // Save held while scanning: sent to an app once the scan is done
     private var shownScreenshot: Bitmap? = null // CaptureStore's when this screen was shown
@@ -657,7 +658,10 @@ class LookupActivity : Activity() {
             this, CaptureStore.blocks, ::showBlock, ::onEmptyTap, ::scrollApp, ::holdBlock,
             onHoldText = ::holdText,
             onHoldEmpty = ::holdScreen,
-            onDoubleTap = { pendingTap = null },
+            onDoubleTap = {
+                pendingTap = null
+                pendingClose = false
+            },
             onSlide = ::slideOver,
             onSlideEnd = ::slideEnded,
             onHandle = ::dragHandle,
@@ -2837,6 +2841,7 @@ class LookupActivity : Activity() {
         if (translatedOver(block)) return showBlockText(block)
         // A box without character positions may cover a picture (Instagram describes whole posts):
         // while its text is being read, look up what's under the tap when that's done.
+        pendingClose = false
         if (scanning && block.characters == null) pendingTap = x to y
         // Look the tapped word up right away when the app reported where its characters are.
         val offset = CharacterLocator.characterAt(block, x, y)
@@ -3393,9 +3398,9 @@ class LookupActivity : Activity() {
     }
 
     /**
-     * Outside every box: remembered while images are still being scanned, else back to the
-     * overview, or the stats and the round button's icons closed. It doesn't close the overlay,
-     * which was too easily done by mistake: Back from the overview does, or holding the round button.
+     * Outside every box: the sheet closed, or the stats; with neither open, the overlay, if it's
+     * well away from the text, as a tap just beside a word was meant for the word. While images are
+     * still being scanned there may be text there yet, so it's remembered until they are.
      */
     private fun onEmptyTap(x: Int, y: Int) {
         // Another line of the video's: the app sends it, and it takes this one's place
@@ -3403,10 +3408,12 @@ class LookupActivity : Activity() {
         when {
             scanning -> {
                 pendingTap = x to y
+                pendingClose = !hasText && !statsShown
                 if (!hasText && statsShown) closeStats()
             }
             hasText -> leaveBox()
             statsShown -> closeStats()
+            overlay.awayFromText(x, y) -> return overlay.ifOnlyTap(::finish)
         }
         // Tapped as if the app were there: it says it isn't
         frame.pulse()
@@ -3497,6 +3504,7 @@ class LookupActivity : Activity() {
     private fun startScan(keepFixes: Boolean = false) {
         scanning = false
         pendingTap = null
+        pendingClose = false
         if (!keepFixes) {
             pendingSave = false
             pendingShare = false
@@ -3599,11 +3607,16 @@ class LookupActivity : Activity() {
         if (comparing) showComparison()
         val tap = pendingTap
         pendingTap = null
+        val close = pendingClose
+        pendingClose = false
         if (scan.newLines.isNotEmpty() && languageRead(tap)) return
         val hit = tap?.let { (x, y) -> overlay.blockAt(x, y) }?.takeIf { it.ocr }
         when {
             hit != null -> showBlock(hit, tap.first, tap.second) // tapped an image while it was being read
-            !hasText -> showHint() // new count, no more "looking"
+            !hasText -> {
+                showHint() // new count, no more "looking"
+                if (close && !statsShown && tap != null && overlay.awayFromText(tap.first, tap.second)) overlay.ifOnlyTap(::finish)
+            }
         }
     }
 

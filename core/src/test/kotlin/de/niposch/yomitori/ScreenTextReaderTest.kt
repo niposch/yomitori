@@ -27,6 +27,13 @@ class ScreenTextReaderTest {
     private fun read(vararg windows: RawWindow, label: String? = null) = ScreenTextReader.read(RawScreen(windows.toList(), label))
 
     @Test
+    fun leavesOutAPagesTitleWhichIsNotOnThePage() {
+        // Its box would be the whole page, so a tap between the paragraphs would open it
+        val blocks = read(app(page(row("今日は雨", 40, 300)).copy(text = "散歩日記"))).blocks
+        assertEquals(listOf("今日は雨"), blocks.map { it.text })
+    }
+
+    @Test
     fun joinsTheLinesOfASpeechBubbleThatReadOn() {
         // mokuro's bubble: a text-less element with a column per line, the next one to its left
         val bubble = RawNode("android.view.View", box = Box(150, 100, 240, 260), children = listOf(column("無防備に", 200, 100), column("近づいて", 150, 100)))
