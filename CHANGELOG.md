@@ -20,6 +20,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Grammar hints for Chinese and Korean**: results point out the construction a word is in, such as 虽然…但是…, with its HSK level, and what a Korean ending means. They need no download.
 - **Chinese characters**: **Characters** on the home screen lists them by HSK level, coloured by your words in Anki, or finds them by their parts. Write one with your finger there or in the search. A character's card shows its strokes in order, its parts and the characters built with it, simplified and traditional.
 - **Example sentences on the phone for every language**, with their translation: *Settings → Anki → More options*, or *Downloads for offline use*. Up to 45 MB to download for a language, so they come only if you ask for them.
+- **Words explained in the language you're learning**: *Settings → Explain words in the language I'm learning* puts German definitions first for German, Japanese ones for Japanese, and so on for all 18 languages, each on its own. Your main language and English stay under *All details*, and fill the gaps. Nearly every common word is there for most languages, about two thirds for Chinese and a third for Ukrainian.
 - **For Kikitori's *Get ready***: the words and grammar of a video's lines in every language.
 
 ## 6.8.0

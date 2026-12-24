@@ -89,6 +89,11 @@ class DictionarySettings(private val prefs: KeyValueStore) {
         get() = prefs.getBoolean("all_details", false)
         set(value) = prefs.edit().putBoolean("all_details", value).apply()
 
+    /** Whether the language read is explained in itself first, before the main language ([OwnDictionaries]; off by default) */
+    var ownDefinitions: Boolean
+        get() = prefs.getBoolean("own_definitions", false)
+        set(value) = prefs.edit().putBoolean("own_definitions", value).apply()
+
     /** How the results look ([ResultsHtml.Look]) */
     fun look() = ResultsHtml.Look(fontSize, customCss, longLines, calm = !allDetails)
 

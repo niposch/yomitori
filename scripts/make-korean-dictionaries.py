@@ -3,7 +3,7 @@
 
 The words and what they mean are those of the National Institute of Korean Language's Korean Basic
 Dictionary (한국어기초사전, https://krdict.korean.go.kr), whose translators gave each meaning in ten
-languages. It's CC BY-SA 2.0 KR, and so are these.
+languages (its Korean definitions: make-definitions.py). It's CC BY-SA 2.0 KR, and so are these.
 
 Usage: python3 scripts/make-korean-dictionaries.py <zip of github.com/changwoo/krdict-converted, with the dictionary's XML>
 """

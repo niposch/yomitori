@@ -6,6 +6,7 @@ import android.content.Context
 import de.niposch.yomitori.LookupActivity
 import de.niposch.yomitori.R
 import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.StarterDictionaries
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.language.ActiveLanguage
@@ -85,15 +86,15 @@ object Languages {
         "audio" to setOf("enabled", "volume", "auto_play", "fallback"),
     )
 
-    /** A language read, with the profile it's read with and the language it's translated into */
-    class Reading(val language: Language, val profile: Int, val target: String)
+    /** A language read, with the profile it's read with, the language it's translated into, and whether it's explained in itself first ([own]) */
+    class Reading(val language: Language, val profile: Int, val target: String, val own: Boolean)
 
     /** The languages that have a profile, in the profiles' order, each with the one text in it is looked up with */
     fun reading(context: Context): List<Reading> {
         val profiles = Profiles(context)
         return learned(context).map { language ->
             val id = profiles.forLanguage(language.code, null) ?: profiles.default
-            Reading(language, id, TranslationSettings(context.preferences(TranslationSettings.PREFS, id)).target)
+            Reading(language, id, TranslationSettings(context.preferences(TranslationSettings.PREFS, id)).target, DictionarySettings(context, id).ownDefinitions)
         }
     }
 
@@ -101,7 +102,15 @@ object Languages {
     fun speak(context: Context, read: List<Reading>, main: String) {
         for (each in read) if (each.language.code != main) {
             TranslationSettings(context.preferences(TranslationSettings.PREFS, each.profile)).target = main
-            StarterDictionaries.preferLanguage(DictionaryDb.get(context), each.language.code, main)
+            StarterDictionaries.preferLanguage(DictionaryDb.get(context), each.language.code, main, each.own)
+        }
+    }
+
+    /** Explains those languages that are [own] in themselves first from now on, and the others in the main language */
+    fun explainInThemselves(context: Context, own: Set<Language>) {
+        for (each in reading(context)) if (each.own != each.language in own) {
+            DictionarySettings(context, each.profile).ownDefinitions = !each.own
+            StarterDictionaries.preferLanguage(DictionaryDb.get(context), each.language.code, each.target, !each.own)
         }
     }
 

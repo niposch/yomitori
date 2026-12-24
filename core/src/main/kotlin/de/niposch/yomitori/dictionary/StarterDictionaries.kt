@@ -7,7 +7,8 @@ import java.io.File
  * language in the order lookups use them: for Japanese the ones Yomitan recommends; for the others
  * Wiktionary's (wty, CC BY-SA 4.0), CC-CEDICT for Chinese, and a list of how common words are that
  * comes with the app (scripts/make-frequency-lists.py). For who speaks another language than
- * English best, the dictionaries in it come first ([NativeDictionaries]).
+ * English best, the dictionaries in it come first ([NativeDictionaries]); for who wants a language
+ * explained in itself, the one that does ([OwnDictionaries]).
  */
 object StarterDictionaries {
     enum class Kind { WORDS, NAMES, KANJI, FREQUENCY }
@@ -20,7 +21,7 @@ object StarterDictionaries {
      * further thought, the others for who wants more. [title] is what its title starts with, which
      * goes on with its date in some. [language]: the one it's for, by its code; [into]: the one its
      * definitions are in, where there are several to choose from. [native]: it explains in the user's
-     * main language, beside one in English. [unpacked]: what arrives, if it's packed on the way. [id] tells it from all others.
+     * main language, or in [language] itself if they want that, beside one in English. [unpacked]: what arrives, if it's packed on the way. [id] tells it from all others.
      */
     data class Starter(
         val kind: Kind, val name: String, val url: String, val bytes: Long, val recommended: Boolean, private val title: Regex,
@@ -60,7 +61,7 @@ object StarterDictionaries {
         "fr" to "en 112, fr 770, tr 35, zh 31, el 30, cs 20, nl 19, ru 17, pl 14, de 9",
         "de" to "en 174, de 554, fr 172, zh 57, ru 51, el 27, pl 25, cs 15, tr 10",
         "it" to "en 174, fr 200, it 133, el 35, tr 28, zh 27, pl 21",
-        "ko" to "en 76, zh 73, ko 53, ja 13, fr 11",
+        "ko" to "en 76, zh 73, ja 13, fr 11",
         "zh" to "en 215, zh 87, ja 18, fr 10, ko 10",
         "pt" to "en 117, pt 126, fr 52, zh 19",
         "ru" to "en 264, ru 841, fr 85, zh 77, pl 16, ko 10",
@@ -71,7 +72,7 @@ object StarterDictionaries {
         "el" to "en 61, el 378, tr 66, pl 11, fr 9",
         "uk" to "en 100, ru 32, fr 30, pl 18",
         "cs" to "en 78, cs 85, fr 56, de 25, pl 16, ru 10",
-        "id" to "en 41, id 21",
+        "id" to "en 41",
     )
 
     private fun wiktionary(language: String, into: String, bytes: Long, recommended: Boolean) = Starter(
@@ -81,14 +82,18 @@ object StarterDictionaries {
 
     /**
      * [language]'s, for someone who speaks [speaks] best: those in their language first, then the ones in
-     * English, recommended as well, as they have the words and forms the others don't.
+     * English, recommended as well, as they have the words and forms the others don't. The one that explains
+     * the language in itself comes before them all if that's wanted ([own]), else after them, for who looks for it.
      */
-    fun of(language: String, speaks: String = "en"): List<Starter> {
-        val native = NativeDictionaries.of(language, speaks)
-        if (language == "ja") return Kind.entries.flatMap { kind -> native.filter { it.kind == kind } + JAPANESE.filter { it.kind == kind } }
+    fun of(language: String, speaks: String = "en", own: Boolean = false): List<Starter> {
+        val itself = OwnDictionaries.of(language)?.copy(recommended = own || language == "en", native = own)
+        val native = listOfNotNull(itself?.takeIf { own }) + NativeDictionaries.of(language, speaks)
+        if (language == "ja") return Kind.entries.flatMap { kind ->
+            native.filter { it.kind == kind } + JAPANESE.filter { it.kind == kind } + listOfNotNull(itself?.takeIf { !own && it.kind == kind })
+        }
         val sizes = WIKTIONARY[language]?.split(", ")?.associate { it.substringBefore(' ') to it.substringAfter(' ').toLong() * 100_000 } ?: return emptyList()
-        val words = native + listOf("en", speaks, language).distinct().filter { it in sizes }
-            .map { wiktionary(language, it, sizes.getValue(it), recommended = it == "en" && language != "zh") }.filter { native.none { n -> n.id == it.id } }
+        val words = native + (listOf("en", speaks).distinct().filter { it in sizes && it != language }
+            .map { wiktionary(language, it, sizes.getValue(it), recommended = it == "en" && language != "zh") } + listOfNotNull(itself)).filter { native.none { n -> n.id == it.id } }
         val chinese = if (language != "zh") emptyList() else listOf(
             Starter(Kind.WORDS, "CC-CEDICT", "https://github.com/MarvNC/cc-cedict-yomitan/releases/latest/download/CC-CEDICT.zip", 7_800_000, true, startsWith("CC-CEDICT(?! Hanzi)"), "zh"),
         )
@@ -99,16 +104,19 @@ object StarterDictionaries {
             Starter(Kind.FREQUENCY, "Word frequency", "${ASSET}frequency/$language.zip", 200_000, true, startsWith("Word frequency \\($language\\)"), language)
     }
 
+    /** The one that explains [language] in itself, if there is one */
+    fun own(language: String): Starter? = OwnDictionaries.of(language)
+
     /** The Japanese ones */
     val ALL = JAPANESE
 
     /**
      * Those of [of] ticked to begin with: the recommended ones that aren't [installed], but for one of a
-     * kind that's there already in another dictionary (JMdict for words, say). One in the main language
-     * and one in English don't stand in for each other.
+     * kind that's there already in another dictionary (JMdict for words, say). One in the main language,
+     * one in the language itself and one in English don't stand in for each other.
      */
     fun preselected(installed: List<DictionaryInfo>, of: List<Starter> = ALL): List<Starter> = of.filter { starter ->
-        starter.recommended && !starter.isIn(installed) && (starter.native || installed.filter { NativeDictionaries.into(it.title) in listOf(null, "en", starter.language) }.none {
+        starter.recommended && !starter.isIn(installed) && (starter.native || installed.filter { NativeDictionaries.into(it.title) in listOf(null, "en") }.none {
             when (starter.kind) {
                 Kind.WORDS -> it.terms > 0 && of.none { other -> other.kind == Kind.NAMES && other.isThis(it) }
                 Kind.NAMES -> false
@@ -120,28 +128,29 @@ object StarterDictionaries {
 
     /**
      * Imports [starter] from [zip] into [db], before those that come after it in its language's, whichever
-     * was downloaded first, for someone who speaks [speaks] best.
+     * was downloaded first, for someone who speaks [speaks] best and wants the language explained in itself or not ([own]).
      */
-    fun import(db: DictionaryDb, starter: Starter, zip: File, speaks: String = "en", onProgress: (DictionaryDb.Progress) -> Unit): DictionaryInfo {
+    fun import(db: DictionaryDb, starter: Starter, zip: File, speaks: String = "en", own: Boolean = false, onProgress: (DictionaryDb.Progress) -> Unit): DictionaryInfo {
         val info = db.import(zip, starter.language, onProgress)
-        val all = of(starter.language, speaks)
+        val all = of(starter.language, speaks, own)
         val later = all.drop(all.indexOfFirst { it.id == starter.id } + 1)
         val order = db.dictionaries()
         val at = order.indexOfFirst { other -> later.any { it.isThis(other) } }
         if (at in 0 until order.indexOfFirst { it.id == info.id }) db.moveTo(info.id, at)
         // Its place among those of its own language's profiles, which needn't be in use
-        if (speaks != "en") preferLanguage(db, starter.language, speaks)
+        if (speaks != "en" || own) preferLanguage(db, starter.language, speaks, own)
         return info
     }
 
     /**
-     * Puts [db]'s dictionaries that explain [language] in [speaks] before those in other languages: the
-     * first one's meanings are what a result shows. Dictionaries that aren't from here stay where they are.
+     * Puts [db]'s dictionaries that explain [language] in [speaks] before those in other languages, or the one
+     * that explains it in itself before those too ([own]): the first one's meanings are what a result shows.
+     * Dictionaries that aren't from here stay where they are.
      */
-    fun preferLanguage(db: DictionaryDb, language: String, speaks: String) {
-        val wanted = of(language, speaks)
-        // Those of the kind there are for any main language, and in English
-        for (starter in wanted.filter { it.native }.ifEmpty { listOfNotNull(wanted.firstOrNull()) }) {
+    fun preferLanguage(db: DictionaryDb, language: String, speaks: String, own: Boolean = false) {
+        val wanted = of(language, speaks, own)
+        // Those of the kind there are for any main language, and in English; the last put first is the first
+        for (starter in wanted.filter { it.native }.ifEmpty { listOfNotNull(wanted.firstOrNull()) }.reversed()) {
             db.putBefore(language, starter::isThis) { other -> !starter.isThis(other) && other.language == language && isOffered(other, language, starter.kind) }
         }
     }

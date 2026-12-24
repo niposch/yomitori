@@ -130,7 +130,7 @@ object Downloads {
     class Group(val title: Int, val about: Int, val ids: List<String>, val language: Language)
 
     /** The dictionaries offered for a language, for who speaks the one it's translated into */
-    private fun starters(reading: Languages.Reading): List<Starter> = StarterDictionaries.of(reading.language.code, reading.target)
+    private fun starters(reading: Languages.Reading): List<Starter> = StarterDictionaries.of(reading.language.code, reading.target, reading.own)
 
     /** The language read now */
     fun current(context: Context): List<Languages.Reading> = Languages.reading(context).filter { it.language == ActiveLanguage.current }
@@ -186,7 +186,8 @@ object Downloads {
         "BCCWJ" -> R.string.starter_frequency_books
         "Jiten" -> R.string.starter_frequency_media
         "KANJIDIC" -> R.string.group_kanji_about
-        else -> if (starter.native && starter.kind == Kind.WORDS) R.string.starter_native else groups(starters(reading), reading.language).first { starter.id in it.ids }.about
+        else -> if (starter.into == starter.language && starter.into != "en") R.string.starter_own
+        else if (starter.native && starter.into != starter.language && starter.kind == Kind.WORDS) R.string.starter_native else groups(starters(reading), reading.language).first { starter.id in it.ids }.about
     }
 
     fun state(context: Context, id: String): State {
@@ -344,7 +345,7 @@ object Downloads {
         val made = WordListFiles.dictionary(starter, zip)
         work(app, id, DictionaryWorker.executor) {
             try {
-                StarterDictionaries.import(DictionaryDb.get(app), starter, made, target(app, starter.language)) {
+                StarterDictionaries.import(DictionaryDb.get(app), starter, made, target(app, starter.language), Languages.reading(app).any { it.language.code == starter.language && it.own }) {
                     // Its last part, of no telling how long, counts as nearly done
                     step(Step.ADDING, it.done, it.total, DOWNLOAD_SHARE, 1 - DOWNLOAD_SHARE)
                 }
