@@ -4,6 +4,7 @@ import java.io.File
 import java.lang.ref.SoftReference
 import java.lang.ref.WeakReference
 import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.Script
 import de.niposch.yomitori.language.ActiveLanguage
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
@@ -44,24 +45,48 @@ object PaddleScreenOcr {
     private var last = SoftReference<Screen>(null)
 
     /**
-     * Blocks until it's read, so call it off the main thread. [onFound]: where the lines are on the
-     * screen, as soon as they're found, before they're read. [stop] is given some of the lines
-     * first, and if it says so the others aren't read and it's null ([PaddleOcr.read]).
+     * Reads [screenshot] in the language read now. Blocks until it's read, so call it off the main
+     * thread. [onFound]: where the lines are on the screen, as soon as they're found, before they're read.
      */
-    fun recognize(context: Context, screenshot: Bitmap, onFound: (List<Rect>) -> Unit = {}, stop: (List<String>) -> Boolean = { false }): List<TextBlock>? {
+    fun recognize(context: Context, screenshot: Bitmap, onFound: (List<Rect>) -> Unit = {}): List<TextBlock> {
         val language = ActiveLanguage.current
         val ocr = load(context, language)
         val name = name(context, language)
         val started = SystemClock.elapsedRealtime()
-        val known = synchronized(this) { last.get() }?.takeIf { it.of.get() === screenshot }
-        val screen = known ?: picture(screenshot).let { Screen(WeakReference(screenshot), it, ocr.find(it)) }.also { synchronized(this) { last = SoftReference(it) } }
+        val screen = screen(screenshot, ocr)
         val found = SystemClock.elapsedRealtime()
         synchronized(screen) { screen.read[name] }?.let { return it }
-        onFound(screen.lines.boxes.map { Rect(it.left, it.top, it.right, it.bottom) })
-        val lines = ocr.read(screen.picture, screen.lines, stop)?.map(::textBlock)
-        Log.d(TAG, "${if (known == null) "Found" else "Known"} ${screen.lines.boxes.size} lines in ${found - started} ms, ${if (lines == null) "some read, in another language," else "read"} in ${SystemClock.elapsedRealtime() - found} ms ($name)")
-        if (lines != null) synchronized(screen) { screen.read[name] = lines }
-        return lines
+        onFound(rects(screen.lines))
+        return ocr.read(screen.picture, screen.lines).map(::textBlock).also { lines ->
+            synchronized(screen) { screen.read[name] = lines }
+            Log.d(TAG, "Found ${screen.lines.boxes.size} lines in ${found - started} ms, read in ${SystemClock.elapsedRealtime() - found} ms ($name)")
+        }
+    }
+
+    /**
+     * Which of [learned] the text in [screenshot] is in ([AnyScript]); [usual] if it doesn't say.
+     * What it read for that is kept, so [recognize] in that language has it at once. Blocks.
+     */
+    fun language(context: Context, screenshot: Bitmap, learned: List<Language>, usual: Language, onFound: (List<Rect>) -> Unit = {}): Language {
+        // Without its script's recognizer on the phone a language can't be told from others, but the APK's reads Latin letters
+        val readers = learned.filter { !isMissing(context, it) || it == usual || it.script == Script.LATIN }.associateWith { load(context, it) }
+        val started = SystemClock.elapsedRealtime()
+        val screen = screen(screenshot, readers.values.firstOrNull() ?: return usual)
+        val found = SystemClock.elapsedRealtime()
+        onFound(rects(screen.lines))
+        val result = AnyScript(readers, workers).read(screen.picture, screen.lines, usual)
+        synchronized(screen) { screen.read[name(context, result.read)] = result.lines.map(::textBlock) }
+        Log.d(TAG, "Found ${screen.lines.boxes.size} lines in ${found - started} ms, in ${result.language}, read in ${SystemClock.elapsedRealtime() - found} ms (${name(context, result.read)})")
+        return result.language
+    }
+
+    private fun rects(lines: PaddleOcr.Lines) = lines.boxes.map { Rect(it.left, it.top, it.right, it.bottom) }
+
+    /** [screenshot]'s lines, found by [ocr], or before */
+    private fun screen(screenshot: Bitmap, ocr: PaddleOcr): Screen {
+        synchronized(this) { last.get() }?.takeIf { it.of.get() === screenshot }?.let { return it }
+        val picture = picture(screenshot)
+        return Screen(WeakReference(screenshot), picture, ocr.find(picture)).also { synchronized(this) { last = SoftReference(it) } }
     }
 
     /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */

@@ -82,7 +82,7 @@ class PaddleOcrTest {
     }
 
     /** A page of [lines] rows, each a grey of its own, which the recognizer reads as that row's letter */
-    private fun page(lines: Int, read: (Char) -> Unit = {}, workers: java.util.concurrent.ExecutorService? = null): Pair<Picture, PaddleOcr> {
+    private fun page(lines: Int, workers: java.util.concurrent.ExecutorService? = null): Pair<Picture, PaddleOcr> {
         val picture = Picture(320, lines * 32, IntArray(320 * lines * 32) { i ->
             val y = i / 320
             if (y % 32 in 8 until 24 && i % 320 in 32 until 288) (0xff shl 24) or (y / 32 * 0x010101) else -1
@@ -94,7 +94,6 @@ class PaddleOcrTest {
         val letters = ('A'..'Z').take(lines)
         val recognizer = OcrModel { input, shape ->
             val row = ((input[((REC_HALF * shape[3]) + shape[3] / 2).toInt()] + 1) * 127.5f + 0.5f).toInt()
-            synchronized(letters) { read(letters[row]) }
             Thread.sleep((lines - row).toLong())
             Tensor(FloatArray(letters.size + 2) { if (it == row + 1) 1f else 0f }, longArrayOf(1, 1, letters.size + 2L))
         }
@@ -112,19 +111,6 @@ class PaddleOcrTest {
         } finally {
             pool.shutdown()
         }
-    }
-
-    @Test
-    fun someOfManyLinesSayWhetherToReadTheRest() {
-        val read = mutableListOf<Char>()
-        val (picture, ocr) = page(10, read::add)
-        var sample = emptyList<String>()
-        assertEquals(null, ocr.read(picture, ocr.find(picture)) { sample = it; true })
-        assertEquals(listOf("A", "D", "G", "J"), sample)
-        assertEquals(listOf('A', 'D', 'G', 'J'), read)
-        // Few lines are all read
-        val (small, few) = page(4)
-        assertEquals(listOf("A", "B", "C", "D"), few.read(small, few.find(small)) { true }!!.map { it.text })
     }
 
     private companion object {
