@@ -313,34 +313,20 @@ class MainActivity : Activity() {
         }, RadioGroup.LayoutParams(RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT))
     }
 
-    /** The effects there are to try as the overlay opens; a tap on one also plays it on this page */
-    private fun setUpScanEffect() {
-        val group = findViewById<RadioGroup>(R.id.scanner_effect)
-        for (effect in ScanEffect.entries) group.addView(RadioButton(this).apply {
-            id = View.generateViewId()
-            setText(effect.label)
-            isChecked = effect == ScanEffect.chosen(context)
-            setOnClickListener {
-                ScanEffect.choose(context, effect)
-                playEffect(effect)
-            }
-        }, RadioGroup.LayoutParams(RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT))
-    }
+    private var sparkleShown: ScanFrame? = null
 
-    private var effectShown: ScanFrame? = null
-
-    /** [effect] over this page as over a scanned one, then gone; instead of one still playing */
-    private fun playEffect(effect: ScanEffect) {
+    /** The sparkle over this page as over a scanned one, then gone; instead of one still playing */
+    private fun playSparkle() {
         val page = window.decorView as ViewGroup
-        effectShown?.let(page::removeView)
+        sparkleShown?.let(page::removeView)
         lateinit var frame: ScanFrame
-        frame = ScanFrame(this, effect) {
+        frame = ScanFrame(this, sparkles = true) {
             frame.postDelayed({
                 page.removeView(frame)
-                if (effectShown === frame) effectShown = null
-            }, EFFECT_GLOW_MS)
+                if (sparkleShown === frame) sparkleShown = null
+            }, SPARKLE_GLOW_MS)
         }
-        effectShown = frame
+        sparkleShown = frame
         page.addView(frame, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
@@ -353,12 +339,18 @@ class MainActivity : Activity() {
             isChecked = settings.underline
             setOnCheckedChangeListener { _, on -> settings.underline = on }
         }
+        findViewById<CheckBox>(R.id.scanner_sparkle).apply {
+            isChecked = settings.sparkle
+            setOnCheckedChangeListener { _, on ->
+                settings.sparkle = on
+                if (on) playSparkle()
+            }
+        }
         setUpScannerLanguage()
         findViewById<RadioGroup>(R.id.scanner_hold).apply {
             check(if (settings.holdTranslates) R.id.scanner_hold_translate else R.id.scanner_hold_select)
             setOnCheckedChangeListener { _, id -> settings.holdTranslates = id == R.id.scanner_hold_translate }
         }
-        setUpScanEffect()
         val list = findViewById<LinearLayout>(R.id.scanner_buttons)
         for (button in ScannerButton.entries) {
             list.addView(LinearLayout(this).apply {
@@ -3768,8 +3760,8 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        /** How long the glow stays on the Scanner page after an effect tried there */
-        const val EFFECT_GLOW_MS = 900L
+        /** How long the glow stays on the Scanner page after the sparkle, turned on there */
+        const val SPARKLE_GLOW_MS = 900L
 
         /** The sentence scan extents to choose from */
         val SENTENCE_EXTENTS = 0..1000

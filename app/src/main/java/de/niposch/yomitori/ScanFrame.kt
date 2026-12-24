@@ -20,8 +20,8 @@ import android.view.animation.AccelerateDecelerateInterpolator
 
 /**
  * A glow round the screen's edges, as round as its corners are, while the overlay is open, so its
- * picture isn't taken for the app. As it opens, a texture comes up over the screen once and sinks
- * back ([ScanEffect]); while OCR still reads ([scanning]) less of it stays, and the glow stays
+ * picture isn't taken for the app. As it opens, dots sparkle over the screen once ([Sparkle]),
+ * unless that's turned off; while OCR still reads ([scanning]) some of them stay, and the glow stays
  * strong. Then the glow breathes once every few seconds, or when the screen is tapped as if the app
  * were there ([pulse]). Between those nothing is drawn again, and breathing only changes how
  * strongly what's drawn already shows, so it costs next to no battery. Still, with Android's
@@ -30,8 +30,8 @@ import android.view.animation.AccelerateDecelerateInterpolator
 @SuppressLint("ViewConstructor")
 class ScanFrame(
     context: Context,
-    effect: ScanEffect = ScanEffect.chosen(context),
-    /** The effect is over, or there's none with Android's animations off */
+    sparkles: Boolean = ScannerSettings(context).sparkle,
+    /** The sparkle is over, or there's none: it's turned off, or Android's animations are */
     private val onDone: () -> Unit = {},
 ) : View(context) {
     private val dp = resources.displayMetrics.density
@@ -44,13 +44,12 @@ class ScanFrame(
     private val corners = FloatArray(4)
     private val rings = List(RINGS) { Path() }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val texture: ScanTexture =
-        if (effect == ScanEffect.EVEN) EvenDotsTexture(dp, yellow, red) else CloudsTexture(dp, yellow, red, effect)
+    private val sparkle = if (sparkles) Sparkle(dp, yellow, red) else null
     private var started = 0L
-    private var strength = 0f // the texture's
-    private var playing: ValueAnimator? = null // the effect's part that's moving; null before it starts
-    private var over = false // the effect
-    private var held = false // the texture stays until OCR is done
+    private var strength = 0f // the sparkle's
+    private var playing: ValueAnimator? = null // the sparkle's part that's moving; null before it starts
+    private var over = false // the sparkle
+    private var held = false // it stays until OCR is done
 
     /** While OCR reads the screen */
     var scanning = false
@@ -97,15 +96,16 @@ class ScanFrame(
             return
         }
         postDelayed(breathe, EVERY_MS)
-        if (playing == null) play()
+        if (playing == null && !over) play()
     }
 
     private fun play() {
         animate().cancel()
         alpha = 1f
+        if (sparkle == null) return done()
         started = SystemClock.uptimeMillis()
         fade(1f, RISE_MS) {
-            fade(texture.trace, SETTLE_MS) {
+            fade(TRACE, SETTLE_MS) {
                 if (scanning) {
                     held = true
                     invalidate()
@@ -136,7 +136,7 @@ class ScanFrame(
 
     private fun fade(to: Float, millis: Long, then: () -> Unit) {
         playing = ValueAnimator.ofFloat(strength, to).apply {
-            duration = (millis * texture.pace).toLong()
+            duration = millis
             interpolator = AccelerateDecelerateInterpolator()
             addUpdateListener {
                 strength = it.animatedValue as Float
@@ -189,7 +189,7 @@ class ScanFrame(
             path.rewind()
             path.addRoundRect(RectF(inset, inset, w - inset, h - inset), FloatArray(8) { (corners[it / 2] - inset).coerceAtLeast(0f) }, Path.Direction.CW)
         }
-        texture.size(w, h)
+        sparkle?.size(w, h)
         for ((i, path) in rings.withIndex()) round(path, (i + 1) * RING * dp / 2)
         ring.shader = LinearGradient(0f, 0f, w, h, yellow, red, Shader.TileMode.CLAMP)
         invalidate()
@@ -197,8 +197,8 @@ class ScanFrame(
 
     override fun onDraw(canvas: Canvas) {
         // Under the glow, which it doesn't change
-        if (strength > 0f) texture.draw(canvas, strength, (SystemClock.uptimeMillis() - started) / 1000f)
-        if (held && texture.moves) postInvalidateOnAnimation()
+        if (strength > 0f) sparkle?.draw(canvas, strength, (SystemClock.uptimeMillis() - started) / 1000f)
+        if (held) postInvalidateOnAnimation()
         for ((i, path) in rings.withIndex()) {
             // All from the edge, each reaching further in: together they fade smoothly, without seams
             ring.strokeWidth = (i + 1) * RING * dp
@@ -217,10 +217,11 @@ class ScanFrame(
         const val RINGS = 18
         const val RING = 1.2f
 
-        /** The texture comes up, sinks to a trace of itself, and goes once OCR is done; some take longer ([ScanTexture.pace]) */
-        const val RISE_MS = 260L
-        const val SETTLE_MS = 420L
-        const val LEAVE_MS = 380L
+        /** The sparkle comes up, sinks to a trace of itself, and goes once OCR is done */
+        const val RISE_MS = 390L
+        const val SETTLE_MS = 630L
+        const val LEAVE_MS = 570L
+        const val TRACE = 0.55f
         const val PULSE_MS = 350L
         const val EVERY_MS = 6000L
     }
