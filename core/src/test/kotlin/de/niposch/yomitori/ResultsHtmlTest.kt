@@ -17,6 +17,7 @@ import de.niposch.yomitori.dictionary.WordsWith
 import de.niposch.yomitori.japanese.KanjiLevels
 import de.niposch.yomitori.japanese.KanjiParts
 import de.niposch.yomitori.japanese.KanjiStrokes
+import de.niposch.yomitori.anki.Html
 import de.niposch.yomitori.marks.NoteMemory
 import de.niposch.yomitori.stats.LookupHistory
 import de.niposch.yomitori.stats.WordStats
@@ -62,14 +63,14 @@ class ResultsHtmlTest {
             .document(LookupResult(0, 6, listOf(term), emptyList()), anki, emptyMap(), cards = false)
         // In its colour, without waiting for Anki, and without the Anki check set up
         val mature = page(WordRule("Mature", 0xFF28C85A.toInt(), "prop:ivl>=21"))
-        assertTrue(mature, "<span class=\"tag anki rule\" id=\"anki0\" data-details=\"In Anki, marked Mature: prop:ivl&gt;=21\" role=\"button\" tabindex=\"0\" onclick=\"showTag(this)\"><span class=\"label\" style=\"background: #28C85A\">✓ Mature</span></span>" in mature)
+        assertTrue(mature, "<span class=\"tag anki rule\" id=\"anki0\" data-title=\"This word is in your Anki cards\" data-visual=\"\" data-details=\"Marked “Mature”.\" role=\"button\" tabindex=\"0\" onclick=\"showTag(this)\"><span class=\"label\" style=\"background: #28C85A\">✓ Mature</span></span>" in mature)
         assertFalse(mature, "id=\"anki0\" class" in mature || "not-anki asking\" id=\"anki0\"" in mature)
         assertTrue("without Anki", "✓ Mature" in page(WordRule("Mature", 0xFF28C85A.toInt(), "prop:ivl>=21"), anki = null))
         // Anki's answer leaves it as it is
         assertTrue(mature, "if (t && !t.classList.contains('rule')) { t.className = 'tag anki';" in mature)
         // A note in the other kana, a rule for the whole base filter, a long name cut short, dark text on a light colour
         val other = page(WordRule("Words I nearly know", 0xFFFFE066.toInt(), "", note = "トドク"))
-        assertTrue(other, "data-details=\"In Anki, marked Words I nearly know\nThe note is トドク, in the other kana\"" in other)
+        assertTrue(other, "data-details=\"Your card has it as トドク.\nMarked “Words I nearly know”.\"" in other)
         assertTrue(other, "<span class=\"label\" style=\"background: #FFE066; color: #000\">✓ Words I nea…</span>" in other)
         // No rule: the Anki tag as it was
         assertTrue("<span class=\"tag not-anki asking\" id=\"anki0\">" in page(null))
@@ -77,7 +78,7 @@ class ResultsHtmlTest {
         val form = page(WordRule("Learning", 0xFFFFA600.toInt(), "-is:new", memory = NoteMemory(1), formOf = "屆く"))
         assertTrue(
             form,
-            "<span class=\"tag anki-form\" id=\"anki0\" data-details=\"In Anki as 屆く, marked Learning: -is:new\n届く is one of its other spellings\nFSRS stability 1–3 weeks (level 2 of 6)\" " +
+            "data-details=\"届く is another way to write 屆く, the word on your card.\nWithout a review, you'd remember it for 1 to 3 weeks.\" " +
                 "role=\"button\" tabindex=\"0\" onclick=\"showTag(this)\"><span class=\"label\"><span class=\"dot\" aria-hidden=\"true\" style=\"color: #FFA600\">●</span> Learning · <span lang=\"ja\">屆く</span>" +
                 "<span class=\"level\" role=\"img\" aria-label=\"level 2 of 6\">●●○○○○</span></span></span>" in form,
         )
@@ -95,15 +96,20 @@ class ResultsHtmlTest {
         assertTrue(due, "✓ Mature<span class=\"level\" role=\"img\" aria-label=\"level 4 of 6\">●●●●○○</span> · due</span></span>" in due)
         assertTrue(
             due,
-            "data-details=\"In Anki, marked Mature: prop:ivl&gt;=21\nFSRS stability 2–6 months (level 4 of 6)\n" +
-                "Due · recall now below 85% · hard for you (difficulty above 70%)\"" in due,
+            "data-details=\"Without a review, you'd remember it for 2 to 6 months.\"" in due && "data-title=\"You know this word\"" in due,
         )
-        // Without FSRS, by interval; nothing known (or not shown), the tag as it was
-        assertEquals(
-            "Interval a year or more (level 6 of 6)\nIn learning steps",
-            NoteMemory(5, byInterval = true, learning = true).details(),
-        )
-        assertEquals("FSRS stability under a week (level 1 of 6)\nRecall now below 70%", NoteMemory(0, recallLow = true, recallVeryLow = true).details())
+        // The steps it has reached on the scale, and what's to say of it now
+        assertTrue(due, Html.escape("<div class=\"memory known\" role=\"img\" aria-label=\"level 4 of 6\">") in due)
+        assertEquals(4, Html.escape("<span class=\"step on\">").toRegex(RegexOption.LITERAL).findAll(due).count())
+        assertTrue(due, Html.escape("<span>Time to review</span><span>Fading</span><span>Hard for you</span>") in due)
+        // Forgotten and being relearned, whatever its interval was
+        assertEquals("You're still learning this word", NoteMemory(5, byInterval = true, learning = true).title())
+        assertEquals("You know this word well", NoteMemory(5, byInterval = true).title())
+        // Not studied yet
+        val new = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA"), wordRule = { if (it == "届く") WordRule("New", 0xFF408CFF.toInt(), "is:new") else null })
+            .document(LookupResult(0, 6, listOf(term), emptyList()), AnkiStatus.ASKING, emptyMap(), cards = false)
+        assertTrue(new, "data-details=\"Its card is waiting in Anki.\"" in new)
+        // Nothing known (or not shown), the tag as it was
         assertTrue(page(null), "✓ Mature</span></span>" in page(null))
     }
 

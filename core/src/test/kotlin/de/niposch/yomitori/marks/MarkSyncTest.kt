@@ -93,7 +93,7 @@ class MarkSyncTest {
         val with = sync(config.copy(memory = true))
         assertEquals(setOf(1L, 2L, 3L), with.memory.keys)
         assertEquals(0, with.memory.getValue(1).level)
-        assertEquals(2 + 11, searches() - before)
+        assertEquals(2 + 12, searches() - before)
         assertTrue(with.info.signature != without.info.signature)
     }
 

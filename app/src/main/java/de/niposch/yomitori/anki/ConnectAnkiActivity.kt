@@ -59,8 +59,8 @@ class ConnectAnkiActivity : Activity() {
     private class Own(val model: String, val fields: List<String>, val template: CardPreview.Template)
 
     private var page = Page.START
-    /** The first page: that of the decks for someone who has cards set up and wants others */
-    private val first get() = if (intent.getBooleanExtra(EXTRA_CHANGE, false)) Page.DECK else Page.START
+    /** The first page: how cards look, for someone who has them set up and wants others in the same deck */
+    private val first get() = if (intent.getBooleanExtra(EXTRA_LOOK, false)) Page.LOOK else Page.START
 
     /** Whether they said they have a deck, so the decks are asked for before the look */
     private var hasDeck = false
@@ -94,7 +94,14 @@ class ConnectAnkiActivity : Activity() {
             addView(column, MATCH_PARENT, WRAP_CONTENT)
         })
         page = first
-        hasDeck = first == Page.DECK
+        if (first == Page.LOOK) AnkiSettings(this).cardFormat.let {
+            deck = it.deck
+            look = when (YomitoriCards.kind(it)) {
+                YomitoriCards.Kind.WORD -> Look.WORD
+                YomitoriCards.Kind.SENTENCE -> Look.SENTENCE
+                null -> Look.OWN
+            }
+        }
         savedInstanceState?.let {
             page = Page.valueOf(it.getString(KEY_PAGE)!!)
             hasDeck = it.getBoolean(KEY_HAS_DECK)
@@ -407,7 +414,7 @@ class ConnectAnkiActivity : Activity() {
 
         private const val TAG = "YomitoriAnki"
         private const val REQUEST_PERMISSION = 1
-        private const val EXTRA_CHANGE = "change"
+        private const val EXTRA_LOOK = "look"
         private const val KEY_PAGE = "page"
         private const val KEY_HAS_DECK = "has_deck"
         private const val KEY_DECK = "deck"
@@ -421,12 +428,12 @@ class ConnectAnkiActivity : Activity() {
         private var onConnected: ((change: Boolean) -> Unit)? = null
 
         /**
-         * [change]: cards are set up already, and others are wanted. [onConnected]'s change says that
+         * [look]: cards are set up already, and only how they look is to change. [onConnected]'s change says that
          * the user wants to change what fills the note type's fields first.
          */
-        fun open(activity: Activity, change: Boolean = false, onConnected: (change: Boolean) -> Unit = {}) {
+        fun open(activity: Activity, look: Boolean = false, onConnected: (change: Boolean) -> Unit = {}) {
             this.onConnected = onConnected
-            activity.startActivity(Intent(activity, ConnectAnkiActivity::class.java).putExtra(EXTRA_CHANGE, change))
+            activity.startActivity(Intent(activity, ConnectAnkiActivity::class.java).putExtra(EXTRA_LOOK, look))
         }
     }
 }

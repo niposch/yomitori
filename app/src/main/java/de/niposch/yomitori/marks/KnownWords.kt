@@ -104,6 +104,13 @@ object KnownWords {
         }
     }
 
+    /** [profile]'s words by how well they're known, as of the last sync; null if none was made. Not on the main thread. */
+    @Synchronized
+    fun breakdown(context: Context, profile: Int = context.activeProfile()): KnownBreakdown? {
+        val state = load(context, profile)
+        return if (state.info == null) null else KnownBreakdown.of(state.fieldDict, state.memory)
+    }
+
     /** Whether [word] is among [profile]'s words from Anki, in either kana for a kana word. Call it off the main thread. */
     @Synchronized
     fun inAnki(context: Context, word: String, profile: Int = context.activeProfile()): Boolean = inAnki(load(context, profile).dict, word)
@@ -200,15 +207,15 @@ object KnownWords {
         return matcher.find(text).mapNotNull { m -> colors[m.entry.ruleId]?.let { MarkedTextView.Mark(m.start, m.end, it, m.entry.ruleId) } }
     }
 
-    /** Syncs when the last sync is older than the setting (if marking is on at all). */
-    fun syncIfDue(context: Context) {
+    /** Syncs when the last sync is older than the setting (if marking is on at all); [onDone] runs on the main thread after one that worked. */
+    fun syncIfDue(context: Context, onDone: () -> Unit = {}) {
         val profile = context.activeProfile()
         val settings = MarkSettings(context, profile)
         if (!settings.enabled || settings.syncMinutes <= 0) return
         executor.execute {
             val last = syncInfo(context, profile)?.time ?: 0
             if (System.currentTimeMillis() - last > settings.syncMinutes * 60_000L) sync(context, profile) { result ->
-                result.exceptionOrNull()?.let { Log.w(TAG, "Sync failed: ${it.message}") }
+                result.fold({ onDone() }, { Log.w(TAG, "Sync failed: ${it.message}") })
             }
         }
     }
