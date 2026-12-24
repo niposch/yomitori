@@ -52,11 +52,12 @@ object YomitoriCards {
         {{#Hint}}<div class="hint">{{Hint}}</div>{{/Hint}}
     """.trimIndent()
 
+    /** Without Anki's id="answer", which it scrolls to: past the reading and the sounds */
     val BACK = """
         <div class="word" lang="{{Language}}">{{furigana:Furigana}}</div>
         {{#PitchAccent}}<div class="pitch" lang="{{Language}}">{{PitchAccent}}</div>{{/PitchAccent}}
         <div class="audio">{{WordAudio}} {{SentenceAudio}}</div>
-        <hr id="answer">
+        <hr>
         {{#Sentence}}<div class="sentence" lang="{{Language}}">{{Sentence}}</div>{{/Sentence}}
         {{#SentenceTranslation}}<div class="translation">{{SentenceTranslation}}</div>{{/SentenceTranslation}}
         <div class="meaning">{{#MarkedGlossary}}{{MarkedGlossary}}{{/MarkedGlossary}}{{^MarkedGlossary}}{{Glossary}}{{/MarkedGlossary}}</div>
