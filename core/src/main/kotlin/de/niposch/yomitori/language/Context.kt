@@ -62,6 +62,25 @@ object Context {
 
     fun isParticiple(label: String) = "past participle" in label || label == "participle"
 
+    /**
+     * Whether a form that's all of [labels] can be of a word that's a [kind] ("n", "v masc"), as far
+     * as they tell: a "past active indicative" is a verb's, a "genitive plural" none. True if they don't.
+     */
+    fun canBe(labels: List<String>, kind: String): Boolean {
+        val part = kind.substringBefore(' ')
+        if (labels.isEmpty() || part !in INFLECTED) return true
+        val words = labels.map { label -> label.split(' ', '/', '-').toSet() }
+        return when {
+            words.all { each -> each.any { it in OF_VERBS } && "participle" !in each } -> part == "v"
+            words.all { each -> each.any { it in OF_NOUNS } && each.none { it in OF_VERBS || it == "participle" } } -> part != "v"
+            else -> true
+        }
+    }
+
+    private val INFLECTED = setOf("n", "name", "adj", "v")
+    private val OF_VERBS = setOf("past", "present", "future", "preterite", "imperfect", "supine", "infinitive", "imperative", "indicative", "subjunctive", "conditional", "person")
+    private val OF_NOUNS = setOf("nominative", "genitive", "dative", "accusative", "instrumental", "locative", "prepositional", "vocative", "definite", "indefinite")
+
     private val UNUSUAL = listOf("obsolete", "archaic", "dated", "alt", "misspelling", "dialectal", "rare")
 
     /**

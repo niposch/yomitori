@@ -10,7 +10,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 class OwnDictionariesTest {
     @get:Rule
@@ -89,6 +91,26 @@ class OwnDictionariesTest {
         assertFalse(db.meaningSearchAvailableFor(add("wty-de-de", "de", "Tier, das bellt").id))
         assertTrue(db.meaningSearchAvailableFor(add("wty-de-en", "en", "dog").id))
         assertEquals("DE", db.languageTabs(enabledOnly = false)["wty-de-de"])
+    }
+
+    /** Sprang is springa the verb, though its noun (a slit) comes first in the dictionary; springor is the noun */
+    @Test
+    fun theFormSaysWhichPartOfSpeechComesFirst() {
+        read = "sv"
+        val starter = StarterDictionaries.own("sv")!!
+        StarterDictionaries.import(db, starter, File("../app/src/main/assets/${starter.asset}").copyTo(File(temp.root, "sv.zip")), "en", own = true) {}
+        val forms = temp.newFile()
+        ZipOutputStream(forms.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("index.json"))
+            zip.write(index("wty-sv-en", "sv", "en").toString().toByteArray())
+            zip.putNextEntry(ZipEntry("term_bank_1.json"))
+            zip.write("""[["sprang","","non-lemma","",0,[["springa",["past active indicative"]],["springa",["preterite"]]],0,""],["springor","","non-lemma","",0,[["springa",["nominative plural indefinite"]]],0,""]]""".toByteArray())
+        }
+        db.import(forms) {}
+        val translator = Translator(db, language = { Language.of("sv") })
+        fun first(text: String) = translator.lookUp(text, 0)!!.terms.first().let { it.expression + " " + it.entries.first().definitionTags }
+        assertEquals("springa v", first("sprang"))
+        assertEquals("springa n", first("springor"))
     }
 
     /** One that comes with the app is one that can be imported, with a word's senses in their order */

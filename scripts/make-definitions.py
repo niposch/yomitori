@@ -41,6 +41,21 @@ ABBREVIATIONS = {
 }
 # Those that stand for the word in them
 WORDS = {"länka", "länk", "l", "m", "link", "ö"}
+# Where a part of speech begins, and which it is, named as in the dictionaries made of the English Wiktionary
+KIND = {
+    "sv": re.compile(r"^===\s*([^=]+?)\s*===\s*$"),
+    "id": re.compile(r"^(?:'{3}\s*)?\{\{-([\w ]+?)-|^===\s*([^=]+?)\s*===\s*$"),
+    "uk": re.compile(r"^\s*\{\{\s*(імен|прикм|дієсл|присл|прізв|вигук|прийм|дієприкм|займ|спол|частка|числ|phrase)\b", re.I),
+}
+KINDS_OF = {
+    "sv": {"substantiv": "n", "adjektiv": "adj", "verb": "v", "adverb": "adv", "interjektion": "intj", "pronomen": "pron", "preposition": "prep", "räkneord": "num", "konjunktion": "conj"},
+    "id": {"n": "n", "nomina": "n", "pn": "name", "a": "adj", "adj": "adj", "adjektiva": "adj", "v": "v", "verba": "v", "adv": "adv", "adverbia": "adv", "pron": "pron", "prep": "prep", "num": "num", "conj": "conj"},
+    "uk": {"імен": "n", "прикм": "adj", "дієсл": "v", "присл": "adv", "прізв": "name", "вигук": "intj", "прийм": "prep", "займ": "pron", "спол": "conj", "числ": "num"},
+}
+# Between them in a section, but of the same word
+NO_KIND = {"etimologi", "sinonim", "antonim", "turunan", "terjemahan", "bacaan", "lihat", "rujukan", "lafal", "pengejaan", "ragam", "varian", "terkait", "def", "drv", "pemenggalan"}
+# Yomitan has rules for Ukrainian, which go by these
+RULES = {"uk": {"n", "v", "adj", "adv", "num", "pron"}}
 # Lines that only say of which word this is a form: the English Wiktionary has those, and lookups go by it
 FORMS = {"sv": re.compile(r"\{\{(?:böjning|gammalstavning|dödform)\b"), "id": None, "uk": None}
 # What Indonesian Wiktionary's editors marked as copied from a dictionary that isn't free
@@ -90,12 +105,12 @@ def clean(language, text):
 
 
 def wiktionary(language, dump):
-    """Each word with its definitions, in the page's order"""
-    title, page, own, copied, senses = "", False, False, False, []
+    """Each word with its definitions and what part of speech each is of, in the page's order"""
+    title, page, own, copied, kind, senses = "", False, False, False, "", {}
     with bz2.open(dump, "rt", encoding="utf-8") as lines:
         for line in lines:
             if "<title>" in line:
-                title, page, own, copied, senses = html.unescape(line.strip()[7:-8]), False, False, False, []
+                title, page, own, copied, kind, senses = html.unescape(line.strip()[7:-8]), False, False, False, "", {}
             elif "<ns>" in line:
                 page = "<ns>0<" in line
             if not page:
@@ -104,8 +119,13 @@ def wiktionary(language, dump):
                 line = line[line.index(">", line.index("<text")) + 1:]
             end = "</text>" in line
             line = line.replace("</text>", "").rstrip("\n")
+            heading = KIND[language].match(line)
+            if own and heading:
+                name = next(g for g in heading.groups() if g).lower()
+                if re.sub(r"\d+$", "", name) not in NO_KIND:
+                    kind = KINDS_OF[language].get(name, "")
             if SECTION[language].search(line):
-                own, copied = True, False
+                own, copied, kind = True, False, ""
             elif own and OTHER[language].search(line):
                 own = False
             elif own and language == "id" and re.match(r"\{\{-\w+-", line):
@@ -115,10 +135,10 @@ def wiktionary(language, dump):
             elif own and not copied and re.match(r"#[^:*#]", line) and not (FORMS[language] and FORMS[language].search(line)):
                 sense = clean(language, line[1:])
                 if sense and sense not in senses and sense.strip(".").lower() != title.lower():
-                    senses.append(sense)
+                    senses[sense] = kind
             if end and senses:
-                yield title, senses
-                senses = []
+                yield title, list(senses.items())
+                senses = {}
 
 
 # As Yomitan's rules for Korean know them (make-korean-dictionaries.py)
@@ -148,6 +168,15 @@ def korean(path):
             entry.clear()
 
 
+def most(senses):
+    """The first [MOST_SENSES] of each part of speech"""
+    count = {}
+    for sense, kind in senses:
+        count[kind] = count.get(kind, 0) + 1
+        if count[kind] <= MOST_SENSES:
+            yield sense, kind
+
+
 def write(language, rows, about):
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{language}.zip"
@@ -167,7 +196,9 @@ def main():
             "title": "Korean Basic Dictionary (ko)", "revision": "2019.06.26", "author": "National Institute of Korean Language", "url": "https://krdict.korean.go.kr",
             "attribution": "한국어기초사전, 국립국어원, CC BY-SA 2.0 KR",
         })
-    rows = [[word, "", "", "", -order, [sense], i + 1, ""] for i, (word, senses) in enumerate(wiktionary(language, path)) for order, sense in enumerate(senses[:MOST_SENSES])]
+    rules = RULES.get(language, ())
+    rows = [[word, "", kind, kind if kind in rules else "", -order, [sense], i + 1, ""]
+            for i, (word, senses) in enumerate(wiktionary(language, path)) for order, (sense, kind) in enumerate(most(senses))]
     write(language, rows, {
         "title": f"Wiktionary ({language}-{language})", "revision": "2026.12.01", "author": "Wiktionary's authors", "url": f"https://{language}.wiktionary.org",
         "attribution": f"{language}.wiktionary.org, CC BY-SA 4.0",

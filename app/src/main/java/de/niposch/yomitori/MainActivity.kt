@@ -3082,15 +3082,15 @@ class MainActivity : Activity() {
             val main = TranslationSettings(this).target
             Languages.speak(this, Languages.reading(this), main)
             showSettings()
-            offerDictionaries(Languages.english(main), Languages.reading(this).filter { it.target == main }) { NativeDictionaries.of(it.language.code, main) }
+            offerDictionaries(getString(R.string.native_title, Languages.english(main)), Languages.reading(this).filter { it.target == main }) { NativeDictionaries.of(it.language.code, main) }
         }
     }
 
     /** Offers to download the dictionaries [wanted] for the languages [reading], which explain them in [into], if any isn't there */
-    private fun offerDictionaries(into: String, reading: List<Languages.Reading>, wanted: (Languages.Reading) -> List<StarterDictionaries.Starter>) {
+    private fun offerDictionaries(title: String, reading: List<Languages.Reading>, wanted: (Languages.Reading) -> List<StarterDictionaries.Starter>) {
         val installed = dictionaries.dictionaries()
         if (reading.any { each -> wanted(each).any { !it.isIn(installed) } }) AlertDialog.Builder(this)
-            .setTitle(getString(R.string.native_title, into))
+            .setTitle(title)
             .setView(CoverageView(this).apply {
                 setPadding(dp(24f), dp(12f), dp(24f), 0)
                 show(reading)
@@ -3113,7 +3113,7 @@ class MainActivity : Activity() {
                 Languages.explainInThemselves(this, ticked)
                 showSettings()
                 val own = Languages.reading(this).filter { it.own }
-                offerDictionaries(own.joinToString(", ") { Languages.english(it.language) }, own) { listOfNotNull(StarterDictionaries.own(it.language.code)) }
+                offerDictionaries(getString(R.string.own_title), own) { listOfNotNull(StarterDictionaries.own(it.language.code)) }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

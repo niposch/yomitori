@@ -1021,6 +1021,7 @@ class Translator(
                 .sortedBy { !it.primary }
             val first = headwords.first()
             val names = headwords.mapTo(HashSet()) { it.expression }
+            // Sprang, a "past active indicative", is springa the verb, before the noun written the same
             val labels = said[first.expression to candidate.source].orEmpty()
             // It's after avoir: the verb's participle rather than a noun written the same
             val fitting = participle && labels.any(Context::isParticiple)
@@ -1029,7 +1030,7 @@ class Translator(
                 reading = first.reading,
                 source = candidate.source,
                 inflections = if (candidate.inflections.size != 1 || labels.isEmpty()) candidate.inflections else listOf(Context.likeliest(labels, participle)),
-                entries = entries.sortedWith(compareBy<TermEntry> { it.priority }.thenByDescending { it.score }),
+                entries = entries.sortedWith(compareBy<TermEntry> { it.priority }.thenBy { !Context.canBe(labels, it.definitionTags) }.thenByDescending { it.score }),
                 meta = meta.filter { it.expression in names }.sortedBy { it.priority },
                 deinflected = candidate.form,
                 transformed = candidate.transformed,

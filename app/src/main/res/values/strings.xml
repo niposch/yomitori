@@ -1314,6 +1314,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="home_service">Turn on Yomitori</string>
     <string name="home_service_summary">It can\'t read the screen yet</string>
     <string name="page_more">More settings</string>
+    <string name="own_title">Get the dictionaries for it?</string>
     <string name="settings_own">Explain words in the language I\'m learning</string>
     <string name="settings_language">My main language</string>
     <string name="setting_on">On</string>
