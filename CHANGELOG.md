@@ -35,7 +35,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself* or *More options*.
 - **A better Share menu**: it starts with the sentence, everything in it fits in portrait and landscape, and *Customize…* sets which text it starts with, the order of the places (drag them) and what ChatGPT, Claude, Perplexity, Gemini and other AIs are asked, each with a prompt of its own. Prompts and links say the text's own language now, not always Japanese.
 - **A calmer start to a scan**: small dots sparkle here and there while Yomitori reads the screen, instead of a line running down it. *Settings → Scanner → Sparkling dots when a scan starts* turns them off; the glow round the edges stays.
-- **A tap away from the text closes the scanner**: with a word's sheet open, the first closes the sheet and the next the scanner. One just beside a word doesn't close it, nor one while the screen is zoomed in.
+- **A tap away from the text closes the scanner**: with a word's sheet open, the first closes the sheet and the next the scanner. One just beside a word doesn't close it, nor one while the screen is zoomed in. A web page's title is no longer a box over all of the page, which a tap between its paragraphs opened.
 - **Closer to the switch that lets Yomitori read the screen**: *Open settings* in the first setup leads to the page or the list with it, where the phone lets an app open that, and to the accessibility settings where it doesn't.
 - **You hear of an update sooner**: Yomitori looks for one when you open it, at most once an hour, where it was once a day. The home screen has the card for it, as before.
 
