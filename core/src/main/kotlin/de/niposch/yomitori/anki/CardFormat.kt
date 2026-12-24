@@ -51,11 +51,11 @@ data class CardFormat(
 
     /**
      * What a card does to the notes it duplicates, as the format says: overwrites them, replaces
-     * them if none is [studied] yet, adds another, or (null) isn't added.
+     * them if none is to be [kept] ([CardCreator.kept]), adds another, or (null) isn't added.
      */
-    fun duplicateChoice(studied: () -> Boolean): CardEdits.Duplicate? = when {
+    fun duplicateChoice(kept: () -> Boolean): CardEdits.Duplicate? = when {
         overwrites -> CardEdits.Duplicate.OVERWRITE
-        replacesNew && !studied() -> CardEdits.Duplicate.REPLACE
+        replacesNew && !kept() -> CardEdits.Duplicate.REPLACE
         preventDuplicates -> null
         else -> CardEdits.Duplicate.NEW
     }

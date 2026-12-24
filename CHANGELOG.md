@@ -12,6 +12,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 ## 6.8.0
 
 - **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and what cards you'd like: word cards or sentence cards, which Yomitori sets up for you, or your own card type and deck, with its fields filled by their names for you to check. No AnkiConnect and no computer.
+- **Cards from a deck you downloaded are never replaced**: *Replace* now only changes notes Yomitori made. Before, a tap could overwrite a note of a deck like Kaishi that you hadn't studied yet.
 - **Your decks are noticed**: the setup names the cards you have and offers them first, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.
 - **Sync AnkiDroid** from *Settings → Anki*, for when you review on another device too.
 - **It's optional, and says so.** With AnkiDroid on the phone, results have **＋ Anki** before anything is set up: the first tap connects it, then adds that card. Without AnkiDroid, nothing asks for it.

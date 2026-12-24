@@ -526,7 +526,7 @@ class LookupSessionTest {
         // The dialog is told the word's notes, with their contexts and whether they're studied
         val notes = CompletableFuture<List<WordNote>>()
         host.cardEditing!!.notes { notes.complete(it.getOrThrow()) }
-        assertEquals(listOf(WordNote(7, "", studied = false)), notes.get(10, TimeUnit.SECONDS))
+        assertEquals(listOf(WordNote(7, "", kept = false)), notes.get(10, TimeUnit.SECONDS))
         // The context 食べる's note has: that note is replaced
         sense = "hang"
         host.scripts.clear()

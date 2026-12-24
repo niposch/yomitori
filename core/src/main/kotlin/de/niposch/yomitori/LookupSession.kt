@@ -987,7 +987,7 @@ class LookupSession(
                 val notes = all.map { it.filterValues(String::isEmpty).keys.toList() }
                 val ids = notes.flatten().distinct()
                 val unstudied = if (!format.replacesNew || ids.isEmpty()) emptySet()
-                else runCatching { ids.toSet() - creator.studied(ids) }.onFailure { host.log("Asking which notes are studied failed", it) }.getOrDefault(emptySet())
+                else runCatching { ids.toSet() - creator.kept(ids) }.onFailure { host.log("Asking which notes may be replaced failed", it) }.getOrDefault(emptySet())
                 Duplicates(notes, unstudied, if (format.context != null) all else emptyList())
             }.onFailure { host.log("Duplicate check failed", it) }.getOrNull()
         }, ankiWorker)
@@ -1265,7 +1265,7 @@ class LookupSession(
                 // Its own duplicates: replaced, overwritten or added to as chosen, else as the format says; prevented, add refuses it
                 if (fresh) {
                     val notes = creator.duplicates(listOf(data.term), context.orEmpty()).single()
-                    if (notes.isNotEmpty()) when (chosen ?: format.duplicateChoice { creator.studied(notes).isNotEmpty() }) {
+                    if (notes.isNotEmpty()) when (chosen ?: format.duplicateChoice { creator.kept(notes).isNotEmpty() }) {
                         CardEdits.Duplicate.REPLACE -> { replacing = true; target = notes.first() }
                         CardEdits.Duplicate.OVERWRITE -> target = notes.first()
                         CardEdits.Duplicate.NEW -> another = true

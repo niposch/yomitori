@@ -135,12 +135,35 @@ class ConnectAnkiActivity : Activity() {
         val used = anki.decksWith(model)
         anki.deckNames().sortedByDescending { used[it] ?: 0 } to anki.modelFieldNames(model)
     }) { (decks, fields) ->
-        show(AlertDialog.Builder(this).setTitle(R.string.connect_deck_title).setItems(decks.toTypedArray()) { _, which ->
-            val settings = AnkiSettings(this)
-            YomitoriCards.useOwn(settings, decks[which], model, fields)
-            settings.backend = "ankidroid"
-            connected(settings, own = true)
+        // One of its own, so the user's new cards needn't go among those of a deck they downloaded
+        val new = YomitoriCards.deck().takeIf { deck -> decks.none { it.equals(deck, ignoreCase = true) } }
+        val labels = decks + listOfNotNull(new?.let { getString(R.string.connect_new_deck, it) })
+        show(AlertDialog.Builder(this).setTitle(R.string.connect_deck_title).setItems(labels.toTypedArray()) { _, which ->
+            work({ anki -> decks.getOrNull(which) ?: new!!.also(anki::createDeck) }) { deck ->
+                val settings = AnkiSettings(this)
+                YomitoriCards.useOwn(settings, deck, model, fields)
+                settings.backend = "ankidroid"
+                checkFields(settings)
+            }
         })
+    }
+
+    /** What goes into each field of the user's own note type, guessed from its name, in words: right as it is, or to change */
+    private fun checkFields(settings: AnkiSettings) {
+        val text = SpannableStringBuilder()
+        for ((name, template) in settings.cardFormat.fields) {
+            if (text.isNotEmpty()) text.append("\n")
+            val start = text.length
+            text.append(name)
+            text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val markers = AnkiMarkers.MARKER.findAll(template).map { MarkerCatalog.description(it.groupValues[1]) ?: it.value }.toList()
+            text.append(": ").append(markers.joinToString(" + ").ifEmpty { template.ifEmpty { getString(R.string.connect_field_empty) } })
+        }
+        show(
+            AlertDialog.Builder(this).setTitle(R.string.connect_fields_title).setMessage(text)
+                .setPositiveButton(R.string.connect_fields_right) { _, _ -> connected(settings, change = false) },
+            R.string.connect_fields_change,
+        ) { connected(settings, change = true) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -161,7 +184,7 @@ class ConnectAnkiActivity : Activity() {
         work({ anki ->
             YomitoriCards.setUp(anki, settings, kind)
             settings.backend = "ankidroid"
-        }) { connected(settings, own = false) }
+        }) { connected(settings, change = false) }
     }
 
     /** Asks AnkiDroid, off the main thread, and shows what it says, or that it couldn't be asked */
@@ -176,7 +199,7 @@ class ConnectAnkiActivity : Activity() {
         }
     }
 
-    private fun connected(settings: AnkiSettings, own: Boolean) {
+    private fun connected(settings: AnkiSettings, change: Boolean) {
         Toast.makeText(applicationContext, getString(R.string.connect_done, settings.cardFormat.deck), Toast.LENGTH_LONG).show()
         // What the user knows from any deck, read right away
         val app = applicationContext
@@ -186,14 +209,14 @@ class ConnectAnkiActivity : Activity() {
         }
         val then = onConnected
         finish()
-        then?.invoke(own)
+        then?.invoke(change)
     }
 
-    private fun show(builder: AlertDialog.Builder) {
+    private fun show(builder: AlertDialog.Builder, other: Int = R.string.connect_later, onOther: () -> Unit = ::finish) {
         dialog?.dismiss()
         // Until it's answered: coming back to the front, it's still there
         busy = true
-        dialog = builder.setNegativeButton(R.string.connect_later) { _, _ -> finish() }.setOnCancelListener { finish() }.show()
+        dialog = builder.setNegativeButton(other) { _, _ -> onOther() }.setOnCancelListener { finish() }.show()
     }
 
     /** Nearly always an AnkiDroid never opened, which has no collection yet; opened, this tries again */
@@ -241,10 +264,10 @@ class ConnectAnkiActivity : Activity() {
         private const val NOT_ASKED_MS = 400
 
         /** What to do once connected, for who opened it last; forgotten once it's closed */
-        private var onConnected: ((own: Boolean) -> Unit)? = null
+        private var onConnected: ((change: Boolean) -> Unit)? = null
 
-        /** [onConnected]: own says whether it's a deck and note type of the user's own, whose fields were guessed */
-        fun open(activity: Activity, onConnected: (own: Boolean) -> Unit = {}) {
+        /** [onConnected]: change says that the user wants to change what fills the note type's fields first */
+        fun open(activity: Activity, onConnected: (change: Boolean) -> Unit = {}) {
             this.onConnected = onConnected
             activity.startActivity(Intent(activity, ConnectAnkiActivity::class.java))
         }

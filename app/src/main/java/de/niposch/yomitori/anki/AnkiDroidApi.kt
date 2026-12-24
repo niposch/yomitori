@@ -6,7 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import de.niposch.yomitori.R
 import java.util.UUID
 
@@ -277,6 +280,8 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
         private const val FIELD_SEPARATOR = '\u001f'
         private const val MOD_BATCH = 1000
         private const val DECK_SAMPLE = 20
+        private const val KEY_BROWSER_HINT = "browser_hint"
+        private const val BROWSER_HINTS = 3
 
         /** Whether the app is there, if perhaps without its API ([installed]) */
         fun appInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(ANKIDROID, 0) }.isSuccess
@@ -286,11 +291,13 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
         fun hasPermission(context: Context) = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
         /**
-         * Has AnkiDroid sync with AnkiWeb. It comes to the front for that, and says so if it can't
-         * (nobody signed in, or the last sync less than two minutes ago), so only when asked to.
+         * Has AnkiDroid sync with AnkiWeb. It comes to the front for that, so only when asked to. If it
+         * can't, it only leaves a notification, "You are offline" also when nobody is signed in: hence what's said here.
          */
         fun sync(context: Context) {
-            runCatching { context.startActivity(Intent("$ANKIDROID.DO_SYNC").setPackage(ANKIDROID)) }.onFailure { Log.w("AnkiDroidApi", "AnkiDroid doesn't sync", it) }
+            runCatching { context.startActivity(Intent("$ANKIDROID.DO_SYNC").setPackage(ANKIDROID)) }
+                .onSuccess { Toast.makeText(context.applicationContext, R.string.ankidroid_sync_hint, Toast.LENGTH_LONG).show() }
+                .onFailure { Log.w("AnkiDroidApi", "AnkiDroid doesn't sync", it) }
         }
 
         /** AnkiDroid's card browser on [query]. */
@@ -312,6 +319,13 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
                 runCatching { AnkiDroidApi(context).selectDeckOfNote(note) }.onFailure { Log.w("AnkiDroidApi", "Selecting the note's deck failed", it) }
             }
             context.startActivity(intent)
+            // It only shows the deck it showed last, and no other app can change that: said the first few times
+            val prefs = context.getSharedPreferences("ankidroid", Context.MODE_PRIVATE)
+            val said = prefs.getInt(KEY_BROWSER_HINT, 0)
+            if (said < BROWSER_HINTS) {
+                prefs.edit().putInt(KEY_BROWSER_HINT, said + 1).apply()
+                Handler(Looper.getMainLooper()).post { Toast.makeText(context.applicationContext, R.string.ankidroid_browser_hint, Toast.LENGTH_LONG).show() }
+            }
             return true
         }
 

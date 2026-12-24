@@ -135,12 +135,12 @@ class CardCreatorTest {
         // 食べる's note has no context: a card without one duplicates it, one with a context doesn't
         assertEquals(listOf(listOf(7L), emptyList()), creator(context).duplicates(listOf(term("食べる"), term("届く"))))
         assertEquals(listOf(emptyList<Long>()), creator(context).duplicates(listOf(term("食べる")), "hang"))
-        assertEquals(listOf(WordNote(7, "", studied = false)), creator(context).wordNotes(term("食べる")))
+        assertEquals(listOf(WordNote(7, "", kept = false)), creator(context).wordNotes(term("食べる")))
         // With one, the same context (as text, without the HTML) is the duplicate
         notes = "<b>hang</b>"
         assertEquals(listOf(listOf(7L)), creator(context).duplicates(listOf(term("食べる")), " hang "))
         assertEquals(listOf(emptyList<Long>()), creator(context).duplicates(listOf(term("食べる"))))
-        assertEquals(listOf(WordNote(7, "hang", studied = false)), creator(context).wordNotes(term("食べる")))
+        assertEquals(listOf(WordNote(7, "hang", kept = false)), creator(context).wordNotes(term("食べる")))
         assertEquals(emptyList<WordNote>(), creator(context).wordNotes(term("届く")))
         // Compared as typed: brackets kept, the HTML's entities and spaces as text
         notes = "hang [up]&nbsp;&amp; down"
@@ -148,7 +148,7 @@ class CardCreatorTest {
         assertEquals("hang [up] & down", creator(context).wordNotes(term("食べる")).single().context)
         // Without a context field, a context changes nothing, and the notes have none
         assertEquals(listOf(listOf(7L)), creator().duplicates(listOf(term("食べる")), "multiply"))
-        assertEquals(listOf(WordNote(7, "", studied = false)), creator().wordNotes(term("食べる")))
+        assertEquals(listOf(WordNote(7, "", kept = false)), creator().wordNotes(term("食べる")))
     }
 
     @Test

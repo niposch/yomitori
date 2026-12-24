@@ -320,7 +320,10 @@ class DictionaryLookup(
         // Without AnkiDroid there's no button: Yomitori is whole without cards. The Anki settings offer to get it
         override fun canConnectAnki() = AnkiDroidApi.appInstalled(activity)
 
-        override fun connectAnki(onConnected: () -> Unit) = ConnectAnkiActivity.open(activity) { if (!activity.isDestroyed) onConnected() }
+        override fun connectAnki(onConnected: () -> Unit) = ConnectAnkiActivity.open(activity) { change ->
+            // The card can wait until its fields are right
+            if (!activity.isDestroyed) if (change) activity.startActivity(MainActivity.Pages.fields(activity)) else onConnected()
+        }
 
         override fun cardCreator(clipboard: String?) = CardCreator(activity, anki) { clipboard }
 
