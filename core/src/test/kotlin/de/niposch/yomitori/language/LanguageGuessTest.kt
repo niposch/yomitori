@@ -48,4 +48,19 @@ class LanguageGuessTest {
         assertEquals("en", guess(article, "ja en", screen = true))
         assertEquals("es", guess("Me gusta", "es"))
     }
+
+    @Test
+    fun aPictureWithLittleTextSaysItsLanguage() {
+        fun picture(text: String, learned: String, usual: String) = learned.split(' ').map { Language.of(it) }.let { LanguageGuess.inPicture(text, it, Language.of(usual)).code }
+        for (usual in listOf("ko", "fr", "ja")) {
+            assertEquals("fr", picture("Où est la sortie ?", "ko fr ja", usual))
+            assertEquals("ko", picture("출구가 어디예요?", "ko fr ja", usual))
+            assertEquals("ja", picture("出口はどこですか", "ko fr ja", usual))
+        }
+        assertEquals("es", picture("Salida mañana", "fr es", "fr"))
+        assertEquals("uk", picture("Вхід", "ru uk", "ru"))
+        // Nothing to tell by: the usual one
+        assertEquals("ko", picture("12:30", "ko fr ja", "ko"))
+        assertEquals("fr", picture("Restaurant", "es fr", "fr"))
+    }
 }

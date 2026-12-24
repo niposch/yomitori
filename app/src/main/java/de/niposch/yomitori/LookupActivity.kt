@@ -383,14 +383,6 @@ class LookupActivity : Activity() {
      */
     private fun profileHere(): Int {
         CaptureStore.profile?.let { return it }
-        // A picture, whose text nobody knows yet: read first by what reads the most scripts, then in the language that turns out to be ([languageRead])
-        val profiles = Profiles(this)
-        if (profiles.scannerLanguage == null && CaptureStore.screenshot != null && CaptureStore.blocks.sumOf { it.text.count(Char::isLetter) } < SOME_TEXT) {
-            val usual = profileFor(emptyList())
-            if (Languages.learned(this).size > 1 && !Language.of(profiles.language(usual)).hasKanji && profiles.get(usual)?.apps.orEmpty().none { it == CaptureStore.sourcePackage }) {
-                Languages.learned(this).firstOrNull { it.hasKanji }?.let { profiles.forLanguage(it.code, null) }?.let { return it }
-            }
-        }
         return profileFor(CaptureStore.blocks)
     }
 
@@ -405,6 +397,21 @@ class LookupActivity : Activity() {
         if (learned.size < 2) return usual
         val text = blocks.joinToString("\n") { it.text }.take(GUESS_CHARACTERS)
         return profiles.forLanguage(LanguageGuess.of(text, learned, Language.of(profiles.language(usual)), screen = true).code, app) ?: usual
+    }
+
+    /**
+     * Which languages a picture's text may be in, if it's for the text to say: all those learned,
+     * with the scanner set to find it out, no profile for the app, and too little text of the app's to tell by
+     */
+    private fun languagesHere(): List<Language>? {
+        val profiles = Profiles(this)
+        val learned = Languages.learned(this)
+        val app = CaptureStore.sourcePackage
+        return learned.takeIf {
+            it.size > 1 && CaptureStore.profile == null && profiles.scannerLanguage == null &&
+                (app == null || app !in profiles.get(profiles.forApp(app))?.apps.orEmpty()) &&
+                CaptureStore.blocks.sumOf { block -> block.text.count(Char::isLetter) } < SOME_TEXT
+        }
     }
 
     /** OCR has read what's in the pictures: whether that's in another language than the one read now, in which it's read again */
@@ -3503,10 +3510,10 @@ class LookupActivity : Activity() {
      * lookups don't wait. Japanese lines from images are added as dashed boxes when it's done, and
      * the app's boxes OCR doesn't find on screen go (see [ScreenOcr.scan]): only for the
      * accessibility service, whose views say where their characters are if they draw them (the
-     * assistant's never do), and not for a saved screen shown as it was saved. [sample]: whether
-     * some of its lines may show that the screen is in another language, before the rest are read.
+     * assistant's never do), and not for a saved screen shown as it was saved. [find]: whether
+     * to find out first which language a picture is in ([languagesHere]).
      */
-    private fun startScan(keepFixes: Boolean = false, sample: Boolean = true) {
+    private fun startScan(keepFixes: Boolean = false, find: Boolean = true) {
         scanning = false
         pendingTap = null
         pendingClose = false
@@ -3554,32 +3561,28 @@ class LookupActivity : Activity() {
             Downloads.startReading(this)
             say(getString(R.string.ocr_missing, languageName()))
         }
-        // The language isn't known yet: some of the lines may already say it's another, which the rest are then read in ([languageRead])
-        val guess = sample && CaptureStore.profile == null && Profiles(this).scannerLanguage == null
+        val languages = if (find && read == null) languagesHere() else null
+        val usual = ActiveLanguage.current
         scanner.execute {
             val started = SystemClock.elapsedRealtime()
-            var other: Int? = null
-            val stop = { lines: List<String> ->
-                if (guess) other = profileFor(appText + lines.map { TextBlock(it, Rect(), ocr = true) }).takeIf { it != profile.profile }
-                other != null
-            }
-            val scan = runCatching { ScreenOcr.scan(this, screenshot, appText, ignored, check, read, onFound, stop) }.onFailure { Log.e(TAG, "OCR failed", it) }
-                .getOrDefault(ScreenOcr.Scan(appText, emptyList()))
-            if (scan == null) {
+            val language = languages?.let { runCatching { PaddleScreenOcr.language(this, screenshot, it, usual, onFound) }.onFailure { e -> Log.e(TAG, "OCR failed", e) }.getOrNull() }
+            if (language != null && language != usual) {
                 runOnUiThread {
                     if (generation != captureGeneration || isDestroyed) return@runOnUiThread
-                    // Something is looked up already in the language it was opened in: read in that one to the end
-                    // (or saved as soon as it's read)
                     val tap = pendingTap
                     val close = pendingClose
-                    if (hasText || pendingSave || pendingShare || CaptureStore.profile != null) {
-                        startScan(keepFixes = true, sample = false)
+                    val id = Profiles(this).forLanguage(language.code, CaptureStore.sourcePackage)
+                    // Something is looked up already in the language it was opened in, or it's to be saved as soon as it's read: read in that one
+                    if (id == null || hasText || pendingSave || pendingShare || CaptureStore.profile != null || !readAs(id, tap)) {
+                        startScan(keepFixes = true, find = false)
                         pendingTap = tap
                         pendingClose = close
-                    } else other?.let { readAs(it, tap) }
+                    }
                 }
                 return@execute
             }
+            val scan = runCatching { ScreenOcr.scan(this, screenshot, appText, ignored, check, read, onFound) }.onFailure { Log.e(TAG, "OCR failed", it) }
+                .getOrDefault(ScreenOcr.Scan(appText, emptyList()))
             val took = SystemClock.elapsedRealtime() - started
             Log.d(TAG, "OCR took $took ms: ${scan.newLines.size} new lines, ${scan.appText.size} app boxes of ${appText.size} (left out: not on screen; more: split into paragraphs)")
             runOnUiThread {
@@ -3590,7 +3593,7 @@ class LookupActivity : Activity() {
                     ocrMillis = took
                 }
                 val read = scan.newLines.map { it.text }
-                scanDone(scan)
+                scanDone(scan, languageFound = languages != null)
                 // Its small kana read big (つて) put right, before most taps; a box shown already stays as it is
                 if (read.isNotEmpty()) lookup.smallKana(read) { fixed ->
                     if (generation == captureGeneration && !isDestroyed && fixed != read) smallKanaFixed(scan.newLines.map { it.text }.zip(fixed).filter { (was, now) -> was != now }.toMap())
@@ -3613,7 +3616,8 @@ class LookupActivity : Activity() {
         keepRecent()
     }
 
-    private fun scanDone(scan: ScreenOcr.Scan) {
+    /** [languageFound]: whether the pictures have said already which language they're in ([languagesHere]) */
+    private fun scanDone(scan: ScreenOcr.Scan, languageFound: Boolean) {
         scanning = false
         overlay.sweep = null
         val changed = scan.newLines.isNotEmpty() || scan.appText != readBlocks
@@ -3636,7 +3640,7 @@ class LookupActivity : Activity() {
         pendingTap = null
         val close = pendingClose
         pendingClose = false
-        if (scan.newLines.isNotEmpty() && languageRead(tap)) return
+        if (scan.newLines.isNotEmpty() && !languageFound && languageRead(tap)) return
         val hit = tap?.let { (x, y) -> overlay.blockAt(x, y) }?.takeIf { it.ocr }
         when {
             hit != null -> showBlock(hit, tap.first, tap.second) // tapped an image while it was being read

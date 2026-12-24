@@ -162,6 +162,20 @@ internal class Frame(val x0: Float, val y0: Float, val angle: Double, val width:
 /** A model's output: its values, row by row, and its shape */
 class Tensor(val values: FloatArray, val shape: LongArray)
 
+/** [transform] of each, on the [workers] if there are any, in the same order */
+internal fun <T, R> List<T>.inOrder(workers: ExecutorService?, transform: (T) -> R): List<R> {
+    if (workers == null || size < 2) return map(transform)
+    val tasks = map { workers.submit(Callable { transform(it) }) }
+    try {
+        return tasks.map { it.get() }
+    } catch (e: ExecutionException) {
+        throw e.cause ?: e
+    } finally {
+        // Those not begun yet, if one failed
+        tasks.forEach { it.cancel(false) }
+    }
+}
+
 /** A model to run on [input], floats in [shape] (batch, channels, height, width); its first output */
 fun interface OcrModel {
     fun run(input: FloatArray, shape: LongArray): Tensor
@@ -236,7 +250,7 @@ class PaddleOcr(
     fun read(picture: Picture, onFound: (List<Box>) -> Unit = {}): List<OcrLine> {
         val found = find(picture)
         onFound(found.boxes)
-        return read(picture, found) { false }!!
+        return read(picture, found)
     }
 
     /** Where a picture's lines are ([find]), which is the same for every recognizer */
@@ -246,54 +260,61 @@ class PaddleOcr(
 
     fun find(picture: Picture) = Lines(detect(picture))
 
+    /** The [lines] found in [picture], read */
+    fun read(picture: Picture, lines: Lines): List<OcrLine> = Reading(picture, lines).finish()
+
     /**
-     * The [lines] found in [picture], read. Of many, one in [SAMPLE] all over the picture is read
-     * first: with [stop], which is given their texts, the others aren't, and it's null. That's
-     * for text that turns out to be in a language another recognizer reads.
+     * The reading of a picture's [lines], some of them first ([sample]: how surely this recognizer
+     * reads them says whether it's the one for the picture's language, [AnyScript]), then the rest ([finish]).
      */
-    fun read(picture: Picture, lines: Lines, stop: (List<String>) -> Boolean): List<OcrLine>? {
-        val found = lines.found
-        val slanted = found.filter { it.slant != null }
-        val patches = found.filter { it.slant == null && it.patch != null }.associate { it.box to it.patch }
-        val upright = merge(found.filter { it.slant == null }.map { it.box }).map { Found(it, null, patch = patches[it]) }
-        fun line(found: Found): OcrLine? {
-            val (box, slant, column) = found
-            return when {
+    internal inner class Reading(private val picture: Picture, lines: Lines) {
+        private val all: List<Found>
+        private val read: Array<OcrLine?>
+        private val done: BooleanArray
+
+        init {
+            val found = lines.found
+            val patches = found.filter { it.slant == null && it.patch != null }.associate { it.box to it.patch }
+            val upright = merge(found.filter { it.slant == null }.map { it.box }).map { Found(it, null, patch = patches[it]) }
+            all = (upright + found.filter { it.slant != null }).sortedWith(compareBy({ it.box.top }, { it.box.left }))
+            read = arrayOfNulls(all.size)
+            done = BooleanArray(all.size)
+        }
+
+        /** The lines the sample is: all of a few, else some from all over the picture, the longer of each few beside each other */
+        val sampled: List<Int> = if (all.size <= SAMPLE) all.indices.toList()
+        else (0 until SAMPLE).map { k -> (all.size * k / SAMPLE until all.size * (k + 1) / SAMPLE).maxBy { length(it) } }
+
+        /** About how many characters line [i] has */
+        fun length(i: Int): Float = all[i].box.let { max(it.width, it.height).toFloat() / min(it.width, it.height) }
+
+        /** Reads line [i], unless it's read already */
+        fun line(i: Int): OcrLine? {
+            if (done[i]) return read[i]
+            val (box, slant, column) = all[i]
+            read[i] = when {
                 slant != null && column && columns -> readColumn(picture, slant)
                 slant != null -> readRow(picture, slant)
                 columns && box.height >= box.width * VERTICAL -> readColumn(picture, Frame.of(box))
                 else -> readRow(picture, Frame.of(box))
             }
+            done[i] = true
+            return read[i]
         }
-        val all = (upright + slanted).sortedWith(compareBy({ it.box.top }, { it.box.left }))
-        val (first, others) = all.withIndex().partition { (i, _) -> all.size >= SAMPLED && i % SAMPLE == 0 }
-        val sample = first.inOrder { (_, found) -> line(found) }
-        if (sample.isNotEmpty() && stop(sample.mapNotNull { line -> line?.takeIf { it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() }?.text })) return null
-        val rest = others.inOrder { (_, found) -> line(found) }
-        val read = all.mapIndexed { i, found -> found to if (sample.isEmpty()) rest[i] else if (i % SAMPLE == 0) sample[i / SAMPLE] else rest[i - i / SAMPLE - 1] }
-        // The lines long enough to say how far they're turned, for the short ones near them
-        val guides = read.mapNotNull { (found, line) -> line?.takeIf { !short(found) && it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() } }
-        return read.inOrder { (found, line) -> if (short(found)) readShort(picture, found, line, guides) else line }.filterNotNull()
-            .filter { it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() }
+
+        /** All lines, those not read yet read now */
+        fun finish(): List<OcrLine> {
+            val read = all.indices.toList().inOrder(workers) { all[it] to line(it) }
+            // The lines long enough to say how far they're turned, for the short ones near them
+            val guides = read.mapNotNull { (found, line) -> line?.takeIf { !short(found) && it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() } }
+            return read.inOrder(workers) { (found, line) -> if (short(found)) readShort(picture, found, line, guides) else line }.filterNotNull()
+                .filter { it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() }
+        }
     }
 
     /** [band] of all [rows], from one to before another, on the [workers] if there are any */
     private fun inBands(rows: Int, band: (Int, Int) -> Unit) {
-        (0 until BANDS).toList().inOrder { band(rows * it / BANDS, rows * (it + 1) / BANDS) }
-    }
-
-    /** [transform] of each, on the [workers] if there are any, in the same order */
-    private fun <T, R> List<T>.inOrder(transform: (T) -> R): List<R> {
-        if (workers == null || size < 2) return map(transform)
-        val tasks = map { workers.submit(Callable { transform(it) }) }
-        try {
-            return tasks.map { it.get() }
-        } catch (e: ExecutionException) {
-            throw e.cause ?: e
-        } finally {
-            // Those not begun yet, if one failed
-            tasks.forEach { it.cancel(false) }
-        }
+        (0 until BANDS).toList().inOrder(workers) { band(rows * it / BANDS, rows * (it + 1) / BANDS) }
     }
 
     /** Whether [found] is a word too short for its patch to say how far it's turned ([LONG], [LONG_COLUMN]) */
@@ -1000,9 +1021,8 @@ class PaddleOcr(
 
         const val SIDE = 960
 
-        /** One line in so many is read before the others, of [SAMPLED] or more */
-        private const val SAMPLE = 3
-        private const val SAMPLED = 9
+        /** So many lines at most say which recognizer is the picture's */
+        private const val SAMPLE = 10
 
         /** So many parts the screen is scaled in at once */
         private const val BANDS = 8
