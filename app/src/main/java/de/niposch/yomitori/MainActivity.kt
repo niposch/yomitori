@@ -165,7 +165,7 @@ class MainActivity : Activity() {
         translationWorker.execute { OnDeviceTranslation.deleteMlKitModels(this) }
 
         findViewById<Button>(R.id.open_accessibility).setOnClickListener {
-            open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            AccessibilitySettings.open(this)
         }
         findViewById<Button>(R.id.open_app_info).setOnClickListener {
             open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
