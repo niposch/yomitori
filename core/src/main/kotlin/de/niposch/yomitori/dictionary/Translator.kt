@@ -418,6 +418,10 @@ class Translator(
             val ends = Words.ends(text, from, maxOf(until, start + 1), MAX_WORDS, MAX_PHRASE)
             val terms = match(ends.flatMap { spelled(text.substring(from, it), after = text.substring(it)) }, definitions, participle = Context.afterAuxiliary(language.code, text, from))
             val matched = from + (terms.firstOrNull()?.source?.length ?: continue)
+            // 밥을 is rice with its particle before it's a form of 밥다, which Wiktionary has as a dialect's 밟다
+            if (language.code == "ko" && matched == word.last + 1 && terms.all { t -> t.inflections.size > 1 && t.inflections.any { it.all { c -> c !in HANGUL } } }) {
+                part(text, start, word, definitions)?.takeIf { text.substring(it.end, word.last + 1) in KOREAN_PARTICLES }?.let { return it }
+            }
             if (matched > start) return LookupResult(from, matched, terms, emptyList())
         }
         part(text, start, word, definitions)?.let { return it }
@@ -1448,6 +1452,10 @@ class Translator(
         const val MAX_COMPOUND = 60
         /** A pronoun with a particle that a verb's form is written like too (나는: 날다), next to never meant */
         private val KOREAN_PRONOUN = Regex("([나너저그이])(는|를|도|에게)")
+
+        /** The particles a noun has most, some of which are verbs' endings as well */
+        private val KOREAN_PARTICLES = setOf("을", "를", "은", "는", "이", "가", "에", "의", "도", "로", "으로", "와", "과", "만")
+        private val HANGUL = 'ㄱ'..'힣'
 
         val LINKS = listOf("s", "n", "en", "es", "e", "er")
 

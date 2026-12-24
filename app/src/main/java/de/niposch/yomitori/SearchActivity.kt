@@ -66,6 +66,7 @@ import de.niposch.yomitori.settings.ActiveProfile
 import de.niposch.yomitori.settings.Languages
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.LanguageGuess
+import de.niposch.yomitori.language.Script
 import de.niposch.yomitori.settings.SearchHistory
 import de.niposch.yomitori.settings.activeProfile
 import de.niposch.yomitori.settings.profilePreferences
@@ -778,8 +779,8 @@ class SearchActivity : Activity() {
                 show(Shown.Message, getString(R.string.search_wildcard_empty))
             }
             wildcard != null -> lookUpWildcard(wildcard)
-            // A word of the language, or of its meaning in English, which may look alike; more of them are a sentence
-            language.spaced && linked == null && Words.of(typed).size in 1..FEW_WORDS -> lookUpLatin(typed, kana = text.takeIf { first >= 0 })
+            // A word of the language, or of its meaning in English, which may look alike (Hangul doesn't); more of them are a sentence
+            language.spaced && linked == null && !(language.script == Script.HANGUL && first >= 0) && Words.of(typed).size in 1..FEW_WORDS -> lookUpLatin(typed, kana = text.takeIf { first >= 0 })
             // Latin letters only: English, German… or romaji that's all kana now
             !language.hasText(typed) && Meanings.words(typed).isNotEmpty() ->
                 lookUpLatin(typed, kana = text.takeIf { first == 0 && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } })
@@ -944,7 +945,10 @@ class SearchActivity : Activity() {
         lookup.lookUpLatin(query, kana, correctRomaji = romaji && ActiveLanguage.current.isJapanese) { outcome ->
             // The only word it can be shows in full, not as a tile to tap
             val only = (outcome as? Lookup.Found)?.result?.terms?.singleOrNull()
-            if (only != null && queryView.text.toString() == query) lookup.lookUpWord(only.expression, only.reading) { full ->
+            // A form (hablara) as in a sentence: with how it's made and what it's for
+            if (only != null && kana != null && ActiveLanguage.current.spaced && only.inflections.isNotEmpty() && queryView.text.toString() == query) lookup.lookUp(kana, 0) { full ->
+                showOutcome(query, if (full is Lookup.Found) full else outcome, 0, whole = true)
+            } else if (only != null && queryView.text.toString() == query) lookup.lookUpWord(only.expression, only.reading) { full ->
                 showOutcome(query, if (full is Lookup.Found) full else outcome, 0, whole = true)
             } else {
                 showOutcome(query, outcome, 0)

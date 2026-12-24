@@ -61,6 +61,9 @@ class LanguageTest {
         assertTrue("rufe an" in deinflected("de", "rufe dich heute an"))
         assertTrue("먹다" in deinflected("ko", "먹었어요"))
         assertTrue("가다" in deinflected("ko", "갔습니다"))
+        assertTrue("짓다" in deinflected("ko", "지을"))
+        assertTrue("없다" in deinflected("ko", "없으면"))
+        assertFalse("밦다" in deinflected("ko", "밥을"))
         assertEquals(listOf("mangiamo"), deinflected("it", "mangiamo"))
         assertTrue(Language.of("es").description("reflexive")!!.isNotEmpty())
     }
