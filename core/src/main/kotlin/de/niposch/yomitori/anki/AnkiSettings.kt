@@ -77,7 +77,7 @@ class AnkiSettings(
 
     /** A card's link to a video opens it where the line is ([VideoLink]), and Yomitori's cards show the time; off, from its start */
     var videoTime: Boolean
-        get() = prefs.getBoolean("video_time", false)
+        get() = prefs.getBoolean("video_time", true)
         set(value) = prefs.edit().putBoolean("video_time", value).apply()
 
     /** Fill {audio} with word audio from JapanesePod101, as Yomitan's default audio source does. */
