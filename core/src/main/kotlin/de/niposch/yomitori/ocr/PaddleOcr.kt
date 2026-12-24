@@ -3,6 +3,9 @@ package de.niposch.yomitori.ocr
 import de.niposch.yomitori.Box
 import de.niposch.yomitori.BoxF
 import de.niposch.yomitori.TextLook
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
@@ -35,38 +38,56 @@ class Picture(val width: Int, val height: Int, val pixels: IntArray) {
     }
 
     /** Scaled to [w] by [h], each pixel mixed from the four nearest (bilinear, pixel centres aligned, as OpenCV's resize) */
-    fun scaled(w: Int, h: Int): Picture {
+    fun scaled(w: Int, h: Int, inBands: (Int, (Int, Int) -> Unit) -> Unit = { rows, band -> band(0, rows) }): Picture {
         if (w == width && h == height) return this
         val out = IntArray(w * h)
         val sx = width / w.toFloat()
         val sy = height / h.toFloat()
-        for (y in 0 until h) {
+        // The two columns each of [out]'s is mixed from, and how much of the second
+        val left = IntArray(w)
+        val right = IntArray(w)
+        val share = FloatArray(w)
+        for (x in 0 until w) {
+            val fx = ((x + 0.5f) * sx - 0.5f).coerceIn(0f, width - 1f)
+            left[x] = fx.toInt()
+            right[x] = min(left[x] + 1, width - 1)
+            share[x] = fx - left[x]
+        }
+        inBands(h) { from, to -> scaleRows(out, w, from, to, sy, left, right, share) }
+        return Picture(w, h, out)
+    }
+
+    private fun scaleRows(out: IntArray, w: Int, from: Int, to: Int, sy: Float, left: IntArray, right: IntArray, share: FloatArray) {
+        val pixels = pixels
+        for (y in from until to) {
             val fy = ((y + 0.5f) * sy - 0.5f).coerceIn(0f, height - 1f)
             val y0 = fy.toInt()
-            val y1 = min(y0 + 1, height - 1)
+            val upper = y0 * width
+            val lower = min(y0 + 1, height - 1) * width
             val wy = fy - y0
+            val row = y * w
             for (x in 0 until w) {
-                val fx = ((x + 0.5f) * sx - 0.5f).coerceIn(0f, width - 1f)
-                val x0 = fx.toInt()
-                val x1 = min(x0 + 1, width - 1)
-                val wx = fx - x0
-                val a = pixels[y0 * width + x0]
-                val b = pixels[y0 * width + x1]
-                val c = pixels[y1 * width + x0]
-                val d = pixels[y1 * width + x1]
+                val a = pixels[upper + left[x]]
+                val b = pixels[upper + right[x]]
+                val c = pixels[lower + left[x]]
+                val d = pixels[lower + right[x]]
+                // Most of a screen is of one colour
+                if (a == b && a == c && a == d) {
+                    out[row + x] = (0xff shl 24) or a
+                    continue
+                }
+                val wx = share[x]
                 val wa = (1 - wx) * (1 - wy)
                 val wb = wx * (1 - wy)
                 val wc = (1 - wx) * wy
                 val wd = wx * wy
+                // Never beyond 255.5, nor below 0
                 val red = ((a shr 16) and 0xff) * wa + ((b shr 16) and 0xff) * wb + ((c shr 16) and 0xff) * wc + ((d shr 16) and 0xff) * wd
                 val green = ((a shr 8) and 0xff) * wa + ((b shr 8) and 0xff) * wb + ((c shr 8) and 0xff) * wc + ((d shr 8) and 0xff) * wd
                 val blue = (a and 0xff) * wa + (b and 0xff) * wb + (c and 0xff) * wc + (d and 0xff) * wd
-                val pixel = (0xff shl 24) or ((red + 0.5f).toInt().coerceIn(0, 255) shl 16) or
-                    ((green + 0.5f).toInt().coerceIn(0, 255) shl 8) or (blue + 0.5f).toInt().coerceIn(0, 255)
-                out[y * w + x] = pixel
+                out[row + x] = (0xff shl 24) or ((red + 0.5f).toInt() shl 16) or ((green + 0.5f).toInt() shl 8) or (blue + 0.5f).toInt()
             }
         }
-        return Picture(w, h, out)
     }
 
     /** The colour at ([x], [y]) between pixels, mixed from the four nearest; beyond the edges, the edge's */
@@ -195,10 +216,11 @@ class OcrLine(val text: String, val bounds: Box, val characters: List<BoxF?>, va
  * characters in its order, one a line, "+" before those it may read, "-" before the others.
  * [side]: how long the picture's longer side is for the detector (its own default is 960).
  * [columns]: whether text can run from top to bottom, as Japanese does; else a tall box is a row too (an I).
+ * [workers]: threads to read several lines at once on; without them, one after the other.
  */
 class PaddleOcr(
     private val detector: OcrModel, private val recognizer: OcrModel, characters: String, private val side: Int = SIDE,
-    private val columns: Boolean = true,
+    private val columns: Boolean = true, private val workers: ExecutorService? = null,
 ) {
     /** The recognizer's classes: 0 is the CTC blank, then the characters, then a space */
     private val classes: List<String>
@@ -212,24 +234,66 @@ class PaddleOcr(
 
     /** [onFound]: where the lines are, as soon as they're found, before they're read (for what shows meanwhile) */
     fun read(picture: Picture, onFound: (List<Box>) -> Unit = {}): List<OcrLine> {
-        val found = detect(picture)
-        onFound(found.map { it.box })
+        val found = find(picture)
+        onFound(found.boxes)
+        return read(picture, found) { false }!!
+    }
+
+    /** Where a picture's lines are ([find]), which is the same for every recognizer */
+    class Lines internal constructor(internal val found: List<Found>) {
+        val boxes get() = found.map { it.box }
+    }
+
+    fun find(picture: Picture) = Lines(detect(picture))
+
+    /**
+     * The [lines] found in [picture], read. Of many, one in [SAMPLE] all over the picture is read
+     * first: with [stop], which is given their texts, the others aren't, and it's null. That's
+     * for text that turns out to be in a language another recognizer reads.
+     */
+    fun read(picture: Picture, lines: Lines, stop: (List<String>) -> Boolean): List<OcrLine>? {
+        val found = lines.found
         val slanted = found.filter { it.slant != null }
         val patches = found.filter { it.slant == null && it.patch != null }.associate { it.box to it.patch }
         val upright = merge(found.filter { it.slant == null }.map { it.box }).map { Found(it, null, patch = patches[it]) }
-        val read = (upright + slanted).sortedWith(compareBy({ it.box.top }, { it.box.left })).map { found ->
+        fun line(found: Found): OcrLine? {
             val (box, slant, column) = found
-            found to when {
+            return when {
                 slant != null && column && columns -> readColumn(picture, slant)
                 slant != null -> readRow(picture, slant)
                 columns && box.height >= box.width * VERTICAL -> readColumn(picture, Frame.of(box))
                 else -> readRow(picture, Frame.of(box))
             }
         }
+        val all = (upright + slanted).sortedWith(compareBy({ it.box.top }, { it.box.left }))
+        val (first, others) = all.withIndex().partition { (i, _) -> all.size >= SAMPLED && i % SAMPLE == 0 }
+        val sample = first.inOrder { (_, found) -> line(found) }
+        if (sample.isNotEmpty() && stop(sample.mapNotNull { line -> line?.takeIf { it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() }?.text })) return null
+        val rest = others.inOrder { (_, found) -> line(found) }
+        val read = all.mapIndexed { i, found -> found to if (sample.isEmpty()) rest[i] else if (i % SAMPLE == 0) sample[i / SAMPLE] else rest[i - i / SAMPLE - 1] }
         // The lines long enough to say how far they're turned, for the short ones near them
         val guides = read.mapNotNull { (found, line) -> line?.takeIf { !short(found) && it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() } }
-        return read.mapNotNull { (found, line) -> if (short(found)) readShort(picture, found, line, guides) else line }
+        return read.inOrder { (found, line) -> if (short(found)) readShort(picture, found, line, guides) else line }.filterNotNull()
             .filter { it.confidence >= MIN_CONFIDENCE && it.text.isNotBlank() }
+    }
+
+    /** [band] of all [rows], from one to before another, on the [workers] if there are any */
+    private fun inBands(rows: Int, band: (Int, Int) -> Unit) {
+        (0 until BANDS).toList().inOrder { band(rows * it / BANDS, rows * (it + 1) / BANDS) }
+    }
+
+    /** [transform] of each, on the [workers] if there are any, in the same order */
+    private fun <T, R> List<T>.inOrder(transform: (T) -> R): List<R> {
+        if (workers == null || size < 2) return map(transform)
+        val tasks = map { workers.submit(Callable { transform(it) }) }
+        try {
+            return tasks.map { it.get() }
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        } finally {
+            // Those not begun yet, if one failed
+            tasks.forEach { it.cancel(false) }
+        }
     }
 
     /** Whether [found] is a word too short for its patch to say how far it's turned ([LONG], [LONG_COLUMN]) */
@@ -389,14 +453,12 @@ class PaddleOcr(
         val scale = min(1.0, side / max(picture.width, picture.height).toDouble())
         val w = max(32, (picture.width * scale / 32).roundToInt() * 32)
         val h = max(32, (picture.height * scale / 32).roundToInt() * 32)
-        val scaled = picture.scaled(w, h)
+        val scaled = picture.scaled(w, h, ::inBands)
         val input = FloatArray(3 * w * h)
         // Blue, green, red, as PaddleOCR reads pictures (OpenCV), with ImageNet's mean and deviation in that order
         for (c in 0 until 3) {
             val shift = c * 8
-            val mean = MEAN[c]
-            val std = STD[c]
-            for (i in 0 until w * h) input[c * w * h + i] = (((scaled.pixels[i] shr shift) and 0xff) / 255f - mean) / std
+            fill(input, c * w * h, scaled.pixels, shift, FloatArray(256) { (it / 255f - MEAN[c]) / STD[c] })
         }
         val probability = detector.run(input, longArrayOf(1, 3, h.toLong(), w.toLong())).values
         val seen = BooleanArray(w * h)
@@ -712,6 +774,11 @@ class PaddleOcr(
     /** A character a picture may be of, and how likely ([character]) */
     data class Guess(val text: String, val probability: Float)
 
+    /** Puts one channel of [pixels] (at [shift] in each) into [input] from [at] on, as [values] says for each of its 256 levels */
+    private fun fill(input: FloatArray, at: Int, pixels: IntArray, shift: Int, values: FloatArray) {
+        for (i in pixels.indices) input[at + i] = values[(pixels[i] shr shift) and 0xff]
+    }
+
     /** The recognizer's output for [line]: for each step along it, each class's probability */
     private fun run(line: Picture): Tensor {
         val w = max(16, ceil(REC_HEIGHT.toDouble() * line.width / line.height).toInt())
@@ -719,7 +786,7 @@ class PaddleOcr(
         val input = FloatArray(3 * w * REC_HEIGHT)
         for (c in 0 until 3) {
             val shift = c * 8
-            for (i in 0 until w * REC_HEIGHT) input[c * w * REC_HEIGHT + i] = (((scaled.pixels[i] shr shift) and 0xff) / 255f - 0.5f) / 0.5f
+            fill(input, c * w * REC_HEIGHT, scaled.pixels, shift, HALF)
         }
         return recognizer.run(input, longArrayOf(1, 3, REC_HEIGHT.toLong(), w.toLong()))
     }
@@ -745,6 +812,8 @@ class PaddleOcr(
             previous = best
             if (best == 0) continue
             val current = read.last()
+            // The rest of what adds up to 1: with less than that left, none is likely enough
+            if (1f - probability < MIN_ALTERNATIVE * SURE) continue
             for (k in 1 until classCount - 1) {
                 val p = values[t * count + k]
                 if (k != best && p >= MIN_ALTERNATIVE && allowed[k] && p > (current.others[k] ?: 0f)) current.others[k] = p
@@ -931,6 +1000,13 @@ class PaddleOcr(
 
         const val SIDE = 960
 
+        /** One line in so many is read before the others, of [SAMPLED] or more */
+        private const val SAMPLE = 3
+        private const val SAMPLED = 9
+
+        /** So many parts the screen is scaled in at once */
+        private const val BANDS = 8
+
         /**
          * An area read by hand is read at these sizes, and made at most [MAX_AREA_SIDE] pixels
          * long: on the test manga page shrunk on a phone's screen, any one of them misreads what
@@ -943,6 +1019,8 @@ class PaddleOcr(
         /** The margin around an area read by hand: this much of its shorter side, at least [MIN_AREA_MARGIN] pixels */
         private const val AREA_MARGIN = 8
         private const val MIN_AREA_MARGIN = 6
+        /** The recognizer's input for each of a channel's levels: -1 to 1 */
+        private val HALF = FloatArray(256) { (it / 255f - 0.5f) / 0.5f }
         private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
         private const val TEXT = 0.3f
@@ -955,6 +1033,8 @@ class PaddleOcr(
 
         /** A character's alternatives: at most this many, each at least this likely at one of its steps */
         private const val ALTERNATIVES = 3
+        /** A little less than all of it, as probabilities add up to 1 but for rounding */
+        private const val SURE = 0.99f
         private const val MIN_ALTERNATIVE = 0.01f
         private const val MIN_CONFIDENCE = 0.5f
         /** A box this many times as tall as it is wide is a column of vertical text (PaddleOCR's 1.5) */

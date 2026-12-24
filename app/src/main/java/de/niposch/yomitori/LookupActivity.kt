@@ -410,7 +410,11 @@ class LookupActivity : Activity() {
     /** OCR has read what's in the pictures: whether that's in another language than the one read now, in which it's read again */
     private fun languageRead(tap: Pair<Int, Int>?): Boolean {
         if (CaptureStore.profile != null || hasText) return false
-        val id = profileFor(readBlocks)
+        return readAs(profileFor(readBlocks), tap)
+    }
+
+    /** What's shown is in profile [id]'s language, found out by itself: read in it, unless it is already */
+    private fun readAs(id: Int, tap: Pair<Int, Int>?): Boolean {
         if (id == profile.profile) return false
         CaptureStore.read(id, byHand = false)
         keepTap = tap
@@ -3499,9 +3503,10 @@ class LookupActivity : Activity() {
      * lookups don't wait. Japanese lines from images are added as dashed boxes when it's done, and
      * the app's boxes OCR doesn't find on screen go (see [ScreenOcr.scan]): only for the
      * accessibility service, whose views say where their characters are if they draw them (the
-     * assistant's never do), and not for a saved screen shown as it was saved.
+     * assistant's never do), and not for a saved screen shown as it was saved. [sample]: whether
+     * some of its lines may show that the screen is in another language, before the rest are read.
      */
-    private fun startScan(keepFixes: Boolean = false) {
+    private fun startScan(keepFixes: Boolean = false, sample: Boolean = true) {
         scanning = false
         pendingTap = null
         pendingClose = false
@@ -3549,10 +3554,32 @@ class LookupActivity : Activity() {
             Downloads.startReading(this)
             say(getString(R.string.ocr_missing, languageName()))
         }
+        // The language isn't known yet: some of the lines may already say it's another, which the rest are then read in ([languageRead])
+        val guess = sample && CaptureStore.profile == null && Profiles(this).scannerLanguage == null
         scanner.execute {
             val started = SystemClock.elapsedRealtime()
-            val scan = runCatching { ScreenOcr.scan(this, screenshot, appText, ignored, check, read, onFound) }.onFailure { Log.e(TAG, "OCR failed", it) }
+            var other: Int? = null
+            val stop = { lines: List<String> ->
+                if (guess) other = profileFor(appText + lines.map { TextBlock(it, Rect(), ocr = true) }).takeIf { it != profile.profile }
+                other != null
+            }
+            val scan = runCatching { ScreenOcr.scan(this, screenshot, appText, ignored, check, read, onFound, stop) }.onFailure { Log.e(TAG, "OCR failed", it) }
                 .getOrDefault(ScreenOcr.Scan(appText, emptyList()))
+            if (scan == null) {
+                runOnUiThread {
+                    if (generation != captureGeneration || isDestroyed) return@runOnUiThread
+                    // Something is looked up already in the language it was opened in: read in that one to the end
+                    // (or saved as soon as it's read)
+                    val tap = pendingTap
+                    val close = pendingClose
+                    if (hasText || pendingSave || pendingShare || CaptureStore.profile != null) {
+                        startScan(keepFixes = true, sample = false)
+                        pendingTap = tap
+                        pendingClose = close
+                    } else other?.let { readAs(it, tap) }
+                }
+                return@execute
+            }
             val took = SystemClock.elapsedRealtime() - started
             Log.d(TAG, "OCR took $took ms: ${scan.newLines.size} new lines, ${scan.appText.size} app boxes of ${appText.size} (left out: not on screen; more: split into paragraphs)")
             runOnUiThread {

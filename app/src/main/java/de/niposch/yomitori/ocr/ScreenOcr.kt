@@ -40,10 +40,11 @@ object ScreenOcr {
      * into the blocks they're lines of ([OcrBlocks]: a speech bubble's columns, a paragraph's
      * rows). Blocks until it's read, so call it off the main thread. With [read], the lines a
      * scan of the same screenshot read ([Scan.lines]), it isn't read again. [onFound]: where it
-     * found lines, as soon as it has, before it reads them.
+     * found lines, as soon as it has, before it reads them. [stop]: given some of the lines read,
+     * whether to leave the others, and it's null.
      */
-    fun scan(context: Context, screenshot: Bitmap, appText: List<TextBlock>, ignored: List<Rect>, check: Boolean, read: List<TextBlock>? = null, onFound: (List<Rect>) -> Unit = {}): Scan {
-        val all = read ?: PaddleScreenOcr.recognize(context, screenshot, onFound)
+    fun scan(context: Context, screenshot: Bitmap, appText: List<TextBlock>, ignored: List<Rect>, check: Boolean, read: List<TextBlock>? = null, onFound: (List<Rect>) -> Unit = {}, stop: (List<String>) -> Boolean = { false }): Scan? {
+        val all = read ?: PaddleScreenOcr.recognize(context, screenshot, onFound, stop) ?: return null
         val lines = all.filter { line -> ignored.none { it.contains(line.bounds.centerX(), line.bounds.centerY()) } }
         var app = appText
         var used = emptySet<Int>()

@@ -39,7 +39,7 @@ class SavedScreenOcrTest {
                 // As the overlay reads it: the app's boxes checked by OCR, if read with the accessibility
                 // service
                 val check = snapshot.via == CaptureStore.VIA_ACCESSIBILITY
-                val now = ScreenOcr.scan(app, screenshot, appText, snapshot.ignored, check).newLines
+                val now = ScreenOcr.scan(app, screenshot, appText, snapshot.ignored, check)!!.newLines
                 // Saved before OCR's lines were put together into blocks, they're put together as now
                 val saved = OcrBlocks.group(snapshot.blocks.filter { it.ocr }.map { it.screenBlock() })
                 val comparison = BoxComparison.of(saved, now.map { it.screenBlock() })
