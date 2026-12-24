@@ -18,7 +18,7 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 
 | Extra | Type | |
 |---|---|---|
-| `Intent.EXTRA_TEXT` | String | The text. The only one that must be there; at most 2,000 characters are used. With only `…extra.LANGUAGE` instead, Yomitori offers to set that language up, or opens if it is |
+| `Intent.EXTRA_TEXT` | String | The text. The only one that must be there; at most 2,000 characters are used. With only `…extra.LANGUAGE` instead (several languages with commas between them), Yomitori offers to set up those that aren't, or opens if they are |
 | `…extra.OFFSET` | int | The character tapped (a UTF-16 index), 0 if left out. The word it's in is looked up |
 | `…extra.TEXT_BOUNDS` | int[4] | Where the text is on the screen: left, top, right, bottom, in pixels |
 | `…extra.CHARACTER_BOUNDS` | int[4 × length] | The same for each character, for the highlight on the word. Zeros for one with no room, such as a line break. Ignored if the length doesn't match |

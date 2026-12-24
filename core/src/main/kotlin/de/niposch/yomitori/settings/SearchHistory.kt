@@ -14,11 +14,11 @@ class SearchHistory(private val prefs: KeyValueStore) {
         parts[0].takeIf { it.isNotEmpty() }?.let { Entry(it, parts.getOrElse(1) { "" }, parts.getOrElse(2) { "" }, parts.getOrElse(3) { "" }) }
     } ?: emptyList()
 
-    /** Puts [entry] first, instead of an older one for its query and the one for [replacing] (a query it was typed on from) */
+    /** Puts [entry] first, instead of an older one for its query in its language and the one for [replacing] (a query it was typed on from) */
     fun add(entry: Entry, replacing: String? = null) {
         val new = Entry(clean(entry.query), clean(entry.word), clean(entry.reading), clean(entry.language))
         if (new.query.isEmpty()) return
-        save(listOf(new) + list().filter { it.query != new.query && it.query != replacing })
+        save(listOf(new) + list().filter { (it.query != new.query || it.language != new.language) && it.query != replacing })
     }
 
     /** Forgets the search for [query] */

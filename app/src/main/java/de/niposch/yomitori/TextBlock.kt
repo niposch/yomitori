@@ -248,6 +248,14 @@ object CaptureStore {
     /** The overlay shows a saved screen, a picture or text sent to it, with no app below it to scroll or pause */
     val notLive get() = replay != null || picture || moment != null
 
+    /** What was read from the screen, for its boxes in another language; null for a saved screen, a picture or text sent */
+    private var raw: List<TextBlock>? = null
+
+    /** The screen's boxes for the language read now, which may not be the one it was captured for */
+    fun makeBoxes() {
+        blocks = ScreenTextReader.boxes((raw ?: return).map { it.screenBlock() }).map { it.textBlock() }
+    }
+
     /** [raw] boxes as the overlay shows them ([ScreenTextReader.boxes]) */
     fun update(raw: List<TextBlock>, ignored: List<Rect> = emptyList(), via: String = VIA_ACCESSIBILITY, tree: RawScreen? = null) {
         profile = null
@@ -257,16 +265,18 @@ object CaptureStore {
         picture = false
         pictureLabel = null
         pictureDetail = null
+        this.raw = raw
         this.via = via
         this.tree = tree
         this.ignored = ignored
-        blocks = ScreenTextReader.boxes(raw.map { it.screenBlock() }).map { it.textBlock() }
+        makeBoxes()
     }
 
     /** A saved screen, to replay: the app's boxes as [replay] says, OCR reads the screenshot again. */
     fun restore(snapshot: Snapshot, replay: Replay) {
         profile = null
         profileByHand = false
+        raw = null
         this.replay = replay
         moment = null
         picture = false
@@ -287,6 +297,7 @@ object CaptureStore {
     fun showPicture(fitted: Snapshot, label: String?, detail: PictureDetail?) {
         profile = null
         profileByHand = false
+        raw = null
         replay = null
         moment = null
         picture = true
@@ -311,6 +322,7 @@ object CaptureStore {
         this.profile = profile
         // Its app said the language
         profileByHand = profile != null
+        raw = null
         replay = null
         picture = false
         pictureLabel = null

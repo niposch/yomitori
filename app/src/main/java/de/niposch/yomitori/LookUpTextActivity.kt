@@ -44,7 +44,7 @@ class LookUpTextActivity : Activity() {
         val said = intent.getStringExtra(EXTRA_LANGUAGE)?.take(MAX_TIME)
         val profile = if (said == null) null else {
             val language = Language.find(said) ?: return tellUnknown(said)
-            Profiles(this).forLanguage(language.code, sender) ?: return offerLanguage(language)
+            Profiles(this).forLanguage(language.code, sender) ?: return offerLanguages(listOf(language))
         }
         val offset = intent.getIntExtra(EXTRA_OFFSET, 0).coerceIn(text.indices)
         val block = TextBlock(text, bounds(), characters(text.length), selection = offset..offset)
@@ -82,31 +82,34 @@ class LookUpTextActivity : Activity() {
         CompletableFuture.allOf(*opened.toTypedArray()).thenRun { runOnUiThread { finish() } }
     }
 
-    /** No text, but a language: whether Yomitori can look up its words, and else what it takes for that */
+    /** No text, but a language, or several with commas between them: whether Yomitori can look up their words, and else what it takes for that */
     private fun setUp() {
-        val language = intent.getStringExtra(EXTRA_LANGUAGE)?.take(MAX_TIME)?.let(Language::find) ?: return finish()
-        val profile = Profiles(this).forLanguage(language.code, null)
-        if (profile == null || !DictionaryDb.get(this).hasWords(profile = profile)) return offerLanguage(language)
+        val languages = intent.getStringExtra(EXTRA_LANGUAGE).orEmpty().take(MAX_LINE).split(',').mapNotNull { Language.find(it.trim()) }.distinct().ifEmpty { return finish() }
+        val missing = languages.filter { language ->
+            val profile = Profiles(this).forLanguage(language.code, null)
+            profile == null || !DictionaryDb.get(this).hasWords(profile = profile)
+        }
+        if (missing.isNotEmpty()) return offerLanguages(missing)
         packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
         finish()
     }
 
-    /** A language there's no profile or dictionary for yet: one is made and set up, if it's wanted */
-    private fun offerLanguage(language: Language) {
-        val name = Languages.english(language)
+    /** Languages there's no profile or dictionary for yet: they're made and set up, if they're wanted */
+    private fun offerLanguages(languages: List<Language>) {
+        val name = languages.joinToString(", ", transform = Languages::english)
         AlertDialog.Builder(this, R.style.Yomitori_Dialog)
             .setTitle(getString(R.string.lookup_language_title, name))
             .setMessage(getString(R.string.lookup_language_text, name))
             .setPositiveButton(R.string.lookup_language_set_up) { _, _ ->
-                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES, listOf(language)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES, languages).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val dictionaries = DictionaryDb.get(this)
                 if (Profiles(this).list().none { dictionaries.hasWords(profile = it.id) }) {
-                    // Nothing is set up yet: it's the language Yomitori is for
-                    Languages.startWith(this, language)
+                    // Nothing is set up yet: they're the languages Yomitori is for
+                    Languages.learnJust(this, languages)
                 } else {
                     // Beside the one read elsewhere, which stays the default
                     setup.putExtra(FirstRunActivity.EXTRA_BACK_TO, Profiles(this).default)
-                    Languages.learn(this, language)
+                    for (language in languages) Languages.learn(this, language)
                 }
                 startActivity(setup)
             }

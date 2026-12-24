@@ -49,7 +49,7 @@ object LanguageGuess {
         val stays = current.script == script
         if (stays && group.size == 1) return current
         val words = Words.of(text).map { text.substring(it).lowercase() }
-        val small = group.associateWith { language -> words.count { it in TranslateDirection.COMMON[language.code].orEmpty() } }
+        val small = group.associateWith { smallWords(words, it) }
         val likeliest = group.maxBy { small.getValue(it) }
         val count = small.getValue(likeliest)
         val sure = count >= (if (screen) ON_SCREEN else IN_TEXT) && count >= words.size * SMALL
@@ -57,6 +57,19 @@ object LanguageGuess {
         // From another script to Latin letters: a screen in Japanese has some too
         if (script == Script.LATIN && screen && !sure) return current
         return if (sure || group.size == 1) likeliest else group.first()
+    }
+
+    private fun smallWords(words: List<String>, language: Language) = words.count { it in TranslateDirection.COMMON[language.code].orEmpty() }
+
+    /**
+     * Whether [text] is clearly in another of [learned] than [current], and which: Latin letters
+     * alone don't say so beside Japanese, whose apps have buttons in English.
+     */
+    fun elsewhere(text: String, learned: List<Language>, current: Language): Language? {
+        val guess = of(text, learned, current).takeIf { it != current } ?: return null
+        if (guess.script != Script.LATIN || current.script == Script.LATIN) return guess
+        val words = Words.of(text).map { text.substring(it).lowercase() }
+        return guess.takeIf { smallWords(words, it).let { small -> small >= IN_TEXT && small >= words.size * SMALL } }
     }
 
     private const val KANA = 0.05

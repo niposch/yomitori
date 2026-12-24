@@ -30,6 +30,17 @@ class LanguageGuessTest {
     }
 
     @Test
+    fun aBoxInAnotherLanguageIsSaidToBeOnlyIfItsClear() {
+        val learned = listOf(Language.of("ja"), Language.of("es"))
+        fun elsewhere(text: String, current: Int) = LanguageGuess.elsewhere(text, learned, learned[current])?.code
+        assertEquals("es", elsewhere("Cuando era niño, mi abuela me contaba historias de su pueblo.", 0))
+        assertEquals(null, elsewhere("Settings", 0))
+        assertEquals(null, elsewhere("Share this video", 0))
+        assertEquals("ja", elsewhere("昨日は映画を見ました。", 1))
+        assertEquals(null, elsewhere("昨日は映画を見ました。", 0))
+    }
+
+    @Test
     fun aScreensButtonsAreNoText() {
         assertEquals("ja", guess("Home Search Library Settings the best of the week", "ja en", screen = true))
         assertEquals("ja", guess("Home Search Library 今日の天気は晴れです。明日は雨が降るでしょう。", "es ja", screen = true))

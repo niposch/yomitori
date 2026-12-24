@@ -48,7 +48,7 @@ object Paragraphs {
                     .map { it.copy(start = maxOf(it.start, source.first) - source.first, end = minOf(it.end, source.last + 1) - source.first) },
             )
         }
-        return pieces.filter { it.hasText() }.ifEmpty { listOf(block) }
+        return pieces.filter { it.isRead() }.ifEmpty { listOf(block) }
     }
 
     /** Where in [text] paragraphs start after the first: at the first character of their line */

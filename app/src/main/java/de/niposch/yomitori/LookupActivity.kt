@@ -317,7 +317,9 @@ class LookupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val captured = Profiles(this).forApp(CaptureStore.sourcePackage)
         profile = ActiveProfile.use(profileHere())
+        if (profile.profile != captured) CaptureStore.makeBoxes()
         screenTranslating = keepTranslating
         screenSlowly = keepTranslating && keepSlowly
         keepTranslating = false
