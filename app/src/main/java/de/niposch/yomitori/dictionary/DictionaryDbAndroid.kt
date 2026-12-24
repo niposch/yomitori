@@ -2,6 +2,7 @@ package de.niposch.yomitori.dictionary
 
 import de.niposch.yomitori.settings.Profiles
 import android.content.Context
+import android.util.Log
 import android.graphics.BitmapFactory
 import de.niposch.yomitori.settings.activeProfile
 import java.io.File
@@ -17,6 +18,7 @@ fun DictionaryDb.Companion.get(context: Context): DictionaryDb = instance ?: syn
     instance ?: run {
         val app = context.applicationContext
         DictionaryDb(File(app.filesDir, "dictionaries"), File(app.filesDir, "dictionaries.json"), app::activeProfile, { Profiles(app).list().associate { it.id to it.language } }, ::rasterSize)
+            .apply { onDamaged = { title, error -> Log.w("YomitoriDictionaries", "$title is damaged", error) } }
     }.also { instance = it }
 }
 

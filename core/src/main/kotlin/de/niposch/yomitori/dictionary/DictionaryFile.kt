@@ -381,7 +381,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
         val count = r.varint()
         val starts = IntArray(count + 1)
         val lengths = IntArray(count) { r.varint() }
-        check(r.position <= n) { "Glossary block $index has a long header" }
+        if (r.position > n) throw IOException("Glossary block $index has a long header")
         starts[0] = r.position
         for (k in 0 until count) starts[k + 1] = starts[k] + lengths[k]
         val bytes = ByteArray(starts[count])
@@ -1160,6 +1160,9 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
                 val header = Bytes().bytes(MAGIC).int(FORMAT).int(sections.size)
                 for ((id, offset, length) in sections) header.int(id.toInt()).long(offset).long(length)
                 raf.write(header.buffer, 0, header.size)
+                // All of it on the disk, not only in memory, before anything counts on it: else a phone
+                // that loses power soon after has a dictionary in its list whose file is cut short or empty
+                raf.fd.sync()
             }
             finished = true
         }
@@ -1986,6 +1989,14 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
             file.inputStream().use { input -> ByteArray(MAGIC.size).also { input.read(it) }.contentEquals(MAGIC) }
         }.getOrDefault(false)
 
+        /** Whether [file] is there with all its sections and says what it is (or, a file beside a dictionary's, has them: [beside]); reads little of it */
+        fun isWhole(file: File, beside: Boolean = false): Boolean = runCatching {
+            RandomAccessFile(file, "r").use { raf ->
+                val sections = readHeader(raf.channel, file.name)
+                beside || sections.getValue(INFO).let { (offset, length) -> facts(JSONObject(String(readBytes(raf.channel, offset, length.toInt()), Charsets.UTF_8))).title.isNotEmpty() }
+            }
+        }.getOrDefault(false)
+
         /**
          * Makes [target] from [portable], written by [writePortable]: its sections as they are,
          * with the keys and their filter made again from the term records.
@@ -2091,7 +2102,11 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
             require(magic.contentEquals(MAGIC)) { "$name is not a Yomitori dictionary file" }
             val format = header.int
             require(format == FORMAT) { "$name is of format $format, not $FORMAT" }
-            return buildMap { repeat(header.int) { put(header.int, longArrayOf(header.long, header.long)) } }
+            val sections = buildMap { repeat(header.int) { put(header.int, longArrayOf(header.long, header.long)) } }
+            // One cut short would otherwise only fail in the middle of a lookup
+            val size = channel.size()
+            if (sections.values.any { (offset, length) -> offset < 0 || length < 0 || offset > size - length }) throw IOException("$name ends early")
+            return sections
         }
 
         private fun facts(info: JSONObject): DictionaryFacts {

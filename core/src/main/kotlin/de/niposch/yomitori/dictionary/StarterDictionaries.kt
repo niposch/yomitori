@@ -131,6 +131,8 @@ object StarterDictionaries {
      * was downloaded first, for someone who speaks [speaks] best and wants the language explained in itself or not ([own]).
      */
     fun import(db: DictionaryDb, starter: Starter, zip: File, speaks: String = "en", own: Boolean = false, onProgress: (DictionaryDb.Progress) -> Unit): DictionaryInfo {
+        // A damaged one's place and switches are the new one's
+        db.damaged().firstOrNull(starter::isThis)?.let { return db.replace(it.id, zip, onProgress) }
         val info = db.import(zip, starter.language, onProgress)
         val all = of(starter.language, speaks, own)
         val later = all.drop(all.indexOfFirst { it.id == starter.id } + 1)

@@ -207,7 +207,7 @@ object Downloads {
             id.startsWith(TRANSLATION) -> id.removePrefix(TRANSLATION).let { code -> OnDeviceTranslation.isReady(context, target(context, code), code) }
             id.startsWith(OCR) -> model(id)?.isIn(PaddleScreenOcr.folder(context)) ?: true
             ofExamples(id) != null -> ofExamples(id)!!.let { OfflineExamples.enabled(context, it) && OfflineExamples.status(context, it).sentences > 0 }
-            else -> Languages.reading(context).flatMap(::starters).firstOrNull { it.id == id }?.isIn(DictionaryDb.get(context).dictionaries()) ?: false
+            else -> Languages.reading(context).flatMap(::starters).firstOrNull { it.id == id }?.isIn(DictionaryDb.get(context).intact()) ?: false
         }
     }
 
@@ -225,10 +225,16 @@ object Downloads {
     fun preselected(context: Context, of: List<Languages.Reading>): Set<String> = of.flatMapTo(LinkedHashSet()) { reading ->
         val language = reading.language
         // Those for another language are no reason not to need one's own
-        val there = DictionaryDb.get(context).dictionaries().filter { it.language == language.code }
+        val there = DictionaryDb.get(context).intact().filter { it.language == language.code }
         val dictionaries = StarterDictionaries.preselected(there, starters(reading)).map { it.id }
         dictionaries + listOfNotNull(RecognizerModel.of(language)?.let { OCR + it.name }, translation(language), EXAMPLES.takeIf { language.isJapanese })
     }.filterTo(LinkedHashSet()) { state(context, it).let { s -> s == State.Missing || s is State.Failed } }
+
+    /** The dictionaries from here whose files are damaged: neither installed nor missing by choice, so they're offered again */
+    fun damaged(context: Context): List<String> {
+        val damaged = DictionaryDb.get(context).damaged().ifEmpty { return emptyList() }
+        return Languages.reading(context).flatMap(::starters).filter { it.isIn(damaged) }.map { it.id }.distinct()
+    }
 
     val working get() = states.values.any { it is State.Working }
 

@@ -25,6 +25,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **For Kikitori's *Get ready***: the words and grammar of a video's lines in every language.
 - **Languages that look alike are told apart**: with Russian and Ukrainian chosen, *Automatic* could take a Ukrainian page for a Russian one and find nothing. The same goes for Spanish beside French or Portuguese, and Czech beside Polish.
 - Fixed: the sheet sometimes opened with the word looked up before for a moment, after it was closed or another app was opened over it.
+- Fixed: a phone that lost power soon after a dictionary was added could keep a damaged one, and then no lookup worked. Dictionaries are now safely stored before they count as added, and a damaged one is left out and offered for download again.
 
 ## 6.8.0
 

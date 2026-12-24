@@ -25,6 +25,7 @@ import de.niposch.yomitori.anki.AnkiSettings
 import de.niposch.yomitori.anki.CardFormat
 import de.niposch.yomitori.anki.DeckDuplicates
 import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.FoundUpdates
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.downloads.Downloads
@@ -131,6 +132,17 @@ class HomePanel(private val activity: Activity) {
         if (needsSetup && !Downloads.dictionariesWorking) {
             notice(R.drawable.ic_warning, R.string.home_dictionaries, activity.getString(R.string.home_dictionaries_summary)) {
                 activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_DICTIONARIES))
+            }
+        }
+        val damaged = if (Downloads.dictionariesWorking) emptyList() else dictionaries.damaged()
+        if (damaged.isNotEmpty()) {
+            val settings = DictionarySettings(activity)
+            notice(R.drawable.ic_warning, R.string.home_damaged, activity.getString(R.string.home_damaged_summary, damaged.joinToString(", ") { settings.name(it.title) })) {
+                val again = Downloads.damaged(activity)
+                // One from a file of one's own can only be deleted or imported again
+                if (again.isEmpty()) return@notice activity.startActivity(MainActivity.Pages.dictionaries(activity))
+                Downloads.start(activity, again)
+                activity.startActivity(Intent(activity, DownloadsActivity::class.java))
             }
         }
         if (!YomitoriAccessibilityService.isEnabled(activity)) {

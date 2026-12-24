@@ -3,8 +3,6 @@ package de.niposch.yomitori.dictionary
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.WordForm
 import de.niposch.yomitori.settings.SettingsBackup
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.FilterInputStream
@@ -12,19 +10,27 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.nio.BufferUnderflowException
+import java.nio.channels.ClosedChannelException
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.zip.DataFormatException
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * The imported Yomitan dictionaries: each in a file of its own ([DictionaryFile]) in [folder], and
@@ -99,8 +105,47 @@ class DictionaryDb(
             // behind ("x.hd.importing", files they sort in).
             val known = entries.flatMapTo(HashSet()) { listOf(it.file, it.file + ".rev", it.file + ".forms") }
             folder.listFiles()?.filter { it.name !in known }?.forEach { it.delete() }
+            for (entry in entries) {
+                if (!DictionaryFile.isWhole(File(folder, entry.file))) damaged += entry.file
+                // Those are made again when they're needed
+                for (beside in listOf(".rev", ".forms")) File(folder, entry.file + beside).let { if (it.exists() && !DictionaryFile.isWhole(it, beside = true)) it.delete() }
+            }
         }
         return stored
+    }
+
+    /** The files of dictionaries that can't be read, as found since the app started: lookups leave them out */
+    private val damaged: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Gets the title of a dictionary a lookup found damaged, and what went wrong */
+    @Volatile
+    var onDamaged: (title: String, error: Exception) -> Unit = { _, _ -> }
+
+    /** The dictionaries whose files are gone, cut short or unreadable, in the list's order; importing one again replaces it */
+    fun damaged(): List<DictionaryInfo> = stored().entries.filter { it.file in damaged }.map { it.info }
+
+    /** [dictionaries] without those [damaged] */
+    fun intact(profile: Int = profileInUse()): List<DictionaryInfo> = entries(profile).filter { it.file !in damaged }.map { it.info }
+
+    /**
+     * What [query] finds in [entry]'s file; [none] if it's damaged, which one such file mustn't keep
+     * the others' results from showing, or was removed meanwhile (its file closed).
+     */
+    private fun <T> reading(entry: Entry, none: T, query: (DictionaryFile) -> T): T {
+        if (entry.file in damaged) return none
+        return try {
+            query(file(entry))
+        } catch (e: IllegalStateException) {
+            none
+        } catch (e: ClosedChannelException) {
+            throw e
+        } catch (e: Exception) {
+            // What reading something else than was written gives; anything else is a mistake of ours
+            if (e !is IOException && e !is IndexOutOfBoundsException && e !is BufferUnderflowException && e !is IllegalArgumentException &&
+                e !is NegativeArraySizeException && e !is DataFormatException && e !is JSONException) throw e
+            if (stored().entries.any { it.file == entry.file } && damaged.add(entry.file)) onDamaged(entry.info.title, e)
+            none
+        }
     }
 
     /**
@@ -295,6 +340,7 @@ class DictionaryDb(
 
     private fun finishWriting(name: String) {
         if (!writing(name).renameTo(File(folder, name))) throw IOException("Couldn't move $name into place")
+        sync(folder)
     }
 
     // ---- Lookups -----------------------------------------------------------------------------
@@ -304,8 +350,8 @@ class DictionaryDb(
 
     private fun file(entry: Entry): DictionaryFile = files.computeIfAbsent(entry.file) { DictionaryFile.open(File(folder, it)) }
 
-    /** The dictionaries lookups search: those turned on */
-    private fun searchable(): List<Entry> = entries().filter { it.info.enabled }
+    /** The dictionaries lookups search: those turned on, but for damaged ones */
+    private fun searchable(): List<Entry> = entries().filter { it.info.enabled && it.file !in damaged }
 
     /** The term dictionaries lookups search: those turned on, and of them only [scope]'s titles if there is one */
     private fun termDictionaries(scope: Set<String>? = null): List<Entry> =
@@ -315,17 +361,11 @@ class DictionaryDb(
 
     /**
      * Runs [query] on each of [entries] and gives their rows in the dictionaries' order. A
-     * dictionary removed meanwhile (its file closed) gives none. One after the other: with the
+     * damaged dictionary, or one removed meanwhile, gives none ([reading]). One after the other: with the
      * files' filters, a dictionary without the forms looked up takes microseconds.
      */
     private fun <T> each(entries: List<Entry>, query: (Entry, DictionaryFile) -> List<T>): List<T> =
-        entries.flatMap { entry ->
-            try {
-                query(entry, file(entry))
-            } catch (e: IllegalStateException) {
-                emptyList()
-            }
-        }
+        entries.flatMap { entry -> reading(entry, emptyList()) { query(entry, it) } }
 
     override fun findTerms(forms: Collection<String>): List<TermEntry> = findTerms(forms, termDictionaries())
 
@@ -349,14 +389,10 @@ class DictionaryDb(
         val loaded = HashMap<Pair<String, Long>, String>()
         for ((title, rows) in missing.groupBy { it.dictionary }) {
             val entry = byTitle(title) ?: continue
-            val glossaries = try {
-                file(entry).glossaries(rows.map { it.id })
-            } catch (e: IllegalStateException) {
-                continue
-            }
+            val glossaries = reading(entry, emptyMap()) { f -> f.glossaries(rows.map { it.id }) }
             for ((id, glossary) in glossaries) loaded[title to id] = glossary
         }
-        // One whose dictionary was removed meanwhile shows no definitions.
+        // One whose dictionary is damaged or was removed meanwhile shows no definitions.
         return entries.map { e -> if (e.glossary.isNotEmpty()) e else e.copy(glossary = loaded[e.dictionary to e.id] ?: "[]") }
     }
 
@@ -371,7 +407,7 @@ class DictionaryDb(
 
     private fun findTermsByAffix(affix: String, suffix: Boolean, limit: Int, entries: List<Entry>): List<TermEntry> {
         if (affix.isEmpty()) return emptyList()
-        if (suffix) synchronized(writing) { for (entry in entries) file(entry).buildReverseKeys() }
+        if (suffix) synchronized(writing) { for (entry in entries) reading(entry, Unit) { it.buildReverseKeys() } }
         return each(entries) { e, f -> f.findTermsByAffix(affix, suffix, limit, e.info.title, e.position) }
             .sortedBy { it.second }.take(limit).map { it.first }
             .sortedBy { it.expression.length }
@@ -382,7 +418,7 @@ class DictionaryDb(
 
     private fun findTermsMatching(wildcard: Wildcard, limit: Int, entries: List<Entry>): List<TermEntry> {
         if (wildcard.literal.isEmpty()) return emptyList()
-        if (needsSuffixKeys(wildcard)) synchronized(writing) { for (entry in entries) file(entry).buildReverseKeys() }
+        if (needsSuffixKeys(wildcard)) synchronized(writing) { for (entry in entries) reading(entry, Unit) { it.buildReverseKeys() } }
         return each(entries) { e, f -> f.findTermsMatching(wildcard, limit, e.info.title, e.position) }
             .sortedBy { it.second }.take(limit).map { it.first }
             .sortedBy { it.expression.length }
@@ -450,7 +486,7 @@ class DictionaryDb(
     /** Gets the dictionaries turned on ready for [wordForms] in the background, then calls [done] there; not if that fails, which [failed] gets */
     fun prepareForms(failed: (Exception) -> Unit = {}, done: () -> Unit) = formsWorker.execute {
         try {
-            for (entry in termDictionaries()) if ((entry.info.forms ?: 0) > 0) file(entry).buildForms()
+            for (entry in termDictionaries()) if ((entry.info.forms ?: 0) > 0) reading(entry, Unit) { it.buildForms() }
             done()
         } catch (e: Exception) {
             // A dictionary removed meanwhile, or no space
@@ -518,13 +554,13 @@ class DictionaryDb(
         }
 
     /** Whether dictionary [id] can be searched by meaning */
-    fun meaningSearchAvailableFor(id: Long): Boolean = entries().firstOrNull { it.info.id == id }?.let { it.info.terms > 0 && file(it).hasMeanings() } ?: false
+    fun meaningSearchAvailableFor(id: Long): Boolean = entries().firstOrNull { it.info.id == id }?.let { it.info.terms > 0 && reading(it, false) { f -> f.hasMeanings() } } ?: false
 
     /** Whether a dictionary turned on (of [scope]'s, if there is one) can be searched by meaning (English, German…) */
-    fun meaningSearchAvailable(scope: Set<String>? = null): Boolean = termDictionaries(scope).any { file(it).hasMeanings() }
+    fun meaningSearchAvailable(scope: Set<String>? = null): Boolean = termDictionaries(scope).any { reading(it, false) { f -> f.hasMeanings() } }
 
     /** Whether suffix search is ready (in [scope]'s dictionaries, if there is one); if not, the first one takes a while on big dictionaries. */
-    fun suffixSearchReady(scope: Set<String>? = null): Boolean = termDictionaries(scope).all { file(it).hasReverseKeys() }
+    fun suffixSearchReady(scope: Set<String>? = null): Boolean = termDictionaries(scope).all { reading(it, true) { f -> f.hasReverseKeys() } }
 
     override fun findTermMeta(expressions: Collection<String>): List<TermMeta> {
         if (expressions.isEmpty()) return emptyList()
@@ -544,11 +580,7 @@ class DictionaryDb(
 
     override fun findMedia(dictionary: String, path: String): DictionaryMedia? {
         val entry = byTitle(dictionary) ?: return null
-        return try {
-            file(entry).findMedia(path)
-        } catch (e: IllegalStateException) {
-            null
-        }
+        return reading(entry, null) { it.findMedia(path) }
     }
 
     /**
@@ -562,7 +594,7 @@ class DictionaryDb(
             "rank-based" -> return true
             "occurrence-based" -> return false
         }
-        val values = file(entry).findTermMeta(MORE_COMMON + LESS_COMMON, title, 0)
+        val values = reading(entry, emptyList()) { it.findTermMeta(MORE_COMMON + LESS_COMMON, title, 0) }
             .mapNotNull { meta -> Yomitan.frequency(meta, null)?.value?.let { meta.expression to it } }
             .groupBy({ it.first }, { it.second })
         var result = 0
@@ -584,14 +616,17 @@ class DictionaryDb(
 
     /**
      * Imports a Yomitan dictionary zip into a file of its own ([write]); [onProgress] gets how
-     * far it is. [language]: that of its words, if its index.json doesn't say. A failed import leaves nothing behind.
+     * far it is. [language]: that of its words, if its index.json doesn't say. One that's there but [damaged] is replaced. A failed import leaves nothing behind.
      */
     fun import(zip: File, language: String? = null, onProgress: (Progress) -> Unit): DictionaryInfo {
         val title = ZipFile(zip).use { file ->
             val indexEntry = file.getEntry("index.json") ?: throw IllegalArgumentException("Not a Yomitan dictionary (no index.json)")
             Yomitan.parseIndex(file.getInputStream(indexEntry).use { String(it.readBytes(), Charsets.UTF_8) }).title
         }
-        require(entries().none { it.info.title == title }) { "\"$title\" is already imported" }
+        entries().firstOrNull { it.info.title == title }?.let { same ->
+            require(same.file in damaged) { "\"$title\" is already imported" }
+            return replace(same.info.id, zip, onProgress)
+        }
         // Once suffix search was used, imports make its keys too.
         val reverseKeys = searchable().any { runCatching { file(it).hasReverseKeys() }.getOrDefault(false) }
         val name = newFile()
@@ -645,6 +680,7 @@ class DictionaryDb(
         update { entries -> entries.removeAll { it.info.id == id } }
         if (name != null) {
             files.remove(name)?.close()
+            damaged -= name
             File(folder, name).delete()
             File(folder, "$name.rev").delete()
             File(folder, "$name.forms").delete()
@@ -657,12 +693,12 @@ class DictionaryDb(
     class CollectionImport(val added: List<String>, val skipped: List<String>)
 
     /**
-     * Writes every dictionary, in their order and with their switches, as a [YomitoriCollection]:
+     * Writes every dictionary that isn't damaged, in their order and with their switches, as a [YomitoriCollection]:
      * their files as [DictionaryFile.writePortable] writes them, zipped. [onProgress] gets the MB
      * written and the total. Returns how many dictionaries it wrote.
      */
     fun exportCollection(out: OutputStream, onProgress: (Long, Long) -> Unit): Int = synchronized(writing) {
-        val list = entries()
+        val list = entries().filter { it.file !in damaged }
         val items = list.mapIndexed { i, entry -> YomitoriCollection.Item(entry.info.title, YomitoriCollection.path(i + 1), entry.info.enabled) }
         val total = list.sumOf { file(it).portableSize() }
         var written = 0L
@@ -915,6 +951,12 @@ class DictionaryDb(
             }
             // Replaces the old one on Windows too, where renaming a file to it doesn't
             Files.move(temporary.toPath(), list.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            list.absoluteFile.parentFile?.let(::sync)
+        }
+
+        /** Has what [folder] lists, a file just renamed say, on the disk too; Windows can't, nor needs it */
+        private fun sync(folder: File) {
+            runCatching { FileChannel.open(folder.toPath(), StandardOpenOption.READ).use { it.force(true) } }
         }
 
         /** The list as [DictionaryDb] keeps it: the dictionaries in their order, and the profiles' layouts */

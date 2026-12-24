@@ -2616,10 +2616,11 @@ class MainActivity : Activity() {
         list.removeAllViews()
         // Those for the language read; another's are in its own profile
         val installed = dictionaries.dictionaries().filter { it.enabled || it.language == ActiveLanguage.current.code }
+        val intact = dictionaries.intact()
         if (installed.isEmpty()) {
             list.addView(TextView(this).apply { setText(R.string.no_dictionaries_installed) })
         }
-        findViewById<View>(R.id.download_starters).visibility = if (Downloads.starters(this).all { it.isIn(installed) }) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.download_starters).visibility = if (Downloads.starters(this).all { it.isIn(intact) }) View.GONE else View.VISIBLE
         showSorting()
         showGrouping()
         val pending = foundUpdates.pending(installed)
@@ -2652,6 +2653,7 @@ class MainActivity : Activity() {
             row.addView(
                 TextView(this).apply {
                     text = SpannableStringBuilder(describe(info, kinds[info.title])).apply {
+                        if (intact.none { it.id == info.id }) append('\n').append(getString(R.string.dictionary_damaged))
                         pending[info.id]?.let { append('\n').append(getString(R.string.update_available_line, it.revision)) }
                     }
                     alpha = if (info.enabled) 1f else 0.5f
@@ -3088,7 +3090,7 @@ class MainActivity : Activity() {
 
     /** Offers to download the dictionaries [wanted] for the languages [reading], which explain them in [into], if any isn't there */
     private fun offerDictionaries(title: String, reading: List<Languages.Reading>, wanted: (Languages.Reading) -> List<StarterDictionaries.Starter>) {
-        val installed = dictionaries.dictionaries()
+        val installed = dictionaries.intact()
         if (reading.any { each -> wanted(each).any { !it.isIn(installed) } }) AlertDialog.Builder(this)
             .setTitle(title)
             .setView(CoverageView(this).apply {
