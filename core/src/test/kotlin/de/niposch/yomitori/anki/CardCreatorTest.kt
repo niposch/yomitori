@@ -331,6 +331,21 @@ class CardCreatorTest {
     }
 
     @Test
+    fun onlyNotesYomitoriMadeAreReplaced() {
+        assertEquals(emptySet<Long>(), creator(format.copy(tags = listOf("yomitori", "my_tag"))).kept(listOf(7, 8)))
+        // Without one of the format's tags it's from elsewhere; without a new card it's studied
+        assertEquals("nid:7,8 -\"tag:yomitori\" OR nid:7,8 -\"tag:my\\_tag\" OR nid:7,8 -is:new", query())
+        // Without tags there's no telling, so all are kept, and Anki isn't asked
+        requests.clear()
+        assertEquals(setOf(7L, 8L), creator(format.copy(tags = emptyList())).kept(listOf(7, 8)))
+        assertTrue(requests.isEmpty())
+        // Told to replace one all the same, it doesn't write anything
+        val refused = runCatching { creator(format.copy(tags = emptyList())).overwrite(7, card("食べる"), null, replace = true) }
+        assertTrue(refused.exceptionOrNull() is AnkiException)
+        assertTrue(requests.none { it.getString("action") == "updateNoteFields" })
+    }
+
+    @Test
     fun aTranslationWrittenForTheCardIsntTranslatedAgain() {
         val data = CardData(term("雨"), "雨が降る。", 0, 1, translate = { error("not asked for") }, edits = CardEdits(translation = "It <rains>."))
         assertEquals(mapOf("Back" to "It &lt;rains&gt;.") to null, yomitoriMarkers(mapOf("Back" to "{sentence-translation}"), data))

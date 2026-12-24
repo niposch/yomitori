@@ -12,7 +12,6 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 ## 6.8.0
 
 - **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and what cards you'd like: word cards or sentence cards, which Yomitori sets up for you, or your own card type and deck, with its fields filled by their names for you to check. No AnkiConnect and no computer.
-- **Cards from a deck you downloaded are never replaced**: *Replace* now only changes notes Yomitori made. Before, a tap could overwrite a note of a deck like Kaishi that you hadn't studied yet.
 - **Your decks are noticed**: the setup names the cards you have and offers them first, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.
 - **Sync AnkiDroid** from *Settings → Anki*, for when you review on another device too.
 - **＋ Anki in the short result**, at the foot of the screen, is there for new words too, not only for those in Anki already.
@@ -29,6 +28,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **A card on the home screen** tells you once of downloads you haven't been offered, such as the better translation.
 - **Pick the translation on the phone**: with LFM2 downloaded, *Settings → More settings → Translation* has one choice between it and Firefox's quicker models, for a single box too.
 - **In Kikitori, tap from line to line**: with a word looked up, a tap on a word in another line of the transcript goes there, where it closed the lookup before. With the phone on its side, the sheet is at the side then, and leaves the transcript free.
+- **Cards from a deck you downloaded are never replaced**: *Replace* now only changes notes Yomitori made. Before, a tap could overwrite a note of a deck like Kaishi that you hadn't studied yet.
 - **Kikitori's subtitles can be translated on the phone**, when YouTube doesn't give a translation.
 - **If the accessibility switch is greyed out**, the setup says to tap it once first: only then does Android show *Allow restricted settings*.
 - **Other apps can ask whether Yomitori is ready** ([how](docs/lookup-intent.md)), as Kikitori does when it's set up.

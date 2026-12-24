@@ -131,20 +131,6 @@ class YomitoriCardsTest {
     }
 
     @Test
-    fun onlyNotesYomitoriMadeAreReplaced() {
-        val searches = mutableListOf<String>()
-        val anki = object : AnkiBackend by Anki() {
-            override fun findNotes(query: String) = listOf(7L).also { searches += query }
-        }
-        fun creator(tags: List<String>) = CardCreator(CardFormat("D", "M", mapOf("Word" to "{expression}"), tags), anki, { _, _, _ -> error("no cards here") })
-        assertEquals(setOf(7L), creator(listOf("yomitori", "my_tag")).kept(listOf(7, 8)))
-        assertEquals(listOf("nid:7,8 -\"tag:yomitori\" OR nid:7,8 -\"tag:my\\_tag\" OR nid:7,8 -is:new"), searches)
-        // Without tags there's no telling
-        assertEquals(setOf(7L, 8L), creator(emptyList()).kept(listOf(7, 8)))
-        assertEquals(1, searches.size)
-    }
-
-    @Test
     fun theTemplatesUseOnlyFieldsThereAre() {
         val fields = YomitoriCards.fields().keys + "FrontSide"
         for (template in listOf(YomitoriCards.FRONT, YomitoriCards.BACK)) {
