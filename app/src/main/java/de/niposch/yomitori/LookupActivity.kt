@@ -319,6 +319,7 @@ class LookupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        latest = WeakReference(this)
         val captured = Profiles(this).forApp(CaptureStore.sourcePackage)
         profile = ActiveProfile.use(profileHere())
         if (profile.profile != captured) CaptureStore.makeBoxes()
@@ -639,6 +640,9 @@ class LookupActivity : Activity() {
         overridePendingTransition(0, 0)
     }
 
+    /** Closed for the next one to open ([closeBehind]) */
+    private var replaced = false
+
     override fun onDestroy() {
         lookup.close()
         translation.close()
@@ -650,11 +654,12 @@ class LookupActivity : Activity() {
         KnownWords.listeners -= onKnownWordsChanged
         history.listeners -= onHistoryChanged
         profile.release()
-        if (isFinishing) {
+        if (isFinishing) CaptureStore.releaseMoment(shownMoment)
+        // What the next one opens on isn't this one's to let go
+        if (isFinishing && !replaced) {
             leftOpen = null
             CaptureStore.onClosed?.invoke()
             CaptureStore.onClosed = null
-            CaptureStore.releaseMoment(shownMoment)
             // ~10 MB; not a new capture's, which a scroll of the app below has taken by now (scrollApp)
             if (shownScreenshot == null || CaptureStore.screenshot === shownScreenshot) CaptureStore.releasePixels()
         }
@@ -4367,7 +4372,7 @@ class LookupActivity : Activity() {
                     return task.moveToFront() // without REORDER_TASKS
                 }
             }
-            context.startActivity(intent(context).putExtra(EXTRA_CAME_BACK, true))
+            context.startActivity(plainIntent(context).putExtra(EXTRA_CAME_BACK, true))
         }
 
         /**
@@ -4466,8 +4471,30 @@ class LookupActivity : Activity() {
          * (onUserLeaveHint), on which a video app shrinks its video to picture-in-picture. Without
          * an animation: the overlay is there at once on the same screen, where a tablet would slide
          * it up, and its glowing upper edge with it, like a second scan line.
+         *
+         * One left behind another app closes for it ([closeBehind]).
          */
-        fun intent(context: Context): Intent =
+        fun intent(context: Context): Intent {
+            closeBehind(context)
+            return plainIntent(context)
+        }
+
+        /** The overlay opened last */
+        private var latest: WeakReference<LookupActivity>? = null
+
+        /**
+         * Closes an overlay that another app was opened over, for the next to open anew: brought to
+         * the front again, Android would first show its picture of it as it was left, with the
+         * lookup before, until the new one is drawn. Not one [context] was opened from, in its task.
+         */
+        private fun closeBehind(context: Context) {
+            val left = latest?.get() ?: return
+            if (showing || left.isFinishing || left.isDestroyed || (context as? Activity)?.taskId == left.taskId) return
+            left.replaced = true
+            left.finishAndRemoveTask()
+        }
+
+        private fun plainIntent(context: Context): Intent =
             Intent(context, LookupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION or Intent.FLAG_ACTIVITY_NO_ANIMATION)
 
         /** The overlay on a picture ([CaptureStore.showPicture]): OCR reads it, and with [translate] each box is translated over it */
