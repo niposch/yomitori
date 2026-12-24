@@ -616,9 +616,10 @@ class ResultsHtml(
                 append("<b>").append(Html.escape(notes.sentence.substring(found.start, found.end))).append("</b>")
                 append(Html.escape(notes.sentence.substring(found.end))).append("</div><div class=\"grammar-steps\" hidden></div>")
                 if (point.brief != point.short) append("<p>").append(Html.escape(point.short)).append("</p>")
-                append("<p class=\"grammar-formation\">").append(Html.escape(point.formation)).append("</p>")
-                append("<p><span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(point.example)).append("</span><br><span class=\"grammar-formation\">")
-                append(Html.escape(point.translation)).append("</span></p><div class=\"grammar-buttons\">")
+                if (point.formation.isNotEmpty()) append("<p class=\"grammar-formation\">").append(Html.escape(point.formation)).append("</p>")
+                if (point.example.isNotEmpty()) append("<p><span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(point.example)).append("</span><br><span class=\"grammar-formation\">")
+                if (point.example.isNotEmpty()) append(Html.escape(point.translation)).append("</span></p>")
+                append("<div class=\"grammar-buttons\">")
                 append("<button onclick=\"grammarKnown(this, true)\">Got it</button>")
                 notes.explainer?.let { append("<button onclick=\"grammarExplain(this)\">Ask ").append(Html.escape(it)).append("</button>") }
                 append("</div></details><div class=\"grammar-hidden\" hidden>Won’t show <span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(point.name))
@@ -1381,7 +1382,8 @@ class ResultsHtml(
             for (group in side.groups) {
                 val shown = side.firsts[group.particle].orEmpty()
                 append("<div class=\"example-group\" data-particle=\"").append(Html.escape(group.particle.orEmpty())).append("\">")
-                append("<div class=\"example-group-label\">")
+                // All together, where nothing groups them
+                if (sides.size > 1 || side.groups.size > 1) append("<div class=\"example-group-label\">") else append("<div hidden>")
                 when {
                     group.particle == null -> append("Other")
                     side.before -> append("<span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(group.particle)).append("〜</span>")

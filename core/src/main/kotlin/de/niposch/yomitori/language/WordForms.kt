@@ -1,5 +1,6 @@
 package de.niposch.yomitori.language
 
+import de.niposch.yomitori.japanese.Grammar
 import java.text.Normalizer
 
 /**
@@ -61,6 +62,21 @@ object WordForms {
         val tenses = spec.tenses.filter { t -> parts.any { it.rest in t.keys } }.map { it.name + ": " + it.info }
         val cases = parts.flatMap { it.cases }.distinct().mapNotNull { case -> CASES[case]?.let { case.replaceFirstChar(Char::uppercase) + ": " + caseInfo(spec, case, it) } }
         return (tenses + if (tenses.isEmpty()) cases else emptyList()).distinct().joinToString("\n").ifEmpty { null }
+    }
+
+    /** The tenses and cases of [language], as constructions to read about; "subjunctive" is es_subjunctive */
+    fun points(language: Language): List<Grammar.Point> {
+        val spec = LANGUAGES[language.code] ?: return emptyList()
+        fun point(name: String, info: String, kind: String) =
+            Grammar.Point("${language.code}_" + name.lowercase().replace(Regex("[^\\p{L}]+"), "_").trim('_'), name, null, info, kind, "", "", emptyList(), emptyList(), language.code)
+        return (spec.tenses.map { point(it.name, it.info, "Verbs") } + spec.lines.filter { it !== PLURAL && it !== FEMININE }.map { line -> point(line.name, line.info, if ("v" in line.kinds) "Verbs" else "Adjectives") } +
+            spec.nounCases.map { point(it.replaceFirstChar(Char::uppercase), caseInfo(spec, it, CASES.getValue(it)), "Cases") }).distinctBy { it.id }
+    }
+
+    /** The names of the tenses an inflection with [label] is of, as [points] has them */
+    fun tenses(language: String, label: String): Set<String> {
+        val parts = parts(label) ?: return emptySet()
+        return LANGUAGES[language]?.tenses.orEmpty().filter { t -> parts.any { it.rest in t.keys } }.mapTo(HashSet()) { it.name }
     }
 
     /** Whether [form] is [other] as written: without the marks only dictionaries write */
