@@ -6,7 +6,7 @@ import kotlin.math.ln
 
 /**
  * Which of the languages someone learns a text is in: by its script where that tells them apart
- * (Japanese beside Spanish), else by the small words every text is full of (Spanish beside German).
+ * (Japanese beside Spanish), else by its words and letters (Spanish beside German, Ukrainian beside Russian).
  */
 object LanguageGuess {
     /** At least this part of a text's letters are its script's */
@@ -18,6 +18,10 @@ object LanguageGuess {
     /** So many small words of another language than the one read a whole screen has to have, a text tapped */
     private const val ON_SCREEN = 8
     private const val IN_TEXT = 2
+
+    /** By how much another language of the same script has to be likelier than the one read ([scores]), for a whole screen and for a text tapped */
+    private const val SURE_ON_SCREEN = 15.0
+    private const val SURE_IN_TEXT = 4.0
 
     /**
      * The one of [learned] that [text] is in; [current], the one read now, unless another is much
@@ -50,15 +54,17 @@ object LanguageGuess {
         if (group.isEmpty()) return current
         val stays = current.script == script
         if (stays && group.size == 1) return current
-        val words = Words.of(text).map { text.substring(it).lowercase() }
-        val small = group.associateWith { smallWords(words, it) }
-        val likeliest = group.maxBy { small.getValue(it) }
-        val count = small.getValue(likeliest)
-        val sure = count >= (if (screen) ON_SCREEN else IN_TEXT) && count >= words.size * SMALL
-        if (stays) return if (sure && count >= 2 * (small[current] ?: 0)) likeliest else current
+        val scores = if (group.size > 1) scores(text, group) else emptyMap()
+        val likeliest = group.maxBy { scores[it] ?: 0.0 }
+        // The small words two languages share (Russian's and Ukrainian's на, не, у) say nothing of which it is, the other words and the letters do
+        if (stays) return if (scores.getValue(likeliest) - scores.getValue(current) >= (if (screen) SURE_ON_SCREEN else SURE_IN_TEXT)) likeliest else current
         // From another script to Latin letters: a screen in Japanese has some too
-        if (script == Script.LATIN && screen && !sure) return current
-        return if (sure || group.size == 1) likeliest else group.first()
+        if (script == Script.LATIN && screen) {
+            val words = Words.of(text).map { text.substring(it).lowercase() }
+            val count = group.maxOf { smallWords(words, it) }
+            if (count < ON_SCREEN || count < words.size * SMALL) return current
+        }
+        return likeliest
     }
 
     private fun small(language: Language) = TranslateDirection.COMMON[language.code].orEmpty()
@@ -68,10 +74,26 @@ object LanguageGuess {
     private val commonWords = ConcurrentHashMap<String, Map<String, Int>>()
 
     /** The commonest words of [language], if it has an alphabet, by how common they are (scripts/make-common-words.py) */
-    private fun commonWords(language: Language): Map<String, Int> = commonWords.getOrPut(language.code) {
-        LanguageGuess::class.java.getResourceAsStream("common-words.txt")!!.bufferedReader().useLines { lines ->
-            lines.firstOrNull { it.startsWith(language.code + " ") }?.split(' ')?.drop(1)?.withIndex()?.associate { (rank, word) -> word to rank }.orEmpty()
+    private fun commonWords(language: Language): Map<String, Int> {
+        if (!commonWords.containsKey(language.code)) prepare(listOf(language))
+        return commonWords.getValue(language.code)
+    }
+
+    /** Loads the words of [languages] that aren't yet, in one go through their file: ahead of the first [of], which waits for them otherwise */
+    fun prepare(languages: List<Language>) {
+        val missing = languages.map { it.code }.filterTo(HashSet()) { !commonWords.containsKey(it) }
+        if (missing.isEmpty()) return
+        LanguageGuess::class.java.getResourceAsStream("common-words.txt")!!.bufferedReader().use { reader ->
+            while (missing.isNotEmpty()) {
+                val line = reader.readLine() ?: break
+                val code = line.substringBefore(' ')
+                if (!missing.remove(code)) continue
+                val words = HashMap<String, Int>()
+                line.split(' ').forEachIndexed { i, word -> if (i > 0) words[word] = i - 1 }
+                commonWords[code] = words
+            }
         }
+        for (code in missing) commonWords[code] = emptyMap()
     }
 
     /** What an unknown word counts as, by rank; what the commonest do; and a small one */
@@ -115,19 +137,25 @@ object LanguageGuess {
         val most = shares.values.maxOrNull() ?: 0.0
         val group = if (most >= IN_PICTURE) shares.filterValues { it == most }.keys.toList() else learned.filter { it.script == Script.LATIN }
         if (group.isEmpty()) return usual
+        val scores = scores(text, group)
+        val best = scores.values.max()
+        fun best(language: Language) = scores[language] == best
+        return surest.takeIf { it.hasKanji && best(it) } ?: usual.takeIf(::best) ?: group.first(::best)
+    }
+
+    /** How likely [text] is in each of [group], languages of one script, by its words and the letters only some of them have */
+    private fun scores(text: String, group: List<Language>): Map<Language, Double> {
         // uscita of l'uscita, but don't and I've as they are
         val words = Words.of(text).map { text.substring(it).lowercase().replace('’', '\'') }.map { word -> word.substringAfterLast('\'').takeIf { it.length >= ELIDED } ?: word }
         val accents = text.lowercase().filter { it in ALL_LETTERS }
         // How likely each language's words are, as its commoner ones are the likelier (by Zipf's law)
+        prepare(group)
         fun score(language: Language): Double {
             val own = LETTERS[language.code].orEmpty()
             val ranks = commonWords(language)
             return -words.sumOf { word -> if (word in small(language)) SMALL_WORD else ln((ranks[word] ?: NO_WORD) + FIRST) } - accents.count { it !in own } * FOREIGN_LETTER
         }
-        val scores = group.associateWith(::score)
-        val best = scores.values.max()
-        fun best(language: Language) = scores[language] == best
-        return surest.takeIf { it.hasKanji && best(it) } ?: usual.takeIf(::best) ?: group.first(::best)
+        return group.associateWith(::score)
     }
 
     /** Whether [text], read in a picture, has enough of [language]'s script to be in it, though there may be Latin letters beside it */

@@ -30,6 +30,32 @@ class LanguageGuessTest {
     }
 
     @Test
+    fun closeLanguagesAreToldApart() {
+        val texts = mapOf(
+            "uk" to "Київ — столиця та найбільше місто України. Місто розташоване на півночі країни, на берегах Дніпра. У місті багато музеїв і театрів.",
+            "ru" to "Москва — столица России, город на реке Москве. В городе много музеев и театров, а также самое старое метро страны.",
+            "es" to "Lisboa es la capital de Portugal. La ciudad está en la orilla del río y tiene muchos museos y teatros.",
+            "pt" to "Lisboa é a capital de Portugal. A cidade fica na margem do rio e tem muitos museus e teatros.",
+            "it" to "Roma è la capitale d'Italia. La città si trova sulle rive del fiume e ha molti musei e teatri.",
+            "cs" to "Praha je hlavní město České republiky. Leží na řece Vltavě a má mnoho muzeí a divadel.",
+            "pl" to "Warszawa jest stolicą Polski. Leży nad rzeką Wisłą i ma wiele muzeów i teatrów.",
+            "nl" to "Amsterdam is de hoofdstad van Nederland. De stad ligt aan het water en heeft veel musea en theaters.",
+            "de" to "Berlin ist die Hauptstadt von Deutschland. Die Stadt liegt an der Spree und hat viele Museen und Theater.",
+            "sv" to "Stockholm är Sveriges huvudstad. Staden ligger vid vattnet och har många museer och teatrar.",
+        )
+        for ((language, text) in texts) for (other in texts.keys) for (screen in listOf(true, false)) {
+            if (Language.of(other).script != Language.of(language).script) continue
+            assertEquals("$language, not $other", language, guess(text, "$other $language", screen))
+            assertEquals("$language beside $other", language, guess(text, "$language $other", screen))
+        }
+        // The page around it in English
+        val buttons = "Home Search Library Settings Share Save Follow Sign in More Help "
+        assertEquals("es", guess(buttons + texts["es"], "es en", screen = true))
+        assertEquals("uk", guess(buttons + texts["uk"], "ru uk en", screen = true))
+        assertEquals("ru", guess("Настройки", "ru uk", screen = true))
+    }
+
+    @Test
     fun aBoxInAnotherLanguageIsSaidToBeOnlyIfItsClear() {
         val learned = listOf(Language.of("ja"), Language.of("es"))
         fun elsewhere(text: String, current: Int) = LanguageGuess.elsewhere(text, learned, learned[current])?.code

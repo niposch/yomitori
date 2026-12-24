@@ -1,5 +1,8 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.LanguageGuess
+import kotlin.concurrent.thread
 import de.niposch.yomitori.settings.withProfile
 import de.niposch.yomitori.settings.Profiles
 import android.accessibilityservice.AccessibilityService
@@ -54,6 +57,9 @@ class YomitoriAccessibilityService : AccessibilityService() {
         button = FloatingButton(this, ::captureAndShow).also(FloatingButton::start)
         // In case Yomitori stopped while it had the keyboard hidden
         softKeyboardController.setShowMode(SHOW_MODE_AUTO)
+        // What tells languages of one script apart, so that the first scan needn't wait for it
+        val alike = ActiveLanguage.learned().groupBy { it.script }.values.filter { it.size > 1 }.flatten()
+        if (alike.isNotEmpty()) thread(priority = Thread.MIN_PRIORITY) { LanguageGuess.prepare(alike) }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

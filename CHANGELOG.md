@@ -24,6 +24,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Results are short in every tab**: EN, DE and the others show a word as simply as All does, with *All details* for the rest.
 - **For Kikitori's *Get ready***: the words and grammar of a video's lines in every language.
 - Fixed: the sheet sometimes opened with the word looked up before for a moment, after it was closed or another app was opened over it.
+- **Languages that look alike are told apart**: with Russian and Ukrainian chosen, *Automatic* could take a Ukrainian page for a Russian one and find nothing. The same goes for Spanish beside French or Portuguese, and Czech beside Polish.
 
 ## 6.8.0
 
