@@ -23,8 +23,8 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Words explained in the language you're learning**: *Settings → Explain words in the language I'm learning* puts German definitions first for German, Japanese ones for Japanese, and so on for all 18 languages, each on its own. Your main language and English stay under *All details*, and fill the gaps. Nearly every common word is there for most languages, about two thirds for Chinese and a third for Ukrainian.
 - **Results are short in every tab**: EN, DE and the others show a word as simply as All does, with *All details* for the rest.
 - **For Kikitori's *Get ready***: the words and grammar of a video's lines in every language.
-- Fixed: the sheet sometimes opened with the word looked up before for a moment, after it was closed or another app was opened over it.
 - **Languages that look alike are told apart**: with Russian and Ukrainian chosen, *Automatic* could take a Ukrainian page for a Russian one and find nothing. The same goes for Spanish beside French or Portuguese, and Czech beside Polish.
+- Fixed: the sheet sometimes opened with the word looked up before for a moment, after it was closed or another app was opened over it.
 
 ## 6.8.0
 
