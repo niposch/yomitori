@@ -387,6 +387,7 @@ class LookupSession(
         collapsible = { settings.definitionsCollapsible }, kanjiByDictionary = { settings.kanjiByDictionary }, deckWords = host::deckWords, kanjiRule = host::kanjiRule, wordRule = host::wordRule,
         headwordMarks = { settings.headwordMarks(dictionaries.enabledDictionaries().map { it.title }) },
         existingForms = dictionaries::existingForms, commonestFirst = translator::commonestFirst,
+        wordForms = { word -> dictionaries.wordForms(word).also { if (it == null) prepareWordForms() } },
     )
 
     /** The dictionaries whose styles the results page has, or are on their way to it */
@@ -743,6 +744,35 @@ class LookupSession(
                 .onFailure { host.log("Finding words with $word failed", it) }.getOrNull() ?: return@execute
             host.log("Finding words with $word took ${now() - started} ms")
             set(words)
+        }
+    }
+
+    /** Whether the dictionaries are getting their words' forms ready for this ([prepareWordForms]) */
+    @Volatile private var preparingForms = false
+
+    /**
+     * Gets the dictionaries' word forms ready, once for each dictionary, which takes a while for
+     * big ones, and puts them in the results shown then, which were made without.
+     */
+    private fun prepareWordForms() {
+        if (preparingForms) return
+        preparingForms = true
+        val started = now()
+        host.log("Sorting the dictionaries' word forms")
+        dictionaries.prepareForms({
+            preparingForms = false
+            host.log("Sorting the word forms failed", it)
+        }) {
+            preparingForms = false
+            host.log("Sorting the word forms took ${now() - started} ms")
+            host.onMain {
+                val terms = shown?.result?.terms ?: return@onMain
+                worker.execute {
+                    val scripts = runCatching { terms.distinctBy { it.expression }.mapNotNull(html::laterForms) }
+                        .onFailure { host.log("Showing the word forms failed", it) }.getOrNull() ?: return@execute
+                    host.onMain { for (script in scripts) host.runScript(script) }
+                }
+            }
         }
     }
 

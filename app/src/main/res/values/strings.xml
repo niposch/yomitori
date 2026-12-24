@@ -187,6 +187,8 @@
     <string name="profile_is_edited">Settings shown</string>
     <string name="profile_unused">Not used: list apps for it, or make it the default</string>
     <string name="profile_subtitle">Profile: %1$s</string>
+    <string name="profile_switch">%1$s ▾</string>
+    <string name="profile_manage">Edit profiles…</string>
     <string name="profile_menu_edit">Show its settings</string>
     <string name="profile_menu_default">Use by default</string>
     <string name="profile_menu_apps">Apps…</string>

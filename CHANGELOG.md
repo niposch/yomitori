@@ -12,6 +12,9 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 ## 6.8.0
 
 - **More languages than Japanese**: Yomitori looks words up in 18 languages now, English, Spanish, French, German and Korean among them. Choose one or several at the first start or in the settings; each has its own dictionaries, voice and Anki deck. With several, tap text in any of them.
+- **Grammar for the other languages**: a word says what it is and the forms to learn with it (*noun, neuter (das) · plural Häuser*), and **Conjugation ▸** or **Forms ▸** under it has them all: a verb's tenses by person, a noun's and an adjective's cases, Korean's speech levels. The form you looked up is marked, and a tap on a tense or a case says what it's for. It comes from the dictionaries you have, offline; the first lookup gets them ready, which takes a moment once. Chinese words have no forms, and Turkish verbs only their main ones.
+- **Switch profiles from every settings page**: the button at the top right has the profile's name, and a tap changes to another's settings, on the same page.
+- **Results in the other languages are short at first too**, after a tab was chosen in Japanese.
 - **For Kikitori's *Get ready***: Yomitori says which words and grammar in a video's lines you may not know yet.
 - **Anki in one step**: *Settings → Anki → Connect AnkiDroid* is a page of its own with three short questions: new to Anki or not, which deck, and how the cards should look, shown as they'll be. Back goes one question back. No AnkiConnect and no computer.
 - **Your decks are noticed**: new cards can go into a deck you have and look like the others in it, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.

@@ -624,6 +624,91 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
         if (!writing.renameTo(reverseFile)) throw IOException("Couldn't move ${reverseFile.name} into place")
     }
 
+    // ---- Forms of words ------------------------------------------------------------------------
+
+    private val formsFile = File(file.path + ".forms")
+
+    @Volatile
+    private var forms: Pair<RandomAccessFile, SortedTable?>? = null
+
+    /** Which tags say a term is only a form of another word */
+    private val formTags by lazy { BooleanArray(strings.size) { FORM_TAG in strings[it].split(' ') } }
+
+    /** Whether it has terms that are only forms of other words, tagged so, as Wiktionary's dictionaries have */
+    val hasForms: Boolean get() = formTags.any { it }
+
+    /** Whether [formsOf] can be asked: [buildForms] was done, or there's nothing to do */
+    fun formsReady(): Boolean = !hasForms || formsFile.exists()
+
+    /** The terms that are forms of [word], with their glossaries, in the order they came; none before [buildForms] */
+    fun formsOf(word: String, dictionary: String, priority: Int): List<TermEntry> {
+        val cursor = formsTable()?.cursor() ?: return emptyList()
+        if (!cursor.find(word.toByteArray(Charsets.UTF_8))) return emptyList()
+        val r = cursor.value()
+        var id = 0
+        val ids = List(r.varint()) { id += r.varint(); id }
+        val glossaries = glossaries(ids.map { it.toLong() })
+        return ids.map { term(it, dictionary, priority).copy(glossary = glossaries.getValue(it.toLong())) }
+    }
+
+    private fun formsTable(): SortedTable? {
+        forms?.let { return it.second }
+        return synchronized(formTags) {
+            forms?.let { return it.second }
+            if (!formsFile.exists()) return null
+            val f = RandomAccessFile(formsFile, "r")
+            // None if no word has any
+            val table = readHeader(f.channel, formsFile.name)[KEYS]?.let { (offset, length) -> SortedTable(map(f.channel, offset, length)) }
+            forms = f to table
+            table
+        }
+    }
+
+    /**
+     * Writes [formsFile]: every word with the terms that are its forms. Reads each of their
+     * glossaries, which takes a while; lookups go on meanwhile.
+     */
+    fun buildForms(): Unit = synchronized(formTags) {
+        if (formsReady()) return
+        val writing = File(formsFile.path + ".writing")
+        try {
+            ExternalSorter(File(formsFile.path + ".sort")).use { sorter ->
+                val ids = ArrayList<Long>(FORMS_READ)
+                fun flush() {
+                    // Backwards, so that a block is inflated once, as far as its last glossary
+                    for ((id, glossary) in glossaries(ids.asReversed())) for (word in Yomitan.formsOf(glossary)) {
+                        val key = word.toByteArray(Charsets.UTF_8)
+                        sorter.add(key, 0, key.size, id)
+                    }
+                    ids.clear()
+                }
+                for (id in 0 until termCount) {
+                    if (!isForm(id)) continue
+                    ids += id.toLong()
+                    if (ids.size == FORMS_READ) flush()
+                }
+                flush()
+                FileBuilder(writing).use { b ->
+                    keysTable(b, sorter, File(writing.path + ".table"), null)
+                    b.finish()
+                }
+            }
+            if (!writing.renameTo(formsFile)) throw IOException("Couldn't move ${formsFile.name} into place")
+        } finally {
+            writing.delete()
+        }
+    }
+
+    private fun isForm(id: Int): Boolean {
+        val r = record(id)
+        r.zigzag() // sequence
+        r.varint() // glossary block
+        r.varint() // and place in it
+        r.string() // expression
+        r.string() // reading
+        return formTags[r.varint()]
+    }
+
     // ---- Export --------------------------------------------------------------------------------
 
     /** How long [writePortable] writes */
@@ -654,6 +739,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
             inflater.end()
         }
         reverse?.first?.close()
+        forms?.first?.close()
         raf.close()
     }
 
@@ -1848,6 +1934,12 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
 
         /** The only section of a ".rev" file */
         private const val REVERSE_KEYS = 15
+
+        /** The tag of Wiktionary's terms that are only forms of another ([hasForms]) */
+        private const val FORM_TAG = "non-lemma"
+
+        /** How many glossaries [buildForms] reads at once, a few blocks' */
+        private const val FORMS_READ = 256
 
         private const val KEY_FILTER = 16
         private const val META_FILTER = 17

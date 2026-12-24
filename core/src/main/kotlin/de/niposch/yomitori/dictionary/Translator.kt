@@ -10,6 +10,7 @@ import de.niposch.yomitori.japanese.TextVariants
 import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.Script
+import de.niposch.yomitori.language.WordForm
 import de.niposch.yomitori.language.Words
 import kotlin.math.ln
 
@@ -88,6 +89,13 @@ interface DictionaryStore {
 
     /** Those of [forms] that are a term's expression or reading in a dictionary turned on */
     fun existingForms(forms: Collection<String>): Set<String> = emptySet()
+
+    /**
+     * The forms of [word] that the dictionaries turned on have as terms of their own
+     * ([Yomitan.FormOf]): from the first that has any. Null while they still have to be sorted
+     * by their words ([DictionaryDb.prepareForms]).
+     */
+    fun wordForms(word: String): List<WordForm>? = emptyList()
 }
 
 /**

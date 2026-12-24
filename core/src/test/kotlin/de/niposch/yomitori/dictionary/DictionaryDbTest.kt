@@ -59,6 +59,47 @@ class DictionaryDbTest {
     }
 
     @Test
+    fun wordsKnowTheirForms() {
+        val file = temp.newFile("wty-fr-en.zip")
+        ZipOutputStream(file.outputStream()).use { zip ->
+            fun put(name: String, text: String) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray())
+                zip.closeEntry()
+            }
+            // More than are read at once, and one that's a form of two words
+            val others = (1..600).joinToString("") { """,["w${it}s","","non-lemma","",0,[["w$it",["plural"]]],0,""]""" }
+            put("index.json", """{"title":"wty-fr-en","revision":"1","format":3}""")
+            put("term_bank_1.json", """[["être","","v","v",0,["to be"],0,""],["suis","","non-lemma","v",0,[["être",["first-person singular present indicative"]],["suivre",["first-person singular present indicative"]]],0,""],["sommes","","non-lemma","v",0,[["être",["first-person plural present indicative"]]],0,""]$others]""")
+        }
+        val db = db()
+        val id = db.import(file) {}.id
+        assertNull(db.wordForms("être"))
+        val ready = java.util.concurrent.CountDownLatch(1)
+        db.prepareForms({ throw it }) { ready.countDown() }
+        assertTrue(ready.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        val present = "first-person singular present indicative"
+        assertEquals(listOf("suis" to listOf(present), "sommes" to listOf("first-person plural present indicative")), db.wordForms("être")!!.map { it.text to it.labels })
+        assertEquals(listOf("suis"), db.wordForms("suivre")!!.map { it.text })
+        assertEquals(listOf("w600s"), db.wordForms("w600")!!.map { it.text })
+        assertEquals(emptyList<Any>(), db.wordForms("suis"))
+        // They stay with the dictionary, and go with it
+        assertEquals(2, db().wordForms("être")!!.size)
+        assertTrue(folder.listFiles()!!.any { it.name.endsWith(".forms") })
+        db.delete(id)
+        assertEquals(emptyList<Any>(), db.wordForms("être"))
+        // Windows keeps files that are mapped
+        if (File.separatorChar == '/') assertEquals(emptyList<String>(), folder.list()!!.toList())
+    }
+
+    @Test
+    fun aDictionaryWithoutFormsIsReady() {
+        val db = db()
+        db.import(zip("Words", "犬" to "dog")) {}
+        assertEquals(emptyList<Any>(), db.wordForms("犬"))
+    }
+
+    @Test
     fun kindsAreDetectedAndCanBeSet() {
         val db = db()
         db.import(zip("Words", "犬" to "dog")) {}
