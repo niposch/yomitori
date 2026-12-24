@@ -1128,8 +1128,9 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
 
         fun copy(from: File) = FileInputStream(from).use { input -> copy(input.channel, 0, from.length()) }
 
-        /** A Bloom filter section of the keys whose [hashes] are the first [n] */
-        fun bloomFilter(id: Int, hashes: LongArray, n: Int) {
+        /** A Bloom filter section of the keys with these [hashes] */
+        fun bloomFilter(id: Int, hashes: Longs) {
+            val n = hashes.size
             val bits = maxOf(64L, n.toLong() * BLOOM_BITS)
             val words = LongArray(((bits + 63) / 64).toInt())
             for (k in 0 until n) for (i in 0 until BLOOM_HASHES) {
@@ -1224,6 +1225,34 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
         override fun close() {
             runCatching { out.close() }
             temp.delete()
+        }
+    }
+
+    /**
+     * Numbers, one after another, in pieces: an array that doubles would need three times their
+     * room while it grows, too much for a phone with the millions of forms of the French Wiktionary.
+     */
+    internal class Longs {
+        private val pieces = ArrayList<LongArray>()
+        var size = 0
+            private set
+
+        operator fun plusAssign(value: Long) {
+            if (size and PIECE - 1 == 0) pieces += LongArray(PIECE)
+            pieces[size ushr PIECE_BITS][size and PIECE - 1] = value
+            size++
+        }
+
+        operator fun get(i: Int): Long = pieces[i ushr PIECE_BITS][i and PIECE - 1]
+
+        fun clear() {
+            pieces.clear()
+            size = 0
+        }
+
+        private companion object {
+            const val PIECE_BITS = 12
+            const val PIECE = 1 shl PIECE_BITS
         }
     }
 
@@ -1435,8 +1464,8 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
         private val stringList = ArrayList<String>()
 
         /** Per term as they come: where its record starts, and its sequence */
-        private var recordOffsets = LongArray(1 shl 14)
-        private var sequences = LongArray(1 shl 14)
+        private val recordOffsets = Longs()
+        private val sequences = Longs()
         private var terms = 0
 
         /** Each glossary block's offset in the data section */
@@ -1559,12 +1588,8 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
                 record.zigzag(row.sequence).varint(block).varint(inBlock)
                     .varint(expression.size).bytes(expression).varint(reading.size).bytes(reading)
                     .varint(string(row.definitionTags)).varint(string(row.rules)).zigzag(row.score.toLong()).varint(string(row.termTags))
-                if (terms == recordOffsets.size) {
-                    recordOffsets = recordOffsets.copyOf(terms * 2)
-                    sequences = sequences.copyOf(terms * 2)
-                }
-                recordOffsets[terms] = recordsSize
-                sequences[terms] = row.sequence
+                recordOffsets += recordsSize
+                sequences += row.sequence
                 records.write(record.buffer, 0, record.size)
                 recordsSize += record.size
                 keys.add(expression, 0, expression.size, terms.toLong())
@@ -1652,19 +1677,14 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
             var rows = 0
             var key = ByteArray(64)
             var keyLength = -1
-            var hashes = LongArray(1024)
-            var keyCount = 0
+            val hashes = Longs()
             TableWriter(temp("table")).use { table ->
                 fun flush() {
                     if (keyLength < 0) return
                     value.size = 0
                     value.varint(rows).bytes(group.buffer, 0, group.size)
                     table.add(key, 0, keyLength, value.buffer, 0, value.size)
-                    if (filterId != null) {
-                        if (keyCount == hashes.size) hashes = hashes.copyOf(keyCount * 2)
-                        hashes[keyCount] = hash(key, 0, keyLength)
-                    }
-                    keyCount++
+                    if (filterId != null) hashes += hash(key, 0, keyLength)
                 }
                 sorter.forEachSorted { e ->
                     if (keyLength < 0 || compareBytes(e.key, 0, e.keyLength, key, 0, keyLength) != 0) {
@@ -1681,7 +1701,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
                 flush()
                 if (table.count > 0) table.finish(builder, id)
             }
-            if (filterId != null && keyCount > 0) builder.bloomFilter(filterId, hashes, keyCount)
+            if (filterId != null && hashes.size > 0) builder.bloomFilter(filterId, hashes)
         }
 
         /**
@@ -1751,6 +1771,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
             // numbered as they came, in their new order. Their glossaries stay in the order they came.
             records.close()
             val byId = sortedIndices(terms) { a, b -> sequences[a].compareTo(sequences[b]) }
+            sequences.clear()
             val ids = IntArray(terms).also { for ((id, t) in byId.withIndex()) it[t] = id }
             keysTable(builder, keys, temp("table"), ids)
             val meaningCount = if (meanings) meaningsTable(ids) else 0
@@ -2010,8 +2031,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
             var keyLength = -1
             var terms = IntArray(16)
             var n = 0
-            var hashes = LongArray(1024)
-            var keyCount = 0
+            val hashes = Longs()
             val postings = Bytes(64)
             TableWriter(temp).use { table ->
                 fun flush() {
@@ -2026,8 +2046,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
                         previous = terms[i]
                     }
                     table.add(key, 0, keyLength, postings.buffer, 0, postings.size)
-                    if (keyCount == hashes.size) hashes = hashes.copyOf(keyCount * 2)
-                    hashes[keyCount++] = hash(key, 0, keyLength)
+                    hashes += hash(key, 0, keyLength)
                 }
                 keys.forEachSorted { e ->
                     if (keyLength < 0 || compareBytes(e.key, 0, e.keyLength, key, 0, keyLength) != 0) {
@@ -2043,7 +2062,7 @@ class DictionaryFile private constructor(private val file: File) : Closeable {
                 flush()
                 if (table.count > 0) table.finish(b, KEYS)
             }
-            if (keyCount > 0) b.bloomFilter(KEY_FILTER, hashes, keyCount)
+            if (hashes.size > 0) b.bloomFilter(KEY_FILTER, hashes)
         }
 
         /** A 64-bit hash of [length] bytes of [bytes] at [start]: FNV-1a, mixed as MurmurHash3 finishes */
