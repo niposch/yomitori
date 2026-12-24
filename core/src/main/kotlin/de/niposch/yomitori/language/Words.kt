@@ -24,6 +24,15 @@ object Words {
         return from..to
     }
 
+    /** The word a tap at [at] means before anything's known of it: all of it but what's elided before the tap (Anthropic of d'Anthropic) */
+    fun tapped(text: CharSequence, at: Int): IntRange? {
+        val word = around(text, at) ?: return null
+        val from = (word.first until at).lastOrNull { text[it] in APOSTROPHES } ?: return word
+        return from + 1..word.last
+    }
+
+    private const val APOSTROPHES = "'’ʼ‘"
+
     /** All of [text]'s words, in their order */
     fun of(text: CharSequence): List<IntRange> {
         val out = mutableListOf<IntRange>()

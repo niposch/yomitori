@@ -8,6 +8,7 @@ import de.niposch.yomitori.japanese.Mazegaki
 import de.niposch.yomitori.japanese.Romaji
 import de.niposch.yomitori.japanese.TextVariants
 import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Context
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.Script
 import de.niposch.yomitori.language.WordForm
@@ -398,7 +399,7 @@ class Translator(
         if (!language.hasText(text.substring(word))) return null
         for (from in Words.starts(text, start)) {
             val ends = Words.ends(text, from, maxOf(until, start + 1), MAX_WORDS, MAX_PHRASE)
-            val terms = match(ends.flatMap { spelled(text.substring(from, it), after = text.substring(it)) }, definitions)
+            val terms = match(ends.flatMap { spelled(text.substring(from, it), after = text.substring(it)) }, definitions, participle = Context.afterAuxiliary(language.code, text, from))
             val matched = from + (terms.firstOrNull()?.source?.length ?: continue)
             if (matched > start) return LookupResult(from, matched, terms, emptyList())
         }
@@ -416,7 +417,12 @@ class Translator(
         val next = after.trimStart()
         val goesOn = language.separable && source.any(Char::isWhitespace) && next.firstOrNull()?.isLetterOrDigit() == true &&
             next.takeWhile(Char::isLetter).lowercase() !in CONJUNCTIONS
-        val fits: ((TermEntry) -> Boolean)? = if (goesOn) { entry -> ' ' in entry.expression } else null
+        val fits: ((TermEntry) -> Boolean)? = when {
+            goesOn -> { entry -> ' ' in entry.expression }
+            // Its parts instead, which the tap is on one of
+            Context.isElided(language.code, source) -> { entry -> "contr" !in entry.definitionTags.split(' ') }
+            else -> null
+        }
         return language.variants(source.replace(SPACES, " ")).flatMap { variant ->
             language.deinflect(variant.text).map { Candidate(it.text, source, it.conditions, it.inflections, variant.text, variant.steps, fits = fits) }
         }
@@ -520,7 +526,7 @@ class Translator(
      * "adverbial") finds that word, its rules added to the inflections, as Yomitan's
      * "Use deinflections"; after all the others, as Yomitan has them.
      */
-    private fun match(candidates: List<Candidate>, definitions: Boolean = true, more: ((longest: Int) -> List<Candidate>)? = null): List<TermGroup> {
+    private fun match(candidates: List<Candidate>, definitions: Boolean = true, participle: Boolean = false, more: ((longest: Int) -> List<Candidate>)? = null): List<TermGroup> {
         val options = options()
         val matched = LinkedHashMap<TermEntry, Candidate>()
         val viaForms = ArrayList<Candidate>()
@@ -535,7 +541,10 @@ class Translator(
             viaForms.filter { it.conditions != 0 && it.form !in words }.map { Candidate(it.form, it.source, 0, it.inflections, it.transformed, it.steps, it.fit, it.fits) }
         }
         if (any.isNotEmpty()) match(any, options, matched, null)
-        return results(matched, (candidates + extra + viaForms + any).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions)
+        // What the dictionary says a form is, which the rules know less well (commis: "Preterite")
+        val said = if (language().code in RULES_SAY) emptyMap() else viaForms.filter { it.inflections.size == 1 }
+            .groupBy({ it.form to it.source }) { it.inflections.single() }
+        return results(matched, (candidates + extra + viaForms + any).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions, said = said, participle = participle)
     }
 
     /**
@@ -944,6 +953,8 @@ class Translator(
         more: Boolean = false,
         shortestFirst: Boolean = false,
         otherSpellings: Boolean = false,
+        said: Map<Pair<String, String>, List<String>> = emptyMap(),
+        participle: Boolean = false,
     ): List<TermGroup> {
         val matched = withoutNames(withoutForms(found))
         val groups = group(matched.keys, grouping())
@@ -960,11 +971,14 @@ class Translator(
                 .sortedBy { !it.primary }
             val first = headwords.first()
             val names = headwords.mapTo(HashSet()) { it.expression }
+            val labels = said[first.expression to candidate.source].orEmpty()
+            // It's after avoir: the verb's participle rather than a noun written the same
+            val fitting = participle && labels.any(Context::isParticiple)
             val term = TermGroup(
                 expression = first.expression,
                 reading = first.reading,
                 source = candidate.source,
-                inflections = candidate.inflections,
+                inflections = if (candidate.inflections.size != 1 || labels.isEmpty()) candidate.inflections else listOf(Context.likeliest(labels, participle)),
                 entries = entries.sortedWith(compareBy<TermEntry> { it.priority }.thenByDescending { it.score }),
                 meta = meta.filter { it.expression in names }.sortedBy { it.priority },
                 deinflected = candidate.form,
@@ -973,7 +987,7 @@ class Translator(
             )
             // Found by meaning, any spelling is as good (食べる and 喰べる)
             val exact = candidate.fit > 0 || candidate.form == first.expression
-            Sortable(term, candidate.steps, exact, frequencyOrder(term, sort), agreed(entries, matched, candidate.fit), candidate.form.codePointCount(0, candidate.form.length), unlikely = if (japanese) 0.0 else unlikely(candidate, frequencyOrder(term, sort), sort))
+            Sortable(term, candidate.steps, exact, frequencyOrder(term, sort), agreed(entries, matched, candidate.fit), candidate.form.codePointCount(0, candidate.form.length), unlikely = if (japanese) 0.0 else if (fitting) -1.0 else unlikely(candidate, frequencyOrder(term, sort), sort))
         }.sortedWith(if (shortestFirst) SHORTEST_FIRST else ORDER)
         val words = sorted.map { it.term }
         val shown = spellingsAfterWords(if (otherSpellings) withOtherSpellings(words) else words).let { terms ->
@@ -1373,6 +1387,9 @@ class Translator(
         const val MAX_WORDS = 7
         const val MAX_PHRASE = 80
         val SPACES = Regex("\\s+")
+
+        /** Languages whose inflections are named by the rules, not as a dictionary has them */
+        val RULES_SAY = setOf("ja", "en", "ko")
 
         /** The rank words the frequency list doesn't have are taken to have */
         const val UNRANKED = 200_000L

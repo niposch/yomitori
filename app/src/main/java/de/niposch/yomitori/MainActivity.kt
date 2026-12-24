@@ -69,6 +69,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -296,6 +297,20 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) importFrom(intent)
     }
 
+    /** Which language screens are read in: found out by itself, or one of those learned, if there are several */
+    private fun setUpScannerLanguage() {
+        val learned = Languages.learned(this)
+        findViewById<View>(R.id.scanner_language_part).visibility = if (learned.size > 1) View.VISIBLE else View.GONE
+        val profiles = Profiles(this)
+        val group = findViewById<RadioGroup>(R.id.scanner_language)
+        for (language in listOf(null) + learned) group.addView(RadioButton(this).apply {
+            id = View.generateViewId()
+            text = if (language == null) getString(R.string.language_auto) else Languages.label(language)
+            isChecked = language?.code == profiles.scannerLanguage
+            setOnClickListener { profiles.scannerLanguage = language?.code }
+        }, RadioGroup.LayoutParams(RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT))
+    }
+
     /** The scanner's page: how it works, what holding text does, the line under what was found, and which icons are beside the round button */
     private fun setUpScanner() {
         val settings = ScannerSettings(this)
@@ -305,6 +320,7 @@ class MainActivity : Activity() {
             isChecked = settings.underline
             setOnCheckedChangeListener { _, on -> settings.underline = on }
         }
+        setUpScannerLanguage()
         findViewById<RadioGroup>(R.id.scanner_hold).apply {
             check(if (settings.holdTranslates) R.id.scanner_hold_translate else R.id.scanner_hold_select)
             setOnCheckedChangeListener { _, id -> settings.holdTranslates = id == R.id.scanner_hold_translate }

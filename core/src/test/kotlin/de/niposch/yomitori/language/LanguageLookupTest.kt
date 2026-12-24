@@ -26,8 +26,8 @@ class LanguageLookupTest {
             val word = w.substringBefore('#').substringBefore('/').substringBefore('<')
             if ('#' in w) ranks[word] = w.substringAfter('#').toInt()
             val rules = w.substringBefore('#').substringAfter('/', "")
-            val glossary = if ('<' in w) """[["${w.substringBefore('#').substringAfter('<')}",["form"]]]""" else """["$word"]"""
-            TermEntry(word, word, "", rules, 0, glossary, 0, "", "Test", 1)
+            val glossary = if ('<' in w) """[["${w.substringBefore('#').substringAfter('<').substringBefore('=')}",["${w.substringAfter('=', "form")}"]]]""" else """["$word"]"""
+            TermEntry(word, word, if (rules == "contr") rules else "", rules, 0, glossary, 0, "", "Test", 1)
         }
 
         override fun findTerms(forms: Collection<String>) = terms.filter { it.expression in forms }
@@ -71,6 +71,25 @@ class LanguageLookupTest {
         assertEquals(listOf("homme") to "homme", tap(fr, "vu l’ho|mme là"))
         assertEquals("l’", tap(fr, "vu |l’homme là")?.second)
         assertEquals(listOf("aujourd'hui") to "Aujourd’hui", tap(fr, "Aujourd’h|ui"))
+    }
+
+    @Test
+    fun aParticipleComesAfterItsAuxiliary() {
+        val fr = translator("fr", "commis/n#900", "commettre/v#3000", "commis<commettre=past participle", "avoir/v#5", "d'avoir/contr")
+        assertEquals(listOf("commettre", "commis"), tap(fr, "suspecté d’avoir com|mis l’intrusion")?.first)
+        assertEquals(listOf("commettre", "commis"), tap(fr, "il n’a jamais com|mis")?.first)
+        // Not "de + avoir", which says nothing
+        assertEquals(listOf("avoir") to "avoir", tap(fr, "suspecté d’av|oir commis"))
+        assertEquals(listOf("commis", "commettre"), tap(fr, "le com|mis a dit")?.first)
+    }
+
+    @Test
+    fun aTapMeansTheWholeWord() {
+        fun word(text: String) = Words.tapped(text.replace("|", ""), text.indexOf('|'))?.let { text.replace("|", "").substring(it) }
+        assertEquals("Anthropic", word("pointe d’Anth|ropic de plus"))
+        assertEquals("Saint-Germain", word("à Saint-Ger|main."))
+        assertEquals("d’Anthropic", word("|d’Anthropic"))
+        assertNull(word("oui| non"))
     }
 
     @Test

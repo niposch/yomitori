@@ -13,6 +13,9 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 - **More languages than Japanese**: Yomitori looks words up in 18 languages now, English, Spanish, French, German and Korean among them. Choose one or several at the first start or in the settings; each has its own dictionaries, voice and Anki deck. With several, tap text in any of them.
 - **Grammar for the other languages**: a word says what it is and the forms to learn with it (*noun, neuter (das) · plural Häuser*), and **Conjugation ▸** or **Forms ▸** under it has them all: a verb's tenses by person, a noun's and an adjective's cases, Korean's speech levels. The form you looked up is marked, and a tap on a tense or a case says what it's for. It comes from the dictionaries you have, offline; the first lookup gets them ready, which takes a moment once. Chinese words have no forms, and Turkish verbs only their main ones.
+- **The scanner finds out the language by itself**: with several languages, each screen is read in the one it's in, a picture too. The language's button in the sheet (*FR auto*) or *Settings → Scanner* sets it to one language instead, for every screen, until you choose *Automatic* again.
+- **Only the word's sentence** is above its results, not the whole paragraph, with the word marked in it. Words no dictionary has, such as names, are marked whole too.
+- **The right word of two in French, Spanish and others**: after *avoir*, *commis* is first *commettre*, not the clerk, and *d'avoir* is looked up as *avoir*.
 - **Switch profiles from every settings page**: the button at the top right has the profile's name, and a tap changes to another's settings, on the same page.
 - **Results in the other languages are short at first too**, after a tab was chosen in Japanese.
 - **For Kikitori's *Get ready***: Yomitori says which words and grammar in a video's lines you may not know yet.
