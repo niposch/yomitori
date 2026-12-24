@@ -1052,6 +1052,18 @@ class ResultsHtmlTest {
         assertTrue(detailed, "setCalm(false);showResults(" in detailed && "class=\"in-short\"" !in detailed && "details-toggle" !in detailed)
     }
 
+    /** Each tab shows a result in short too, with what its own dictionaries say */
+    @Test
+    fun showsResultsInShortInEveryTab() {
+        val results = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA"), look = { ResultsHtml.Look(calm = true) })
+        fun entry(dictionary: String, glossary: String, priority: Int) = TermEntry("届く", "とどく", "", "v5", 0, glossary, 0, "", dictionary, priority)
+        val word = term.copy(entries = listOf(entry("Jitendex", """["to reach"]""", 1), entry("JMdict", """["to arrive"]""", 2), entry("JMdict de", """["ankommen"]""", 3), entry("Bilder", """[{"type": "image", "path": "a.png"}]""", 4)))
+        val tabs = ResultsHtml.Tabs(mapOf("Jitendex" to "EN", "JMdict" to "EN", "JMdict de" to "DE", "Bilder" to "IMG"), listOf("EN", "DE", "IMG"), kanji = true)
+        val html = results.Page(LookupResult(0, 6, listOf(word), emptyList()), null, emptyMap(), cards = false, tabs = tabs).show().replace("\\\"", "\"").replace("<\\/", "</")
+        val shorts = Regex("<div class=\"in-short\"([^>]*)><div class=\"sense\" dir=\"auto\">([^<]*)<").findAll(html).map { it.groupValues[1].substringAfter(" data-in=") + " " + it.groupValues[2] }.toList()
+        assertEquals(listOf("\"* EN\" to reach", "\"DE\" hidden ankommen"), shorts)
+    }
+
     @Test
     fun givesEachResultAShowMoreButton() {
         val page = ResultsHtml(ResultsHtml.Colors("#000000", "#666666", "#0055AA"))

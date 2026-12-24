@@ -529,13 +529,23 @@ class ResultsHtml(
             return whole
         }
 
-        /** The senses [term] shows in short, of the first of its dictionaries with any, an example sentence of that dictionary's, and its title */
-        private fun gist(term: TermGroup): Triple<List<String>, Meanings.Example?, String> {
-            for ((_, definitions) in term.definitions.groupBy { it.entry.dictionary }) {
+        /** What a result shows in short: [senses] of [dictionary] and an [example] sentence of its, in [tabs] ([ALL] and the others by name) */
+        private inner class Gist(val senses: List<String>, val example: Meanings.Example?, val dictionary: String, val tabs: List<String>)
+
+        /** What [term] shows in short: in All of the first of its dictionaries with any senses, in each other tab of the first of that tab's */
+        private fun gists(term: TermGroup): List<Gist> {
+            val tabsWithout = LinkedHashSet<String>().apply { add(ALL) }
+            if (tabs != null) term.definitions.mapNotNullTo(tabsWithout) { tabOf(it.entry.dictionary) }
+            val out = ArrayList<Gist>()
+            for ((dictionary, definitions) in term.definitions.groupBy { it.entry.dictionary }) {
+                val shownIn = listOf(ALL, tabOf(dictionary)).filterNotNull().filter { it in tabsWithout }
+                if (shownIn.isEmpty()) continue
                 val senses = definitions.flatMap { Meanings.senses(it.entry.glossary) }.distinct()
-                if (senses.isNotEmpty()) return Triple(senses, definitions.firstNotNullOfOrNull { Meanings.example(it.entry.glossary) }, definitions.first().entry.dictionary)
+                if (senses.isEmpty()) continue
+                out += Gist(senses, definitions.firstNotNullOfOrNull { Meanings.example(it.entry.glossary) }, dictionary, shownIn)
+                tabsWithout -= shownIn.toSet()
             }
-            return Triple(emptyList(), null, "")
+            return out
         }
 
         /**
@@ -544,9 +554,16 @@ class ResultsHtml(
          * without [Look.calm], waits behind "All details" (toggleDetails()). For who has words explained in
          * another main language than English, [dictionary] is named, and that it's in English if it is.
          */
-        private fun StringBuilder.inShort(senses: List<String>, example: Meanings.Example?, dictionary: String) {
+        private fun StringBuilder.inShort(gist: Gist) {
+            val senses = gist.senses
+            val example = gist.example
+            val dictionary = gist.dictionary
             val into = NativeDictionaries.into(dictionary) ?: "en"
-            append("<div class=\"in-short\" lang=\"").append(into).append("\">")
+            append("<div class=\"in-short\" lang=\"").append(into).append('"')
+            // Which of them shows follows the chosen tab (applyTab())
+            if (tabs != null) append(" data-in=\"").append(Html.escape(gist.tabs.joinToString(" "))).append('"')
+            if (ALL !in gist.tabs) append(" hidden")
+            append('>')
             val shown = senses.take(SHORT_SENSES)
             if (shown.size == 1) {
                 append("<div class=\"sense\" dir=\"auto\">").append(Html.escape(shown.single())).append("</div>")
@@ -684,12 +701,12 @@ class ResultsHtml(
 
         private fun StringBuilder.header(index: Int, term: TermGroup) {
             val group = spellings[index]
-            val (senses, example, source) = if (calm) gist(term) else Triple(emptyList(), null, "")
+            val gists = if (calm) gists(term) else emptyList()
             append("<div class=\"entry")
             if (group != null && group.first() != index) append(" unchosen")
             // Nothing to say in short (a dictionary of pictures): all of it from the start
-            if (calm && senses.isEmpty()) append(" detailed")
-            if (example != null) append(" has-example")
+            if (calm && gists.isEmpty()) append(" detailed")
+            if (gists.any { ALL in it.tabs && it.example != null }) append(" has-example")
             append('"')
             if (group != null) append(" data-spellings=\"").append(group.first()).append("\" data-index=\"").append(index).append('"')
             if (tabs != null) append(" data-tabs=\"").append(Html.escape(tabsOf(term).joinToString(" "))).append('"')
@@ -747,7 +764,7 @@ class ResultsHtml(
             comments?.let { comment(index, it(term.expression, term.reading)) }
             if (calm) forms()
             kanjiOf(index, term)
-            if (senses.isNotEmpty()) inShort(senses, example, source)
+            for (gist in gists) inShort(gist)
             if (index == 0 && grammar != null && grammarInResult) grammar(grammar)
             append("<ol class=\"definitions\" id=\"definitions$index\">")
         }
@@ -1650,11 +1667,18 @@ class ResultsHtml(
             function applyTab() {
               var bar = document.getElementById('tabs'), tab = bar ? bar.dataset.selected : '';
               document.body.classList.toggle('kanji-tab', tab === '${ResultTabs.KANJI}');
-              document.body.classList.toggle('one-tab', tab !== '');
               if (bar) bar.querySelectorAll('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab); });
               document.querySelectorAll('.entry[data-tabs]').forEach(function (e) {
                 e.hidden = tab !== '' && e.dataset.tabs.split(' ').indexOf(tab) < 0;
                 var tile = e.closest('.tile'); if (tile) tile.hidden = e.hidden;
+              });
+              document.querySelectorAll('.entry').forEach(function (e) {
+                var shorts = e.querySelectorAll(':scope > .in-short[data-in]'); if (!shorts.length) return;
+                var shown = null, all = tab === '' || tab === '${ResultTabs.KANJI}';
+                shorts.forEach(function (s) { s.hidden = s.dataset.in.split(' ').indexOf(all ? '$ALL' : tab) < 0; if (!s.hidden) shown = s; });
+                e.classList.toggle('has-example', !!shown && !!shown.querySelector('.example'));
+                if (!shown && !e.matches('.detailed')) { e.classList.add('detailed'); e.dataset.nothingShort = '1'; }
+                else if (shown && e.dataset.nothingShort) { e.classList.remove('detailed'); delete e.dataset.nothingShort; }
               });
               document.querySelectorAll('.tile[data-tabs]').forEach(function (t) { t.hidden = tab !== '' && t.dataset.tabs.split(' ').indexOf(tab) < 0; });
               document.querySelectorAll('ol.definitions > li[data-tab]').forEach(function (li) {
@@ -1995,8 +2019,7 @@ class ResultsHtml(
             append("function addStyles(sheets) { for (var name in sheets) { if (styled[name]) continue; styled[name] = true; ")
             append("var s = document.createElement('style'); s.textContent = sheets[name]; document.head.insertBefore(s, document.getElementById('look')); } }")
             append("function setCalm(on) { document.body.classList.toggle('calm', on); }")
-            // Whether results show in short: not in a tab, which is there to see that dictionary's
-            append("function inShort() { return document.body.matches('.calm:not(.one-tab)'); }")
+            append("function inShort() { return document.body.matches('.calm'); }")
             append("function toggleDetails(b) { var e = b.closest('.entry'), open = e.classList.toggle('detailed'); b.setAttribute('aria-expanded', open); collapsibleSoon(); ")
             append("var top = e.getBoundingClientRect().top; if (!open && top < 0) window.scrollBy(0, top); }")
             append("function setLook(css) { document.getElementById('look').textContent = css; }")
@@ -2099,6 +2122,9 @@ class ResultsHtml(
             append(GRAMMAR)
         }
 
+
+        /** All's name among the tabs a result's short version is for ([Page.Gist]) */
+        private const val ALL = "*"
 
         /** The rank tag's label: three bars, rising */
         private const val RANK_ICON = "<svg viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M1 7.5h2.6V11H1zM4.7 4.5h2.6V11H4.7zM8.4 1.5H11V11H8.4z\"/></svg>"
@@ -2441,15 +2467,16 @@ class ResultsHtml(
         .link { color: ${colors.accent}; text-decoration: underline; text-underline-offset: 2px; }
         .kanji-summary { margin-top: 4px; }
         /* In short (Look.calm, Page.inShort): the word, what it means and an example; the rest behind "All details".
-           Not in a tab, which shows its dictionary's definitions whole */
+           In a tab, what its first dictionary says; in the kanji's, only them */
         .in-short, .details-toggle { display: none; }
-        .calm:not(.one-tab) .entry:not(.detailed):not(.kanji) > :is(.headword-tags, ol.definitions, .long-toggle, .more-toggle, .conjugations, .words-with),
-        .calm:not(.one-tab) .entry:not(.detailed):not(.kanji) > .tags > :not(.anki):not(.anki-form):not(.common),
-        .calm:not(.one-tab) .entry:not(.detailed):not(.kanji) > .header :is(.comment-edit, .fold),
-        .calm:not(.one-tab) .entry.has-example:not(.detailed):not(.kanji) > .examples,
-        .calm:not(.one-tab) .entry.kanji .tag { display: none; }
-        .calm:not(.one-tab) .entry:not(.detailed):not(.folded):not(.kanji) > .in-short { display: block; }
-        .calm:not(.one-tab) .entry:not(.folded):not(.kanji) > .details-toggle { display: block; }
+        .calm .entry:not(.detailed):not(.kanji) > :is(.headword-tags, ol.definitions, .long-toggle, .more-toggle, .conjugations, .words-with),
+        .calm .entry:not(.detailed):not(.kanji) > .tags > :not(.anki):not(.anki-form):not(.common),
+        .calm .entry:not(.detailed):not(.kanji) > .header :is(.comment-edit, .fold),
+        .calm .entry.has-example:not(.detailed):not(.kanji) > .examples,
+        .calm .entry.kanji .tag { display: none; }
+        .calm:not(.kanji-tab) .entry:not(.detailed):not(.folded):not(.kanji) > .in-short:not([hidden]) { display: block; }
+        .calm:not(.kanji-tab) .entry:not(.folded):not(.kanji) > .details-toggle { display: block; }
+        .calm.kanji-tab .entry > .examples { display: none; }
         .details-toggle { width: 100%; margin-top: 6px; padding: 10px 4px; border: none; background: none; color: ${colors.accent}; font: inherit; font-size: 0.9em; text-align: center; }
         .details-toggle::after { content: "All details ▾"; }
         .detailed > .details-toggle::after { content: "Fewer details ▴"; }
@@ -2468,11 +2495,11 @@ class ResultsHtml(
         .in-short .example-translation { font-size: 0.9em; }
         .calm .entry:not(.detailed) > .grammar { margin: 12px 0 0; }
         /* The word's other spellings, a tap away */
-        .calm:not(.one-tab) .entry:not(.detailed) > .spellings { align-items: baseline; margin: 4px 0 0; color: ${colors.secondary}; font-size: 0.85em; }
-        .calm:not(.one-tab) .entry:not(.detailed) > .spellings::before { content: "Also written"; }
-        .calm:not(.one-tab) .entry:not(.detailed) > .spellings > .chosen { display: none; }
+        .calm .entry:not(.detailed) > .spellings { align-items: baseline; margin: 4px 0 0; color: ${colors.secondary}; font-size: 0.85em; }
+        .calm .entry:not(.detailed) > .spellings::before { content: "Also written"; }
+        .calm .entry:not(.detailed) > .spellings > .chosen { display: none; }
         /* One example from the web's sources, or the phone's to open if that's all there is */
-        .calm:not(.one-tab) .entry:not(.detailed) > .examples :is(.example-credit, .example ~ .example, .example ~ .example-more, .example ~ .example-corpus) { display: none; }
+        .calm .entry:not(.detailed) > .examples :is(.example-credit, .example ~ .example, .example ~ .example-more, .example ~ .example-corpus) { display: none; }
         .kanji-each { margin-top: 8px; padding-top: 6px; border-top: 1px solid ${colors.secondary}33; }
     """.trimIndent() + "\n" + Pronunciations.CSS
 }
