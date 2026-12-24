@@ -21,8 +21,8 @@ import kotlin.math.sqrt
  * out for now, chosen on the Scanner page; one is to stay.
  */
 enum class ScanEffect(val label: Int) {
-    PAPER(R.string.scan_effect_paper),
     DOTS(R.string.scan_effect_dots),
+    PAPER(R.string.scan_effect_paper),
     WAVES(R.string.scan_effect_waves),
     PAUSE(R.string.scan_effect_pause),
     LINE(R.string.scan_effect_line);
@@ -34,7 +34,7 @@ enum class ScanEffect(val label: Int) {
         /** The one chosen, for every profile */
         fun chosen(context: Context): ScanEffect {
             val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-            return entries.firstOrNull { it.name == name } ?: PAPER
+            return entries.firstOrNull { it.name == name } ?: DOTS
         }
 
         fun choose(context: Context, effect: ScanEffect) =
@@ -75,21 +75,24 @@ class PaperTexture(private val dp: Float, private val cream: Int, private val in
             strokeCap = Paint.Cap.ROUND
         }
         val path = Path()
-        fun around(amount: Float) = (random.nextFloat() - 0.5f) * 2 * amount * dp
         repeat(FIBRES) { i ->
-            val long = i % 4 == 0
+            // Every fourth is long; each bends a little to one side
+            val length = (if (i % 4 == 0) 34 + random.nextFloat() * 30 else 5 + random.nextFloat() * 9) * dp
+            val bend = (random.nextFloat() - 0.5f) * length * 0.7f
             val x = random.nextFloat() * size
             val y = random.nextFloat() * size
-            val reach = if (long) 46f else 12f
+            val angle = random.nextFloat() * 360
             path.rewind()
-            path.moveTo(0f, 0f)
-            path.cubicTo(around(reach), around(reach), around(reach), around(reach), around(reach), around(reach))
-            paint.color = if (i % 2 == 0) cream else ink
-            paint.alpha = if (i % 2 == 0) 0x80 else 0x48
-            paint.strokeWidth = (if (long) 1.1f else 0.8f) * dp
+            path.moveTo(-length / 2, 0f)
+            path.cubicTo(-length / 6, bend, length / 6, bend, length / 2, bend * 0.2f)
+            val light = i % 8 < 4
+            paint.color = if (light) cream else ink
+            paint.alpha = if (light) 0x70 else 0x30
+            paint.strokeWidth = (0.6f + random.nextFloat() * 0.5f) * dp
             for (dx in -1..1) for (dy in -1..1) {
                 canvas.save()
                 canvas.translate(x + dx * size, y + dy * size)
+                canvas.rotate(angle)
                 canvas.drawPath(path, paint)
                 canvas.restore()
             }
@@ -99,7 +102,7 @@ class PaperTexture(private val dp: Float, private val cream: Int, private val in
 
     private companion object {
         const val TILE = 160f
-        const val FIBRES = 150
+        const val FIBRES = 120
     }
 }
 
