@@ -59,6 +59,9 @@ class FirstRunActivity : Activity() {
 
     private var step = STEP_LANGUAGE
 
+    /** Whether the languages to read were chosen, now or before. Until then none is ticked, though Japanese is what's read */
+    private var picked = false
+
     /** Whether the dictionaries show one by one, to choose from, under the set that's ticked */
     private var choosing = false
 
@@ -86,13 +89,16 @@ class FirstRunActivity : Activity() {
         super.onCreate(savedInstanceState)
         useDefault()
         if (savedInstanceState == null && !dictionaries.hasWords()) Languages.preselectSpoken(this)
+        picked = savedInstanceState?.getBoolean(KEY_PICKED)
+            ?: (intent.getIntExtra(KEY_STEP, STEP_LANGUAGE) != STEP_LANGUAGE || dictionaries.hasWords() || Languages.learned(this).any { !it.isJapanese })
         setContentView(R.layout.activity_first_run)
         findViewById<LinearLayout>(R.id.first_coverage).addView(coverage)
         // Who comes from another app has chosen there, and hasn't seen the languages' step
         if (intent.getIntExtra(KEY_STEP, STEP_LANGUAGE) == STEP_DICTIONARIES) findViewById<LinearLayout>(R.id.first_dictionaries_coverage).addView(CoverageView(this).apply { show(reading) })
         (findViewById<View>(R.id.first_step).parent as View).keepColumn(560)
         listDictionaries(savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet())
-        findViewById<View>(R.id.first_learn).setOnClickListener { Languages.choose(this) {
+        findViewById<View>(R.id.first_learn).setOnClickListener { Languages.choose(this, fresh = !picked) {
+                picked = true
                 intent.removeExtra(EXTRA_LANGUAGES)
                 useDefault()
                 languageChanged()
@@ -174,6 +180,7 @@ class FirstRunActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_STEP, step)
+        outState.putBoolean(KEY_PICKED, picked)
         outState.putBoolean(KEY_CHOOSING, choosing)
         outState.putBoolean(KEY_MORE, hasMore)
         outState.putBoolean(KEY_ANKI, asksAnki)
@@ -219,9 +226,14 @@ class FirstRunActivity : Activity() {
 
     /** What's read, and what it's explained and translated in */
     private fun showLanguage() {
-        findViewById<TextView>(R.id.first_learn_name).text = reading.joinToString("\n") { Languages.label(it.language) }
+        findViewById<TextView>(R.id.first_learn_name).text = if (picked) reading.joinToString("\n") { Languages.label(it.language) } else getString(R.string.first_choose_language)
         findViewById<TextView>(R.id.first_speak_name).text = TargetLanguage.of(reading.first().target).name
-        coverage.show(reading)
+        coverage.visibility = if (picked) View.VISIBLE else View.GONE
+        if (picked) coverage.show(reading)
+        findViewById<Button>(R.id.first_language_next).apply {
+            isEnabled = picked
+            alpha = if (picked) 1f else 0.4f
+        }
     }
 
     private fun chooseSpoken() {
@@ -361,6 +373,7 @@ class FirstRunActivity : Activity() {
         private const val KEY_STEP = "step"
         private const val KEY_TICKED = "ticked"
         private const val KEY_CHOOSING = "choosing"
+        private const val KEY_PICKED = "picked"
         private const val KEY_MORE = "more"
         private const val KEY_ANKI = "anki"
 

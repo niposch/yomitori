@@ -11,7 +11,9 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 ## 6.8.0
 
-- **More languages than Japanese**: Yomitori looks words up in 18 languages now, English, Spanish, French, German and Korean among them. Choose one or several at the first start or in the settings; each has its own dictionaries, voice and Anki deck. With several, tap text in any of them.
+Yomitori isn't only for Japanese any more: it looks words up in 18 languages, explained in your main one. Anki is set up in the app, without a computer, and cards are short and clean. Scanning is faster and finds out the language by itself.
+
+- **More languages than Japanese**: Yomitori looks words up in 18 languages now, English, Spanish, French, German and Korean among them. Choose one or several at the first start, where none is chosen beforehand, or in the settings; each has its own dictionaries, voice and Anki deck. With several, tap text in any of them.
 - **Words explained in your main language**: the first start asks for it besides what you're learning, with the phone's language chosen already, and shows how well the two are covered. Meanings in German, Spanish, French, Russian, Arabic and 20 others come first, English fills the gaps, and each says which dictionary it's from. Later: *Settings → My main language*.
 - **Grammar for the other languages**: a word says what it is and the forms to learn with it (*noun, neuter (das) · plural Häuser*), and **Conjugation ▸** or **Forms ▸** under it has them all: a verb's tenses by person, a noun's and an adjective's cases, Korean's speech levels. The form you looked up is marked, and a tap on a tense or a case says what it's for. It comes from the dictionaries you have, offline; the first lookup gets them ready, which takes a moment once. Chinese words have no forms, and Turkish verbs only their main ones.
 - **The scanner finds out the language by itself**: with several languages, each screen is read in the one it's in, a picture too. The language's button in the sheet (*FR auto*) or *Settings → Scanner* sets it to one language instead, for every screen, until you choose *Automatic* again.

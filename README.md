@@ -4,11 +4,11 @@
 
 # Yomitori 読み取り
 
-**Read Japanese in any Android app. Tap a word, get its meaning.**
+**Read a language you're learning in any Android app. Tap a word, get its meaning.**
 
 </div>
 
-Yomitori reads the Japanese on your screen, in apps, web pages, games, videos and manga, even where text can't be selected. Press its button, tap a word, and the dictionary opens over whatever you were reading.
+Yomitori reads the text on your screen, in apps, web pages, games, videos and manga, even where text can't be selected. Press its button, tap a word, and the dictionary opens over whatever you were reading.
 
 | Tap a word | See it all | Translate the screen |
 |:---:|:---:|:---:|
@@ -18,14 +18,20 @@ Yomitori reads the Japanese on your screen, in apps, web pages, games, videos an
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/search.png" width="240" alt="The search page: tabesaserareta typed in romaji finds 食べる"> | <img src="docs/screenshots/manga.png" width="240" alt="A word looked up in a manga page's speech bubble"> | <img src="docs/screenshots/write.png" width="240" alt="駅 written with a finger, and its entry in the kanji dictionary"> |
 
+## Languages
+
+Yomitori looks words up in 18 languages: Japanese, English, Spanish, French, German, Italian, Korean, Chinese, Portuguese, Russian, Dutch, Swedish, Turkish, Polish, Greek, Ukrainian, Czech and Indonesian. Learn one or several, each with its own dictionaries, voice and Anki deck. Words are explained in your main language where there's a dictionary for it, and in English otherwise.
+
+It began with Japanese, which still has the most: handwriting, kanji, hints for grammar patterns, and words to look at before a video in Kikitori.
+
 ## What it does
 
-- **Looks words up in place.** Tap a word, or swipe across exactly the characters you want. Conjugated forms work too: 食べさせられなかった finds 食べる.
-- **Reads pictures.** Text in games, videos, manga and photos is recognised on the phone, vertical text as well.
+- **Looks words up in place.** Tap a word, or swipe across exactly the characters you want. Conjugated forms work too: 食べさせられなかった finds 食べる, and *allons* finds *aller*.
+- **Reads pictures.** Text in games, videos, manga and photos is recognised on the phone, vertical Japanese as well.
 - **Uses your dictionaries.** It takes the same zip files as [Yomitan](https://github.com/yomidevs/yomitan), and downloads a good set for you with one button.
-- **Points out grammar.** It names the pattern a word is in, such as ～わけじゃない, and explains it.
+- **Explains grammar.** In Japanese it names the pattern a word is in, such as ～わけじゃない. In most other languages it shows a word's gender, plural and conjugation.
 - **Translates** a sentence or the whole screen, on the phone.
-- **Makes Anki cards** with the word, its sentence, audio and a screenshot, through AnkiDroid or AnkiConnect.
+- **Makes Anki cards** with the word, its sentence, audio and a screenshot, through AnkiDroid or AnkiConnect. The app sets it up with you, and it's optional.
 - **Works offline** once the dictionaries and extras are downloaded.
 
 ## Videos, with Kikitori
@@ -41,10 +47,10 @@ Your screen is read on the phone, and screenshots never leave it by themselves. 
 You need Android 11 or newer.
 
 1. **Install it.** Download the newest `yomitori-….apk` from the [releases](https://github.com/niposch/yomitori/releases/latest) and open it. Later versions install from the app itself.
-2. **Get dictionaries.** Open Yomitori and download the ones it suggests.
+2. **Choose your languages.** Open Yomitori, say what you're learning and what you speak, and download the dictionaries it suggests.
 3. **Let it read the screen.** Turn on *Yomitori screen text* in Android's accessibility settings.
    If the switch is greyed out, tap it once all the same, then open Yomitori's *App info*, tap ⋮ and choose *Allow restricted settings*.
-4. **Try it.** Open anything Japanese, press the floating bird and tap a word.
+4. **Try it.** Open anything in a language you're learning, press the floating bird and tap a word.
 
 If the button disappears after a while, your phone has stopped the app to save battery: allow Yomitori to run in the background.
 

@@ -128,20 +128,21 @@ object Languages {
 
     /**
      * Lets the user tick the languages they learn, those ticked before first; [then] gets those
-     * that are new. Before one that's set up is given up, it says what goes with it.
+     * that are new. Before one that's set up is given up, it says what goes with it. [fresh]:
+     * nothing was chosen yet, so nothing is ticked, though Japanese is what a new Yomitori reads.
      */
-    fun choose(activity: Activity, then: (new: List<Language>) -> Unit) {
+    fun choose(activity: Activity, fresh: Boolean = false, then: (new: List<Language>) -> Unit) {
         val learned = learned(activity)
-        // Japanese is what a new Yomitori reads until something is chosen
-        val ticked = learned.toMutableList()
+        val ticked = if (fresh) mutableListOf() else learned.toMutableList()
         val all = learned + (Language.ALL - learned.toSet())
         fun done() {
             val gone = learned.filter { it !in ticked && isSetUp(activity, it) }
             val change = {
                 learnJust(activity, ticked)
+                if (fresh) learn(activity, ticked.first())
                 then(ticked - learned.toSet())
             }
-            if (ticked == learned) return
+            if (ticked == learned && !fresh) return
             if (gone.isEmpty()) return change()
             val names = gone.joinToString(", ", transform = ::english)
             AlertDialog.Builder(activity)
@@ -160,6 +161,7 @@ object Languages {
             .setPositiveButton(android.R.string.ok) { _, _ -> done() }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = ticked.isNotEmpty()
         dialog.listView.isScrollbarFadingEnabled = false
     }
 
