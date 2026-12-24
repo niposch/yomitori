@@ -3,6 +3,7 @@ package de.niposch.yomitori
 import de.niposch.yomitori.dictionary.DictionaryDb
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.settings.Profiles
+import de.niposch.yomitori.translation.TargetLanguage
 import de.niposch.yomitori.settings.Languages
 import de.niposch.yomitori.language.Language
 import android.app.Activity
@@ -111,6 +112,10 @@ class LookUpTextActivity : Activity() {
                     setup.putExtra(FirstRunActivity.EXTRA_BACK_TO, Profiles(this).default)
                     for (language in languages) Languages.learn(this, language)
                 }
+                // Said by the app that asks, or else the phone's
+                TargetLanguage.find(intent.getStringExtra(EXTRA_SPEAKS)?.take(MAX_TIME))?.let { main ->
+                    Languages.speak(this, Languages.reading(this).filter { it.language in languages }, main.code)
+                }
                 startActivity(setup)
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -201,6 +206,7 @@ class LookUpTextActivity : Activity() {
         private const val ACTION_CHECK_UPDATE = "de.niposch.action.CHECK_UPDATE"
         const val EXTRA_VERSION = EXTRA + "VERSION"
         const val EXTRA_LANGUAGE = EXTRA + "LANGUAGE"
+        const val EXTRA_SPEAKS = EXTRA + "SPEAKS"
         const val EXTRA_OFFSET = EXTRA + "OFFSET"
         const val EXTRA_TITLE = EXTRA + "TITLE"
         const val EXTRA_URL = EXTRA + "URL"

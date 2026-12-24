@@ -101,6 +101,7 @@ import de.niposch.yomitori.audio.AudioSource
 import de.niposch.yomitori.audio.AudioSources
 import de.niposch.yomitori.audio.LocalAudio
 import de.niposch.yomitori.audio.LocalRecording
+import de.niposch.yomitori.dictionary.NativeDictionaries
 import de.niposch.yomitori.dictionary.DictionaryDb
 import de.niposch.yomitori.dictionary.DictionaryFacts
 import de.niposch.yomitori.dictionary.DictionaryInfo
@@ -114,6 +115,7 @@ import de.niposch.yomitori.dictionary.HeadwordMark
 import de.niposch.yomitori.dictionary.YomitoriCollection
 import de.niposch.yomitori.downloads.DictionaryWorker
 import de.niposch.yomitori.downloads.Downloads
+import de.niposch.yomitori.downloads.CoverageView
 import de.niposch.yomitori.downloads.DownloadsActivity
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.marks.KnownWords
@@ -783,7 +785,12 @@ class MainActivity : Activity() {
         list.addView(pageRow(getString(R.string.downloads_title), "") { startActivity(Intent(this, DownloadsActivity::class.java)) })
         list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up), chosen = chosen(Page.ANKI)) { showPage(Page.ANKI) })
         list.addView(pageRow(getString(R.string.settings_reads), Languages.learned(this).joinToString(", ") { Languages.english(it) }) { HomePanel.changeLanguages(this) })
-        list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseTargetLanguage(::showSettings) })
+        list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseMainLanguage() })
+        val side = if (beside) dp(14f) else 0
+        list.addView(CoverageView(this).apply {
+            setPadding(side, 0, side, dp(8f))
+            show(Languages.reading(this@MainActivity))
+        })
         list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
         val prefs = profilePreferences(LookupActivity.PREFS)
         list.addView(Switch(this).apply {
@@ -3065,6 +3072,26 @@ class MainActivity : Activity() {
                     showFallback()
                     dialog.dismiss()
                 }
+                .show()
+        }
+    }
+
+    /** Asks for the main language, which everything that's read is explained in, and offers the dictionaries that do */
+    private fun chooseMainLanguage() {
+        chooseTargetLanguage {
+            val main = TranslationSettings(this).target
+            Languages.speak(this, Languages.reading(this), main)
+            showSettings()
+            val installed = dictionaries.dictionaries()
+            val reading = Languages.reading(this).filter { it.target == main }
+            if (reading.any { each -> NativeDictionaries.of(each.language.code, main).any { !it.isIn(installed) } }) AlertDialog.Builder(this)
+                .setTitle(getString(R.string.native_title, Languages.english(main)))
+                .setView(CoverageView(this).apply {
+                    setPadding(dp(24f), dp(12f), dp(24f), 0)
+                    show(reading)
+                })
+                .setPositiveButton(R.string.native_get) { _, _ -> startActivity(Intent(this, DownloadsActivity::class.java)) }
+                .setNegativeButton(R.string.native_later, null)
                 .show()
         }
     }

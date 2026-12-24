@@ -1038,7 +1038,7 @@ class ResultsHtmlTest {
         val word = term.copy(entries = listOf(TermEntry("届く", "とどく", "", "v5", 0, example, 0, "", "Jitendex", 1)))
         fun page(word: TermGroup) = results.Page(LookupResult(0, 6, listOf(word), emptyList()), null, emptyMap(), cards = false).show().replace("\\\"", "\"").replace("<\\/", "</")
         val html = page(word)
-        assertTrue(html, "<div class=\"entry has-example\">" in html && "<div class=\"in-short\" lang=\"en\"><div class=\"sense\">to reach; to arrive</div>" in html)
+        assertTrue(html, "<div class=\"entry has-example\">" in html && "<div class=\"in-short\" lang=\"en\"><div class=\"sense\" dir=\"auto\">to reach; to arrive</div>" in html)
         assertTrue(html, "<div class=\"example-sentence\" lang=\"ja\">手が届く。</div><div class=\"example-translation\">I can reach.</div>" in html)
         assertTrue(html, "<span class=\"common\">Common word</span>" in html && "class=\"details-toggle\"" in html)
         // All of it is in the page too, for "All details"

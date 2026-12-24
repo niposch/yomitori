@@ -541,10 +541,35 @@ class Translator(
             viaForms.filter { it.conditions != 0 && it.form !in words }.map { Candidate(it.form, it.source, 0, it.inflections, it.transformed, it.steps, it.fit, it.fits) }
         }
         if (any.isNotEmpty()) match(any, options, matched, null)
+        addUnlabelled(matched)
         // What the dictionary says a form is, which the rules know less well (commis: "Preterite")
         val said = if (language().code in RULES_SAY) emptyMap() else viaForms.filter { it.inflections.size == 1 }
             .groupBy({ it.form to it.source }) { it.inflections.single() }
         return results(matched, (candidates + extra + viaForms + any).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions, said = said, participle = participle)
+    }
+
+    /**
+     * Adds to [matched] the entries of its words in dictionaries that don't say what part of speech a word
+     * is, as the ones into other main languages than English: another dictionary knows the form fits (dijo → decir).
+     */
+    private fun addUnlabelled(matched: MutableMap<TermEntry, Candidate>) {
+        if (language().isJapanese) return
+        val words = matched.entries.filter { it.value.conditions != 0 }.groupBy({ it.key.expression }, { it.value }).mapValues { it.value.first() }
+        if (words.isEmpty()) return
+        for (entry in named(store.findTerms(words.keys))) {
+            if (entry.rules.isEmpty() && entry.termTags.isEmpty() && entry.definitionTags.isEmpty()) words[entry.expression]?.let { matched.putIfAbsent(entry, it) }
+        }
+    }
+
+    /**
+     * [entries], Chinese ones that are read the same with the same spelling of it: one dictionary writes
+     * 中国 Zhōngguó and another zhōngguó, and they'd be two results.
+     */
+    private fun named(entries: List<TermEntry>): List<TermEntry> {
+        if (language().code != "zh") return entries
+        fun plain(entry: TermEntry) = entry.expression to entry.reading.filter(Char::isLetter).lowercase()
+        val spelled = entries.groupBy(::plain).mapValues { (_, same) -> same.maxBy { e -> e.reading.count(Char::isUpperCase) }.reading }
+        return entries.map { e -> spelled.getValue(plain(e)).let { if (it == e.reading) e else e.copy(reading = it) } }
     }
 
     /**
@@ -621,7 +646,7 @@ class Translator(
      */
     private fun match(candidates: List<Candidate>, options: DictionaryOptions, matched: MutableMap<TermEntry, Candidate>, viaForms: MutableList<Candidate>?) {
         val byForm = HashMap<String, MutableList<TermEntry>>()
-        val found = store.findTerms(candidates.mapTo(LinkedHashSet()) { it.form })
+        val found = named(store.findTerms(candidates.mapTo(LinkedHashSet()) { it.form }))
         val forms = forms(found)
         for (entry in found) {
             byForm.getOrPut(entry.expression) { mutableListOf() } += entry

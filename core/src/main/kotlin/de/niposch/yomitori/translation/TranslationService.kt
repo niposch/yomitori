@@ -25,7 +25,10 @@ data class TranslationService(val type: String, val url: String = "", val key: S
     }
 }
 
-/** A language to translate into, by its ISO 639-1 code; all are there in Firefox's models and DeepL. */
+/**
+ * A language to translate into and explain words in, the user's main one, by its ISO 639-1 code; all are
+ * there in Firefox's models.
+ */
 data class TargetLanguage(val code: String, val name: String) {
     companion object {
         val ALL = listOf(
@@ -38,14 +41,33 @@ data class TargetLanguage(val code: String, val name: String) {
             TargetLanguage("nl", "Nederlands"),
             TargetLanguage("pl", "Polski"),
             TargetLanguage("cs", "Čeština"),
+            TargetLanguage("hu", "Magyar"),
+            TargetLanguage("ro", "Română"),
             TargetLanguage("sv", "Svenska"),
+            TargetLanguage("da", "Dansk"),
+            TargetLanguage("no", "Norsk"),
+            TargetLanguage("fi", "Suomi"),
             TargetLanguage("tr", "Türkçe"),
             TargetLanguage("ru", "Русский"),
             TargetLanguage("uk", "Українська"),
+            TargetLanguage("bg", "Български"),
+            TargetLanguage("el", "Ελληνικά"),
+            TargetLanguage("ar", "العربية"),
+            TargetLanguage("fa", "فارسی"),
+            TargetLanguage("hi", "हिन्दी"),
+            TargetLanguage("th", "ไทย"),
+            TargetLanguage("vi", "Tiếng Việt"),
             TargetLanguage("id", "Bahasa Indonesia"),
             TargetLanguage("ko", "한국어"),
+            TargetLanguage("ja", "日本語"),
             TargetLanguage("zh", "中文（简体）"),
         )
+
+        /** The one a language tag means (pt-BR, nb), if it's here */
+        fun find(tag: String?): TargetLanguage? = tag?.lowercase()?.split('-', '_')?.first()?.let { code ->
+            val own = when (code) { "in" -> "id"; "nb", "nn" -> "no"; else -> code }
+            ALL.firstOrNull { it.code == own }
+        }
 
         fun of(code: String) = ALL.firstOrNull { it.code == code } ?: ALL.first()
 

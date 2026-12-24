@@ -990,6 +990,7 @@ From <a href="https://github.com/yomidevs/yomitan">Yomitan</a> (GPL-3.0-or-later
 The よ on the icon is from <a href="https://github.com/notofonts/noto-cjk">Noto Sans JP</a> (SIL Open Font License). The kanji parts come from <a href="https://github.com/cjkvi/cjkvi-ids">cjkvi-ids</a>, based on the <a href="https://www.chise.org/ids/">CHISE IDS Database</a> (GPL-2.0-or-later).<br><br>
 The example sentences on the phone are the <a href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus">Tanaka Corpus</a> as the EDRDG distributes it, from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR), with Tatoeba\'s furigana.<br><br>
 The words of languages other than Japanese come from <a href="https://www.wiktionary.org">Wiktionary</a>, as <a href="https://github.com/yomidevs/wiktionary-to-yomitan">wiktionary-to-yomitan</a>\'s dictionaries, and <a href="https://cc-cedict.org">CC-CEDICT</a>, and how common they are from <a href="https://github.com/rspeer/wordfreq">wordfreq</a> (all CC BY-SA 4.0).<br><br>
+Their meanings in other languages than English come from <a href="https://www.wikdict.com">WikDict</a>, Wiktionary\'s translations (CC BY-SA), <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> and KANJIDIC (EDRDG, CC BY-SA 4.0), <a href="https://handedict.zydeo.net">HanDeDict</a> (CC BY-SA), <a href="https://chine.in/mandarin/dictionnaire/CFDICT/">CFDICT</a> (CC BY-SA 3.0) and the National Institute of Korean Language\'s <a href="https://krdict.korean.go.kr">Korean Basic Dictionary</a> (CC BY-SA 2.0 KR).<br><br>
 The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s PP-OCRv5 models (Apache-2.0), run with <a href="https://onnxruntime.ai">ONNX Runtime</a> (MIT). The on-device translation is Mozilla\'s <a href="https://github.com/mozilla/translations">Firefox Translations</a> models (MPL-2.0), downloaded from Mozilla, run with <a href="https://github.com/DavidVentura/slimt">slimt</a> (GPL-2.0-or-later), <a href="https://github.com/google/sentencepiece">SentencePiece</a> and <a href="https://github.com/google/ruy">ruy</a> (Apache-2.0). LFM2, if you download it, is Liquid AI\'s <a href="https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT">LFM2-350M-ENJP-MT</a> (LFM Open License v1.0, which isn\'t an open source licence), run with <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT). The grammar hints are found with <a href="https://github.com/charlie-1206/jplens">jplens</a>\'s rules, changed, on words split by <a href="https://github.com/WorksApplications/Sudachi">Sudachi</a> with SudachiDict, which has parts of UniDic (Copyright The UniDic Consortium, BSD); all under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Kanji written by hand are recognized with PaddleOCR too and with Samuel Marshall\'s <a href="https://github.com/quen/kanjirecog">kanjirecog</a> (GPL-3.0-or-later), whose strokes come from KanjiVG (CC BY-SA 3.0).]]></string>
     <string name="page_usage">Help</string>
     <string name="page_try">Try it</string>
@@ -1230,7 +1231,18 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_set_own">Your choice</string>
     <string name="first_language">What do you want to read?</string>
     <string name="first_learn">I\'m learning</string>
-    <string name="first_speak">Translate it into</string>
+    <string name="first_speak">My main language</string>
+    <!-- How much of a language is explained in the main one: French words in German -->
+    <string name="coverage_pair">%1$s words in %2$s</string>
+    <string name="coverage_nearly_all">Nearly all common words</string>
+    <string name="coverage_most">Most common words</string>
+    <string name="coverage_half">About half of the common words</string>
+    <string name="coverage_some">Some common words</string>
+    <string name="coverage_none">No dictionary yet: in English for now</string>
+    <string name="coverage_about">Some pairs of languages are covered better than others. What has no meaning in %1$s is explained in English.</string>
+    <string name="native_title">Words in %1$s too?</string>
+    <string name="native_get">Dictionaries…</string>
+    <string name="native_later">Not now</string>
     <string name="first_set_about_other">Words, how common they are, and reading them in pictures</string>
     <string name="first_set_about">Words, names, kanji, and how common words are</string>
     <string name="first_choose">Choose yourself</string>
@@ -1250,6 +1262,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
 
     <!-- The recommended dictionaries, downloaded with one button -->
     <string name="starter_frequency">Anime, novels and games. The usual pick</string>
+    <string name="starter_native">What words mean in your main language, in short</string>
     <string name="starter_into">%1$s, in %2$s</string>
     <string name="download_ocr">Reading pictures</string>
     <string name="download_ocr_about">Finds the text in games, videos and photos</string>
@@ -1291,7 +1304,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="home_service">Turn on Yomitori</string>
     <string name="home_service_summary">It can\'t read the screen yet</string>
     <string name="page_more">More settings</string>
-    <string name="settings_language">Translation language</string>
+    <string name="settings_language">My main language</string>
     <string name="setting_on">On</string>
     <string name="setting_off">Off</string>
     <string name="anki_not_set_up">Optional, for making flashcards</string>

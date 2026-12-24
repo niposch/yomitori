@@ -6,6 +6,7 @@ import android.content.Context
 import de.niposch.yomitori.LookupActivity
 import de.niposch.yomitori.R
 import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.dictionary.StarterDictionaries
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.language.Language
@@ -19,11 +20,11 @@ import java.util.Locale
  * default profile's, unless the app on screen is in another's or says itself what it sends.
  */
 object Languages {
-    /** What the phone's owner probably speaks best: the first of the phone's languages that can be translated into, but [learned] */
+    /** What the phone's owner probably speaks best: the first of the phone's languages that can be a main one, but [learned]; else English */
     fun spoken(context: Context, learned: Language): String {
         val locales = context.resources.configuration.locales
-        val codes = (0 until locales.size()).mapNotNull { Language.find(locales[it].language)?.code }
-        return (codes + "en" + "de").first { code -> code != learned.code && TargetLanguage.ALL.any { it.code == code } }
+        val codes = (0 until locales.size()).mapNotNull { TargetLanguage.find(locales[it].language)?.code }
+        return (codes + "en" + "de").first { it != learned.code }
     }
 
     /** The languages that have a profile, in the profiles' order */
@@ -51,7 +52,8 @@ object Languages {
         }
         profiles.setLanguage(id, language.code)
         profiles.rename(id, if (language.isJapanese) Profiles.DEFAULT_NAME else language.name)
-        TranslationSettings(context.preferences(TranslationSettings.PREFS, id)).target = spoken(context, language)
+        // The main language stays as it was chosen, unless it's the one learned now
+        TranslationSettings(context.preferences(TranslationSettings.PREFS, id)).let { if (!it.hasTarget || it.target == language.code) it.target = spoken(context, language) }
         DictionaryDb.get(context).useLanguage(id, language.code)
     }
 
@@ -93,6 +95,19 @@ object Languages {
             val id = profiles.forLanguage(language.code, null) ?: profiles.default
             Reading(language, id, TranslationSettings(context.preferences(TranslationSettings.PREFS, id)).target)
         }
+    }
+
+    /** Explains and translates the languages [read] in [main] from now on, but that language itself, which stays as it was */
+    fun speak(context: Context, read: List<Reading>, main: String) {
+        for (each in read) if (each.language.code != main) {
+            TranslationSettings(context.preferences(TranslationSettings.PREFS, each.profile)).target = main
+            StarterDictionaries.preferLanguage(DictionaryDb.get(context), each.language.code, main)
+        }
+    }
+
+    /** For a Yomitori nothing was chosen in yet: the main language is the phone's */
+    fun preselectSpoken(context: Context) {
+        for (each in reading(context)) TranslationSettings(context.preferences(TranslationSettings.PREFS, each.profile)).let { if (!it.hasTarget) it.target = spoken(context, each.language) }
     }
 
     /** Reads just [languages] from now on, by default the one read before if it's among them, else the first */
@@ -151,7 +166,9 @@ object Languages {
     /** [language] in itself and in English: Deutsch · German */
     fun label(language: Language): String = english(language).let { if (it == language.name) it else "${language.name} · $it" }
 
-    fun english(language: Language): String = Locale(language.code).getDisplayLanguage(Locale.ENGLISH)
+    fun english(language: Language): String = english(language.code)
+
+    fun english(code: String): String = Locale(code).getDisplayLanguage(Locale.ENGLISH)
 }
 
 /** The name of the language read now, in English as Yomitori's texts are */
