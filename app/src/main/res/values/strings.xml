@@ -1231,6 +1231,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_set_own">Your choice</string>
     <string name="first_language">What do you want to read?</string>
     <string name="first_learn">I\'m learning</string>
+    <string name="first_choose_language">Choose a language</string>
     <string name="first_speak">My main language</string>
     <!-- How much of a language is explained in the main one: French words in German -->
     <string name="coverage_pair">%1$s words in %2$s</string>
