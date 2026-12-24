@@ -26,8 +26,8 @@ object YomitoriCards {
         "Reading" to "{reading}",
         "Furigana" to "{furigana-plain}",
         // Called as in Yomitan, so the marks find the other spellings in it (MarkSettings.FORMS_SCRIPT)
-        "Glossary" to "{glossary-first}",
-        "MarkedGlossary" to "{marked-glossary}",
+        "Glossary" to "{glossary-first-brief}",
+        "MarkedGlossary" to "{marked-glossary-brief}",
         "Sentence" to "{cloze-prefix}<b>{cloze-body}</b>{cloze-suffix}",
         "SentenceTranslation" to "{sentence-translation}",
         "WordAudio" to "{audio}",
@@ -52,14 +52,15 @@ object YomitoriCards {
         {{#Hint}}<div class="hint">{{Hint}}</div>{{/Hint}}
     """.trimIndent()
 
+    /** Without Anki's id="answer", which it scrolls to: past the reading and the sounds */
     val BACK = """
         <div class="word" lang="{{Language}}">{{furigana:Furigana}}</div>
         {{#PitchAccent}}<div class="pitch" lang="{{Language}}">{{PitchAccent}}</div>{{/PitchAccent}}
         <div class="audio">{{WordAudio}} {{SentenceAudio}}</div>
-        <hr id="answer">
-        <div class="meaning">{{#MarkedGlossary}}{{MarkedGlossary}}{{/MarkedGlossary}}{{^MarkedGlossary}}{{Glossary}}{{/MarkedGlossary}}</div>
+        <hr>
         {{#Sentence}}<div class="sentence" lang="{{Language}}">{{Sentence}}</div>{{/Sentence}}
         {{#SentenceTranslation}}<div class="translation">{{SentenceTranslation}}</div>{{/SentenceTranslation}}
+        <div class="meaning">{{#MarkedGlossary}}{{MarkedGlossary}}{{/MarkedGlossary}}{{^MarkedGlossary}}{{Glossary}}{{/MarkedGlossary}}</div>
         {{#Picture}}<div class="picture">{{Picture}}</div>{{/Picture}}
         {{#Note}}<div class="note">{{Note}}</div>{{/Note}}
         {{#Source}}<div class="source">{{#Link}}<a href="{{Link}}">{{Source}}</a>{{/Link}}{{^Link}}{{Source}}{{/Link}}</div>{{/Source}}
@@ -75,6 +76,7 @@ object YomitoriCards {
         .nightMode .sentence b, .night_mode .sentence b { color: #f09a80; }
         .hint, .translation, .source, .pitch { opacity: 0.75; }
         .meaning, .note { text-align: left; }
+        .meaning { margin-top: 14px; }
         .meaning img { max-width: 100%; }
         .picture img { max-width: 100%; max-height: 50vh; border-radius: 10px; margin-top: 12px; }
         .note { margin-top: 12px; }

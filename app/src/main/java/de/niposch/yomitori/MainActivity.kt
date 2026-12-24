@@ -656,6 +656,11 @@ class MainActivity : Activity() {
     /** The page an intent's [EXTRA_PAGE] names, e.g. `usage`, or `try` for Help at Try it (scripts/emulator.sh app) */
     private fun pageFrom(intent: Intent): Page? {
         val name = intent.getStringExtra(EXTRA_PAGE) ?: return null
+        if (name == PAGE_FIELDS) {
+            // Once the page is there to come back to
+            window.decorView.post { if (!isDestroyed) editFieldTemplates() }
+            return Page.ANKI
+        }
         if (name == PAGE_TRY) {
             openHelpTry = true
             return Page.USAGE
@@ -1070,11 +1075,10 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
     }
 
-    /** The user's own note type: what fills its fields was guessed from their names, so it's shown to check */
-    private fun chooseCards() = ConnectAnkiActivity.open(this) { own ->
+    private fun chooseCards() = ConnectAnkiActivity.open(this) { change ->
         if (isDestroyed) return@open
         showAnkiChoices()
-        if (own) editFieldTemplates()
+        if (change) editFieldTemplates()
     }
 
     private fun setUpAnki() {
@@ -3449,6 +3453,9 @@ class MainActivity : Activity() {
         fun dictionaries(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.DICTIONARIES.name).putExtra(EXTRA_CLOSE, true)
 
+        /** What fills the fields of the cards' note type (from the results, connecting Anki); back returns there */
+        fun fields(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, PAGE_FIELDS).putExtra(EXTRA_CLOSE, true)
+
         /** The scanner's settings (from the overlay's menu) */
         fun scanner(context: Context): Intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_PAGE, Page.SCANNER.name)
     }
@@ -3553,6 +3560,9 @@ class MainActivity : Activity() {
 
         /** [EXTRA_PAGE] for Help opened at Try it */
         const val PAGE_TRY = "try"
+
+        /** [EXTRA_PAGE] for the Anki page with what fills the note type's fields open */
+        const val PAGE_FIELDS = "fields"
 
         /** How many of the markers a field's name suggests are under it */
         private const val MAX_SUGGESTED_MARKERS = 5

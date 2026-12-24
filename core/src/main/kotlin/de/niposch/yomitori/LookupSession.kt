@@ -987,7 +987,7 @@ class LookupSession(
                 val notes = all.map { it.filterValues(String::isEmpty).keys.toList() }
                 val ids = notes.flatten().distinct()
                 val unstudied = if (!format.replacesNew || ids.isEmpty()) emptySet()
-                else runCatching { ids.toSet() - creator.studied(ids) }.onFailure { host.log("Asking which notes are studied failed", it) }.getOrDefault(emptySet())
+                else runCatching { ids.toSet() - creator.kept(ids) }.onFailure { host.log("Asking which notes may be replaced failed", it) }.getOrDefault(emptySet())
                 Duplicates(notes, unstudied, if (format.context != null) all else emptyList())
             }.onFailure { host.log("Duplicate check failed", it) }.getOrNull()
         }, ankiWorker)
@@ -1001,9 +1001,11 @@ class LookupSession(
 
     /** Shows Anki's answers about [found]'s words in the page once they come (at once if they have), while it's shown */
     private fun showAnki(found: Lookup.Found) {
-        found.duplicateCheck?.thenAccept { duplicates ->
+        val check = found.duplicateCheck
+        check?.thenAccept { duplicates ->
             host.onMain { if (shown === found) duplicatesChecked(found, duplicates) }
         }
+        if (check == null && (anki.cardFormat.complete || host.canConnectAnki())) canAddFirst(found)
         found.deckCheck?.thenAccept { status ->
             host.onMain { if (shown === found && status != null) deckChecked(found, status) }
         }
@@ -1035,6 +1037,11 @@ class LookupSession(
         showCardChecks(found, all = true)
     }
 
+    /** Tells [onCard] that [found]'s first result has no note yet: its button in the page says so from the start, one elsewhere waits for it */
+    private fun canAddFirst(found: Lookup.Found) {
+        if (listed(found.result).isNotEmpty() && !found.adding.containsKey(0)) onCard?.invoke(0, host.text(LookupText.ANKI_ADD), true)
+    }
+
     /**
      * The duplicate check's answer on [found]'s card buttons: with [all], on each one (but those
      * of cards being added), else only on those still waiting for it (the rest of the results,
@@ -1051,6 +1058,7 @@ class LookupSession(
             host.runScript("inAnki($i, ${JSONObject.quote(host.text(LookupText.ANKI_IN_DECK))})")
             if (all && !found.adding.containsKey(i)) host.runScript("duplicate($i, ${JSONObject.quote(host.text(label))}, $enabled, ${JSONObject.quote(open)})")
         }
+        if (all && 0 !in found.duplicates) canAddFirst(found)
         // Words whose notes all have a context: the button adds one without, but they're in Anki
         for (i in found.contexts.keys.sorted()) {
             if (i !in found.duplicates) {
@@ -1265,7 +1273,7 @@ class LookupSession(
                 // Its own duplicates: replaced, overwritten or added to as chosen, else as the format says; prevented, add refuses it
                 if (fresh) {
                     val notes = creator.duplicates(listOf(data.term), context.orEmpty()).single()
-                    if (notes.isNotEmpty()) when (chosen ?: format.duplicateChoice { creator.studied(notes).isNotEmpty() }) {
+                    if (notes.isNotEmpty()) when (chosen ?: format.duplicateChoice { creator.kept(notes).isNotEmpty() }) {
                         CardEdits.Duplicate.REPLACE -> { replacing = true; target = notes.first() }
                         CardEdits.Duplicate.OVERWRITE -> target = notes.first()
                         CardEdits.Duplicate.NEW -> another = true

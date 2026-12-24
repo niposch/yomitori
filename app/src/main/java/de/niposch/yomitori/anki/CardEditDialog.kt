@@ -164,7 +164,7 @@ class CardEditDialog(
      * The word's notes in Anki, once Anki says: with the format's context field, the context's
      * box (a context of its own makes the card a note of its own) and the contexts they have;
      * and, if the card would duplicate some of them, what to do about those: [Replace] (greyed
-     * out once one is studied), [Add another] or [Overwrite], starting from what the format says.
+     * out once one is to be kept), [Add another] or [Overwrite], starting from what the format says.
      */
     private fun notesSection(): View? {
         val field = format.context
@@ -246,13 +246,13 @@ class CardEditDialog(
         notesStatus.visibility = if (notesStatus.text.isEmpty()) View.GONE else View.VISIBLE
         duplicateRow.visibility = if (duplicates.isEmpty()) View.GONE else View.VISIBLE
         if (duplicates.isEmpty()) return
-        // Replaced only while none of them is studied, as the format replaces them
-        val studied = duplicates.any { it.studied }
-        if (studied && picked == CardEdits.Duplicate.REPLACE) picked = null
-        val shown = picked ?: format.duplicateChoice { studied }
+        // Replaced only while none of them is to be kept, as the format replaces them
+        val kept = duplicates.any { it.kept }
+        if (kept && picked == CardEdits.Duplicate.REPLACE) picked = null
+        val shown = picked ?: format.duplicateChoice { kept }
         for (i in 0 until duplicateRow.childCount) {
             val button = duplicateRow.getChildAt(i) as RadioButton
-            button.isEnabled = !(studied && button.tag == CardEdits.Duplicate.REPLACE)
+            button.isEnabled = !(kept && button.tag == CardEdits.Duplicate.REPLACE)
         }
         val button = (0 until duplicateRow.childCount).map { duplicateRow.getChildAt(it) }.firstOrNull { it.tag == shown }
         if (button != null) duplicateRow.check(button.id) else duplicateRow.clearCheck()
@@ -264,7 +264,7 @@ class CardEditDialog(
      */
     private fun canAdd(): Boolean {
         val duplicates = duplicates()
-        if (duplicates.isEmpty() || picked != null || format.duplicateChoice { duplicates.any { it.studied } } != null) return true
+        if (duplicates.isEmpty() || picked != null || format.duplicateChoice { duplicates.any { it.kept } } != null) return true
         Toast.makeText(activity, R.string.card_duplicate_choose, Toast.LENGTH_SHORT).show()
         return false
     }

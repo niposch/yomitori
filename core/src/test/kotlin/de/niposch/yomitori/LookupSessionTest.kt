@@ -380,8 +380,12 @@ class LookupSessionTest {
         // Without duplicates the button shows as it is
         host.scripts.clear()
         duplicateChecking(CardFormat(deck = "Mining", model = "Vocab", fields = mapOf("Word" to "{expression}")), canAdd = { JSONArray().put(true) })
+        val buttons = CopyOnWriteArrayList<String>()
+        session.onCard = { index, label, enabled -> buttons += "$index $label $enabled" }
         session.show(lookUp("食べた") as Lookup.Found)
         host.await { it.startsWith("cardsChecked(") }
+        // and one elsewhere (the panel's preview) is told so
+        assertEquals(listOf("0 ANKI_ADD true"), buttons)
         assertEquals("cardsChecked({})", host.scripts.last())
         assertTrue(host.scripts.none { it.startsWith("duplicate(") })
     }
@@ -526,7 +530,7 @@ class LookupSessionTest {
         // The dialog is told the word's notes, with their contexts and whether they're studied
         val notes = CompletableFuture<List<WordNote>>()
         host.cardEditing!!.notes { notes.complete(it.getOrThrow()) }
-        assertEquals(listOf(WordNote(7, "", studied = false)), notes.get(10, TimeUnit.SECONDS))
+        assertEquals(listOf(WordNote(7, "", kept = false)), notes.get(10, TimeUnit.SECONDS))
         // The context 食べる's note has: that note is replaced
         sense = "hang"
         host.scripts.clear()

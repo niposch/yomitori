@@ -452,9 +452,16 @@
     <string name="connect_own_cards_found">You have %1$s, with %2$s. Use that, or another card type and deck.</string>
     <string name="connect_empty">Already use Anki somewhere else? Sync AnkiDroid first, so that your decks are here.</string>
     <string name="connect_sync">Sync AnkiDroid</string>
+    <string name="ankidroid_sync_hint">AnkiDroid syncs if you\'re signed in to AnkiWeb there.</string>
+    <string name="ankidroid_browser_hint">Nothing in the list? Choose “All decks” in AnkiDroid\'s card browser, once.</string>
     <string name="connect_words">Yomitori knows %1$d words from your Anki decks.</string>
     <string name="connect_note_type_title">Which card type?</string>
     <string name="connect_deck_title">Which deck do new cards go into?</string>
+    <string name="connect_new_deck">New deck: %s</string>
+    <string name="connect_fields_title">Does this look right?</string>
+    <string name="connect_fields_right">Looks good</string>
+    <string name="connect_fields_change">Change</string>
+    <string name="connect_field_empty">stays empty</string>
     <plurals name="connect_notes">
         <item quantity="one">%d note</item>
         <item quantity="other">%d notes</item>
