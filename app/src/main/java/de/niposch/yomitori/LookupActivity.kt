@@ -3017,7 +3017,7 @@ class LookupActivity : Activity() {
     private fun sentText(): String {
         val text = textView.text.toString()
         picked?.takeIf { it.second <= text.length }?.let { (start, end) -> return text.substring(start, end) }
-        val (start, end) = lookedUp?.takeIf { it.second <= text.length } ?: return text.trim()
+        val (start, end) = (lookedUp ?: steppedTo)?.takeIf { it.second <= text.length } ?: return text.trim()
         val (from, to) = YomitanNoteData.sentence(text, start, end, sentenceParsing())
         return text.substring(from, to).trim().ifEmpty { text.trim() }
     }
@@ -3313,7 +3313,7 @@ class LookupActivity : Activity() {
      */
     private fun shareScopes(): Pair<List<ShareMenu.Scope>, Int> {
         val text = textView.text.toString()
-        val word = lookedUp?.takeIf { it.second <= text.length }
+        val word = (lookedUp ?: steppedTo)?.takeIf { it.second <= text.length }
         val selection = selectedText()
         val sentence = word?.let { (s, e) -> YomitanNoteData.sentence(text, s, e, sentenceParsing()).let { (a, b) -> text.substring(a, b).trim() } }.orEmpty()
         val scopes = listOf(
@@ -4164,7 +4164,7 @@ class LookupActivity : Activity() {
         val text = textView.text
         val start = minOf(textView.selectionStart, textView.selectionEnd)
         val end = maxOf(textView.selectionStart, textView.selectionEnd)
-        val word = lookedUp?.takeIf { it.second <= text.length }
+        val word = (lookedUp ?: steppedTo)?.takeIf { it.second <= text.length }
         return if (start >= 0 && start < end && (start to end) != word) text.subSequence(start, end).toString() else ""
     }
 
