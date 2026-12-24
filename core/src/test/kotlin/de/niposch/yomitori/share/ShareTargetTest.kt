@@ -1,7 +1,9 @@
 package de.niposch.yomitori.share
 
+import de.niposch.yomitori.language.Language
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ShareTargetTest {
@@ -29,5 +31,43 @@ class ShareTargetTest {
         assertEquals(target, ShareTarget.fromJson(JSONObject(target.toJson().toString())))
         // Older or hand-made entries without a template send the text
         assertEquals("{text}", ShareTarget.fromJson(JSONObject("""{"type":"url","name":"X","url":"https://x/{text}"}""")).template)
+    }
+
+    @Test
+    fun theTextsLanguageIsSaid() {
+        val french = Language.of("fr")
+        val deepl = ShareTarget.PRESETS.first { it.name == "DeepL" }
+        assertEquals("https://www.deepl.com/translator#fr/de/alarme", deepl.link("alarme", "de", "Deutsch", french))
+        val chatGpt = ShareTarget.PRESETS.first { it.name == "ChatGPT" }
+        assertEquals("Explain this French text in Deutsch: its meaning, vocabulary and grammar.\n\nalarme", chatGpt.message("alarme", "Deutsch", french))
+        // What's in the text itself isn't filled in
+        assertEquals("a {language} b", ShareTarget("app", "Notes", "a/b").message("a {language} b", "English"))
+    }
+
+    @Test
+    fun presetsFromWhenThereWasOnlyJapaneseGoOnAsTodays() {
+        val old = JSONObject().put("type", "url").put("name", "ChatGPT").put("url", "https://chatgpt.com/?q={text}")
+            .put("template", "Explain this Japanese text in {language}: its meaning, vocabulary and grammar.\n\n{text}")
+        assertEquals(ShareTarget.PRESETS.first { it.name == "ChatGPT" }, ShareTarget.fromJson(old))
+        val deepl = JSONObject().put("type", "url").put("name", "DeepL").put("url", "https://www.deepl.com/translator#ja/{target}/{text}")
+        assertEquals(ShareTarget.PRESETS.first { it.name == "DeepL" }, ShareTarget.fromJson(deepl))
+        // One changed by hand stays
+        assertEquals("Mine: {text}", ShareTarget.fromJson(old.put("template", "Mine: {text}")).template)
+    }
+
+    @Test
+    fun aChangedPresetKnowsWhatItWas() {
+        val chatGpt = ShareTarget.PRESETS.first { it.name == "ChatGPT" }
+        assertNull(chatGpt.original)
+        assertEquals(chatGpt, chatGpt.copy(template = "Mine: {text}").original)
+        assertNull(ShareTarget("url", "Mine", "https://x/{text}").original)
+    }
+
+    @Test
+    fun theMenusOwnAreAlwaysInIt() {
+        val (deepl, chatGpt) = ShareTarget.DEFAULTS
+        assertEquals(listOf(ShareTarget.COPY, ShareTarget.SHEET, deepl, chatGpt), ShareTarget.menu(ShareTarget.DEFAULTS))
+        val moved = listOf(chatGpt, ShareTarget.SHEET, deepl, ShareTarget.COPY)
+        assertEquals(moved, ShareTarget.menu(moved.map { ShareTarget.fromJson(JSONObject(it.toJson().toString())) }))
     }
 }

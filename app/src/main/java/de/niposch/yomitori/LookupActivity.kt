@@ -3227,7 +3227,7 @@ class LookupActivity : Activity() {
 
     /**
      * What the Share menu offers: the looked-up word, its sentence, the panel's text (a box or
-     * all), the selection; and which it starts with (the selection, else the word).
+     * all), the selection; and which it starts with (the selection, else as set, [ShareMenu.start]).
      */
     private fun shareScopes(): Pair<List<ShareMenu.Scope>, Int> {
         val text = textView.text.toString()
@@ -3242,10 +3242,17 @@ class LookupActivity : Activity() {
             // As the panel shows it, else translated once chosen
             ShareMenu.Scope(getString(R.string.scope_translation), translation.shown.orEmpty()) { translation.translation(it) },
         )
+        val start = when (ShareMenu.start(this)) {
+            ShareMenu.Start.WORD -> 0
+            ShareMenu.Start.SENTENCE -> 1
+            ShareMenu.Start.BOX -> 2
+            ShareMenu.Start.TRANSLATION -> 4
+        }
         val chosen = when {
             selection.isNotEmpty() -> 3
-            word != null && word.first < word.second -> 0
-            else -> 2
+            // No word, and so no sentence of it
+            start < 2 && scopes[start].text.isEmpty() -> 2
+            else -> start
         }
         return scopes to chosen
     }

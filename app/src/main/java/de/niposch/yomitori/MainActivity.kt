@@ -266,7 +266,7 @@ class MainActivity : Activity() {
         setUpTranslation()
         val shareTargets = findViewById<Button>(R.id.share_targets)
         fun showShareTargets() {
-            shareTargets.text = getString(R.string.share_targets, ShareTargets.load(this).joinToString(", ") { it.name }.ifEmpty { getString(R.string.sort_none) })
+            shareTargets.text = getString(R.string.share_targets, ShareTargets.menu(this).joinToString(", ") { ShareTargets.label(this, it) })
         }
         showShareTargets()
         shareTargets.setOnClickListener { ShareTargets.edit(this, onChanged = { showShareTargets() }) }

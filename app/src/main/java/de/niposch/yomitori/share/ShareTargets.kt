@@ -7,32 +7,55 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import de.niposch.yomitori.DragList
 import de.niposch.yomitori.R
+import de.niposch.yomitori.dp
 import de.niposch.yomitori.iconButton
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.settings.profilePreferences
+import de.niposch.yomitori.themeColorOf
 import de.niposch.yomitori.translation.TargetLanguage
 import de.niposch.yomitori.translation.TranslationSettings
 import org.json.JSONArray
 
-/** The share targets: their list (in the "share" settings), sending text to one, and a dialog to edit them. */
+/**
+ * The share targets: their list (in the "share" settings), sending text to one, and the dialogs to
+ * edit them and the rest of the Share menu.
+ */
 object ShareTargets {
     const val PREFS = "share"
 
-    fun load(context: Context): List<ShareTarget> =
+    fun load(context: Context): List<ShareTarget> = menu(context).filterNot { it.own }
+
+    /** All that's in the Share menu, in its order: the targets, and its own two (Copy and Share…) */
+    fun menu(context: Context): List<ShareTarget> = ShareTarget.menu(
         context.profilePreferences(PREFS).getString("targets", null)
             ?.let { runCatching { JSONArray(it).let { a -> List(a.length()) { i -> ShareTarget.fromJson(a.getJSONObject(i)) } } }.getOrNull() }
-            ?: ShareTarget.DEFAULTS
+            ?: ShareTarget.DEFAULTS,
+    )
 
-    fun save(context: Context, targets: List<ShareTarget>) {
+    fun label(context: Context, target: ShareTarget): String = when (target.type) {
+        ShareTarget.COPY.type -> context.getString(R.string.copy)
+        ShareTarget.SHEET.type -> context.getString(R.string.share_sheet)
+        else -> target.name
+    }
+
+    private fun save(context: Context, targets: List<ShareTarget>) {
         context.profilePreferences(PREFS).edit().putString("targets", JSONArray(targets.map { it.toJson() }).toString()).apply()
     }
 
@@ -53,6 +76,17 @@ object ShareTargets {
         }
     }
 
+    /** The icon of the app that [target] is sent to or whose links it opens; null if that's the browser, or nothing here */
+    fun appIcon(activity: Activity, target: ShareTarget): Drawable? = runCatching {
+        val packages = activity.packageManager
+        if (target.type == "app") return packages.getActivityIcon(ComponentName.unflattenFromString(target.url)!!)
+        fun opens(link: String) = packages.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY)
+        val app = opens(target.link("a", "en", "English")) ?: return null
+        val name = app.activityInfo.packageName
+        // Any other page's too: a browser, or Android asking which
+        if (name == "android" || name == opens("https://example.com/")?.activityInfo?.packageName) null else packages.getApplicationIcon(name)
+    }.getOrNull()
+
     /** Android's share sheet for [text]. */
     fun shareSheet(activity: Activity, text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
@@ -66,60 +100,88 @@ object ShareTargets {
         else -> Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     }
 
-    /** Edits the targets in a dialog; [onChanged] after each change, [onDone] once it's closed. */
+    /** Edits the Share menu in a dialog: which text it starts with, and its places; [onChanged] after each change, [onDone] once it's closed. */
     fun edit(activity: Activity, onChanged: () -> Unit = {}, onDone: () -> Unit = {}) {
-        val dp = activity.resources.displayMetrics.density
-        val list = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * dp).toInt()
-            setPadding(pad, (8 * dp).toInt(), pad, 0)
-        }
-        fun small(text: String, enabled: Boolean = true, onClick: () -> Unit) = Button(activity, null, android.R.attr.borderlessButtonStyle).apply {
-            this.text = text
-            minWidth = 0
-            minimumWidth = 0
-            isEnabled = enabled
-            setOnClickListener { onClick() }
-        }
         lateinit var render: () -> Unit
-        fun change(targets: List<ShareTarget>) {
-            save(activity, targets)
+        fun change(menu: List<ShareTarget>) {
+            save(activity, menu)
             onChanged()
             render()
         }
+        val list = DragList(activity) { from, to -> change(menu(activity).toMutableList().apply { add(to, removeAt(from)) }) }
         render = {
             list.removeAllViews()
-            val targets = load(activity)
-            if (targets.isEmpty()) list.addView(TextView(activity).apply { setText(R.string.share_no_targets) })
-            targets.forEachIndexed { i, target ->
-                val row = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
-                row.addView(
-                    TextView(activity).apply {
-                        text = "${i + 1}. ${target.name}"
-                        setOnClickListener { ask(activity, target) { changed -> change(targets.toMutableList().apply { set(i, changed) }) } }
-                    },
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-                )
-                row.addView(activity.iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { change(targets.toMutableList().apply { add(i - 1, removeAt(i)) }) })
-                row.addView(activity.iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < targets.lastIndex) { change(targets.toMutableList().apply { add(i + 1, removeAt(i)) }) })
-                row.addView(activity.iconButton(R.drawable.ic_close, R.string.remove) { change(targets.toMutableList().apply { removeAt(i) }) })
-                list.addView(row)
+            menu(activity).forEachIndexed { i, target ->
+                val row = LinearLayout(activity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = activity.dp(56f)
+                }
+                row.addView(ShareMenu.icon(activity, target), LinearLayout.LayoutParams(activity.dp(28f), activity.dp(28f)).apply { marginEnd = activity.dp(14f) })
+                row.addView(LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(TextView(activity).apply {
+                        text = label(activity, target)
+                        textSize = 16f
+                        setTextColor(activity.themeColorOf(android.R.attr.textColorPrimary))
+                    })
+                    // What it's asked, which a tap changes
+                    if (!target.own && target.template != ShareTarget.TEXT) addView(TextView(activity).apply {
+                        text = target.template.replace(Regex("\\s+"), " ")
+                        textSize = 13f
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                    })
+                    if (!target.own) setOnClickListener { ask(activity, target) { changed -> change(menu(activity).toMutableList().apply { set(i, changed) }) } }
+                }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+                if (!target.own) {
+                    row.addView(activity.iconButton(R.drawable.ic_edit, R.string.share_change) { ask(activity, target) { changed -> change(menu(activity).toMutableList().apply { set(i, changed) }) } })
+                    row.addView(activity.iconButton(R.drawable.ic_close, R.string.remove) { change(menu(activity).toMutableList().apply { removeAt(i) }) })
+                }
+                list.addRow(row)
             }
-            list.addView(small(activity.getString(R.string.share_add_target)) { add(activity) { change(load(activity) + it) } })
         }
         render()
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(activity.dp(24f), activity.dp(8f), activity.dp(12f), 0)
+            addView(label(activity, R.string.share_start))
+            val starts = ShareMenu.Start.entries
+            addView(ShareMenu.chips(activity, starts.map { activity.getString(it.label) }, starts.indexOf(ShareMenu.start(activity))) {
+                ShareMenu.setStart(activity, starts[it])
+                onChanged()
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = activity.dp(16f) })
+            addView(label(activity, R.string.share_places))
+            addView(list, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(Button(activity, null, android.R.attr.borderlessButtonStyle).apply {
+                setText(R.string.share_add_target)
+                setOnClickListener { add(activity) { change(menu(activity) + it) } }
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        }
         AlertDialog.Builder(activity)
-            .setTitle(R.string.share_targets_title)
-            .setMessage(R.string.share_targets_help)
-            .setView(list)
+            .setTitle(R.string.share_menu)
+            .setView(ScrollView(activity).apply { addView(content) })
             .setPositiveButton(R.string.done, null)
             .setOnDismissListener { onDone() }
             .show()
     }
 
+    /** Asks for changes to [target], one of the menu's; [onDone] once that's closed, changed or not */
+    fun change(activity: Activity, target: ShareTarget, onDone: () -> Unit) = ask(activity, target, onDone) { changed ->
+        save(activity, menu(activity).toMutableList().apply { indexOf(target).takeIf { it >= 0 }?.let { set(it, changed) } })
+    }
+
+    /** What a field or a list is */
+    private fun label(activity: Activity, text: Int) = TextView(activity).apply {
+        setText(text)
+        textSize = 13f
+        setPadding(0, activity.dp(8f), 0, activity.dp(4f))
+    }
+
     /** Picks a preset, an app, or a new URL. */
     private fun add(activity: Activity, onAdded: (ShareTarget) -> Unit) {
-        val presets = ShareTarget.PRESETS
+        // Jisho has only Japanese
+        val presets = ShareTarget.PRESETS.filter { it.name != "Jisho" || ActiveLanguage.current.isJapanese }
         val labels = presets.map { it.name } + activity.getString(R.string.share_add_app) + activity.getString(R.string.share_add_url)
         AlertDialog.Builder(activity)
             .setTitle(R.string.share_add_target)
@@ -155,38 +217,58 @@ object ShareTargets {
             .show()
     }
 
-    /** Asks for a target's name, its URL (not for apps) and what to send. */
-    private fun ask(activity: Activity, current: ShareTarget, onDone: (ShareTarget) -> Unit) {
-        val dp = activity.resources.displayMetrics.density
+    /** Asks for a target's name, what to send and its link (not for apps); [onClosed] once it's closed, after [onDone] if it was changed */
+    private fun ask(activity: Activity, current: ShareTarget, onClosed: () -> Unit = {}, onDone: (ShareTarget) -> Unit) {
         val form = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            val pad = (20 * dp).toInt()
-            setPadding(pad, 0, pad, 0)
+            setPadding(activity.dp(24f), activity.dp(4f), activity.dp(24f), 0)
         }
-        fun field(hint: Int, value: String, type: Int = InputType.TYPE_CLASS_TEXT) = EditText(activity).apply {
-            setHint(hint)
-            inputType = type
-            setText(value)
+        fun field(label: Int, value: String, type: Int = InputType.TYPE_CLASS_TEXT): EditText {
+            val field = EditText(activity).apply {
+                id = View.generateViewId()
+                inputType = type
+                setText(value)
+            }
+            form.addView(label(activity, label).apply { labelFor = field.id })
+            form.addView(field, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            return field
         }
-        val name = field(R.string.share_name_hint, current.name)
-        val url = field(R.string.share_url_hint, current.url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-        val template = field(R.string.share_template_hint, current.template, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE).apply { maxLines = 5 }
-        form.addView(name)
-        if (current.type == "url") form.addView(url)
-        form.addView(template)
+        val link = current.type == "url"
+        val new = current.name.isEmpty()
+        val name = if (new) field(R.string.share_name, "") else null
+        val template = field(
+            R.string.share_what, current.template,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+        ).apply {
+            minLines = 3
+            maxLines = 8
+            gravity = Gravity.TOP
+        }
+        form.addView(TextView(activity).apply {
+            setText(R.string.share_what_help)
+            textSize = 13f
+        })
+        val renamed = name ?: field(R.string.share_name, current.name)
+        val url = if (link) field(R.string.share_link, current.url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) else null
+        if (link) form.addView(TextView(activity).apply {
+            setText(R.string.share_link_help)
+            textSize = 13f
+        })
         AlertDialog.Builder(activity)
             .setTitle(current.name.ifEmpty { activity.getString(R.string.share_add_url) })
-            .setMessage(if (current.type == "url") R.string.share_url_help else R.string.share_app_help)
-            .setView(form)
+            .setView(ScrollView(activity).apply { addView(form) })
             .setPositiveButton(android.R.string.ok) { _, _ ->
+                val to = url?.text?.toString()?.trim() ?: current.url
                 val target = current.copy(
-                    name = name.text.toString().trim().ifEmpty { current.name.ifEmpty { url.text.toString().trim() } },
-                    url = if (current.type == "url") url.text.toString().trim() else current.url,
+                    name = renamed.text.toString().trim().ifEmpty { current.name.ifEmpty { to } },
+                    url = to,
                     template = template.text.toString().ifBlank { ShareTarget.TEXT },
                 )
                 if (target.name.isNotEmpty() && target.url.isNotEmpty()) onDone(target)
             }
             .setNegativeButton(android.R.string.cancel, null)
+            .apply { current.original?.let { original -> setNeutralButton(R.string.share_reset) { _, _ -> onDone(original) } } }
+            .setOnDismissListener { onClosed() }
             .show()
     }
 

@@ -351,10 +351,18 @@ Recordings are downloaded once per lookup and played on the phone; nothing else 
 - your **selection**, if you selected text in the panel;
 - the box's **translation**, as the panel shows it; if it isn't translated yet, choosing it translates it ([Translation](#translation)).
 
-It starts with your selection, otherwise the word. Below are the places to send it:
+It starts with your selection, otherwise the sentence, or whichever you choose under *Customize…*. Below are the places to send it:
 - **Copy**.
 - **Share…**: Android's share sheet, for any app.
-- **Your targets**, in their order (edited under *Sharing → Share targets* in the setup screen). Add one from the presets: DeepL, Google Translate, ChatGPT, Claude, Jisho, Google. Or add an app, sent the text directly (anything that takes shared or selected text), or a custom URL with `{text}` and `{target}` (the translation language's code). Each target also has what it sends: `{text}` as it is, or words around it, e.g. ChatGPT's and Claude's preset prompt *"Explain this Japanese text in {language}: its meaning, vocabulary and grammar."* A link opens in the app that handles it (DeepL's, ChatGPT's), or in the browser.
+- **Your targets**: DeepL and ChatGPT at first.
+
+**Customize…** in the menu (or *Settings → Sharing*) changes all of it:
+- *Selected first*: the word, the sentence, the box or the translation.
+- The order: drag a place by its handle, or tap the handle to move it up or down. Buttons for targets on the sheet follow the same order.
+- What's sent: tap a target, such as ChatGPT, to change its prompt (or long-press it in the menu). `{text}` is the text you share, `{source}` its language and `{language}` the one you translate into; ChatGPT's and Claude's preset prompt is *"Explain this {source} text in {language}: its meaning, vocabulary and grammar."* *Reset* brings a preset's own back.
+- *Add a target*: one of the presets (DeepL, Google Translate, ChatGPT, Claude, Google, and Jisho for Japanese), an app, sent the text directly (anything that takes shared or selected text), or a custom URL with `{text}`, and `{source}` and `{target}` for the languages' codes.
+
+A link opens in the app that handles it (DeepL's, ChatGPT's), or in the browser.
 
 ## Translation
 
