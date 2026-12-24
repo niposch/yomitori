@@ -56,7 +56,8 @@ object ShareMenu {
      */
     class Scope(val label: String, var text: String, val fetch: ((onText: (Result<String>) -> Unit) -> Unit)? = null)
 
-    fun show(activity: Activity, scopes: List<Scope>, chosen: Int) {
+    /** [restart] opens it anew, starting with what it's now set to */
+    fun show(activity: Activity, scopes: List<Scope>, chosen: Int, restart: () -> Unit) {
         val offered = scopes.filter { it.text.isNotBlank() || it.fetch != null }.distinctBy { it.text.ifBlank { it } }
         if (offered.none { it.text.isNotBlank() }) return
         val wanted = scopes.getOrNull(chosen)
@@ -65,7 +66,7 @@ object ShareMenu {
 
         lateinit var dialog: AlertDialog
         /** The menu once more, as it's been changed to, with the same text chosen */
-        fun again() = show(activity, scopes, scopes.indexOf(scope))
+        fun again() = show(activity, scopes, scopes.indexOf(scope), restart)
 
         val preview = TextView(activity).apply {
             maxLines = if (wide) 2 else 4
@@ -117,7 +118,10 @@ object ShareMenu {
         dialog = AlertDialog.Builder(activity)
             // Whatever doesn't fit is scrolled to, and Cancel stays in sight
             .setView(ScrollView(activity).apply { addView(content) })
-            .setNeutralButton(R.string.share_customize) { _, _ -> ShareTargets.edit(activity) { again() } }
+            .setNeutralButton(R.string.share_customize) { _, _ ->
+                val before = start(activity)
+                ShareTargets.edit(activity) { if (start(activity) != before) restart() else again() }
+            }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         dialog.show()

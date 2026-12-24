@@ -3341,7 +3341,7 @@ class LookupActivity : Activity() {
 
     private fun showShareMenu() {
         val (scopes, chosen) = shareScopes()
-        ShareMenu.show(this, scopes, chosen)
+        ShareMenu.show(this, scopes, chosen, restart = ::showShareMenu)
     }
 
     /** [avoid]: the box the text is from, which the panel keeps off even when it was dragged somewhere for the app */
