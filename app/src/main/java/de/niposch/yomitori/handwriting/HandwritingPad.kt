@@ -21,6 +21,7 @@ import android.widget.TextView
 import de.niposch.yomitori.R
 import de.niposch.yomitori.iconButton
 import de.niposch.yomitori.japanese.HandwrittenKanji
+import de.niposch.yomitori.language.ActiveLanguage
 
 /**
  * A box to write a kanji (or a radical) in with a finger, as dictionary apps have: after each
@@ -56,6 +57,9 @@ class HandwritingPad(
     }
 
     private val dp = activity.resources.displayMetrics.density
+
+    /** Chinese has no kana, and its characters another name */
+    private val chinese = ActiveLanguage.current.code == "zh"
     private val primary = themeColor(android.R.attr.textColorPrimary)
     private val secondary = themeColor(android.R.attr.textColorSecondary)
     private val accent = themeColor(android.R.attr.colorAccent)
@@ -130,7 +134,7 @@ class HandwritingPad(
     /** [message] over the box, or the hint to write there while it's empty */
     private fun showStatus(message: String? = this.message) {
         this.message = message
-        status.text = message ?: activity.getString(if (word == null) R.string.handwriting_hint else R.string.handwriting_hint_word).takeIf { ink.isEmpty }
+        status.text = message ?: activity.getString(if (word != null) R.string.handwriting_hint_word else if (chinese) R.string.handwriting_hint_hanzi else R.string.handwriting_hint).takeIf { ink.isEmpty }
         status.visibility = if (status.text.isNullOrEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -148,7 +152,7 @@ class HandwritingPad(
         val box = ink.height.toFloat()
         recognizer.recognize(
             strokes,
-            read = { if (word == null) of(it) else charactersOf(it, before, box) },
+            read = { if (word == null || chinese) of(it) else charactersOf(it, before, box) },
             done = { characters ->
                 if (message != null) showStatus(null)
                 // The likeliest is in the word already

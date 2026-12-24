@@ -1224,11 +1224,11 @@ class ResultsHtml(
      * by there ([kanjiRule]), in its colour. Nothing if it's in neither.
      */
     private fun StringBuilder.kanjiPageRow(character: String, inDeck: Boolean) {
-        if (!ActiveLanguage.current.isJapanese) return
+        if (!ActiveLanguage.current.hasKanji) return
         val section = KanjiLevels.sectionOf(character, inDeck)
         val rule = kanjiRule(character)
         if (section == null && rule == null) return
-        append("<div class=\"kanji-place\"><span class=\"kanji-label\">Kanji page</span> ")
+        append("<div class=\"kanji-place\"><span class=\"kanji-label\">").append(if (ActiveLanguage.current.isJapanese) "Kanji page" else "Characters page").append("</span> ")
         if (section != null) append(Html.escape(section))
         if (section != null && rule != null) append(" · ")
         if (rule != null) {

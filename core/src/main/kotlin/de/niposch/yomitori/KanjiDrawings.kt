@@ -2,6 +2,7 @@ package de.niposch.yomitori
 
 import de.niposch.yomitori.anki.Html
 import de.niposch.yomitori.japanese.KanjiStrokes
+import de.niposch.yomitori.language.ActiveLanguage
 import java.util.Locale
 
 /**
@@ -71,7 +72,7 @@ object KanjiDrawings {
         val rows = placed.maxOf { it.row } + 1
         fun x(p: KanjiStrokes.Placed) = p.column * TREE_COLUMN + TREE_COLUMN / 2
         fun y(p: KanjiStrokes.Placed) = p.row * TREE_ROW + TREE_COLUMN / 2.0
-        append("<svg class=\"kanji-tree\" data-character=\"").append(Html.escape(kanji.character)).append("\" lang=\"ja\" viewBox=\"0 0 ").append(columns * TREE_COLUMN).append(' ').append((rows - 1) * TREE_ROW + TREE_COLUMN)
+        append("<svg class=\"kanji-tree\" data-character=\"").append(Html.escape(kanji.character)).append("\" lang=\"${if (ActiveLanguage.current.code == "zh") "zh" else "ja"}\" viewBox=\"0 0 ").append(columns * TREE_COLUMN).append(' ').append((rows - 1) * TREE_ROW + TREE_COLUMN)
         append("\" style=\"width: ").append(number(columns * TREE_EM)).append("em; max-width: 100%; height: auto; vertical-align: middle;\">")
         // Down from each part, across over its parts, and down to each
         append("<g fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.5\" stroke-width=\"1.5\">")

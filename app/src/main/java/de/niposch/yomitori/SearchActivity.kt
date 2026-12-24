@@ -304,8 +304,8 @@ class SearchActivity : Activity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { marginStart = pad })
             addView(input, LinearLayout.LayoutParams(0, dp(54f), 1f))
-            // Kanji and kana are what it knows
-            if (ActiveLanguage.current.isJapanese) addView(draw)
+            // Kanji, kana and Chinese characters are what it knows
+            if (ActiveLanguage.current.hasKanji) addView(draw)
             addView(clear)
             addView(camera)
         }

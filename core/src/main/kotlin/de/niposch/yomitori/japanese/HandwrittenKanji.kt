@@ -3,6 +3,8 @@ package de.niposch.yomitori.japanese
 import com.leafdigital.kanji.InputStroke
 import com.leafdigital.kanji.KanjiInfo
 import com.leafdigital.kanji.KanjiList
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.ocr.PaddleOcr.Guess
 import de.niposch.yomitori.ocr.Picture
 import kotlin.math.hypot
@@ -91,10 +93,15 @@ class HandwrittenKanji(private val read: (Picture) -> List<Guess>) {
         /** KanjiVG's kanji by how their strokes start and end, read once (it takes a moment) */
         private val kanji by lazy { KanjiList(HandwrittenKanji::class.java.getResourceAsStream("written-strokes.xml")!!) }
 
+        /** Make Me a Hanzi's Chinese characters the same way (scripts/make-hanzi.py) */
+        private val hanzi by lazy { KanjiList(Language::class.java.getResourceAsStream("hanzi-written.xml")!!) }
+
+        private val list get() = if (ActiveLanguage.current.code == "zh") hanzi else kanji
+
         /** Reads what's needed ahead of the first kanji */
         fun load() {
-            kanji
-            HandwrittenKana.load()
+            list
+            if (ActiveLanguage.current.code != "zh") HandwrittenKana.load()
         }
 
         internal fun compare(strokes: List<Stroke>): List<String> {
@@ -104,7 +111,7 @@ class HandwrittenKanji(private val read: (Picture) -> List<Guess>) {
             val drawn = KanjiInfo("?")
             for (s in strokes) drawn.addStroke(InputStroke(s.x.first() - left, s.y.first() - top, s.x.last() - left, s.y.last() - top))
             drawn.finish()
-            return kanji.getTopMatches(drawn, KanjiInfo.MatchAlgorithm.SPANS, null).map { it.kanji.kanji }
+            return list.getTopMatches(drawn, KanjiInfo.MatchAlgorithm.SPANS, null).map { it.kanji.kanji }
         }
 
         /** [strokes] in black on white, in the middle, as big as fits */

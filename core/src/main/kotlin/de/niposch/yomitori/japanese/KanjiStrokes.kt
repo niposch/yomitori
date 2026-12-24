@@ -1,5 +1,6 @@
 package de.niposch.yomitori.japanese
 
+import de.niposch.yomitori.language.Language
 import java.util.IdentityHashMap
 
 /**
@@ -67,13 +68,22 @@ class KanjiStrokes(private val bytes: ByteArray) {
     data class Placed(val part: Part, val column: Double, val row: Int, val parent: Placed?)
 
     companion object {
+        /** The language read last, and its data */
         @Volatile
-        private var loaded: KanjiStrokes? = null
+        private var loaded: Pair<String, KanjiStrokes>? = null
 
-        /** The app's kanji strokes, indexed once (on a background thread: it takes a moment) */
-        fun get(): KanjiStrokes = loaded ?: synchronized(this) {
-            loaded ?: KanjiStrokes(KanjiStrokes::class.java.getResourceAsStream("kanji-strokes.txt")!!.use { it.readBytes() }).also { loaded = it }
+        /** What the app knows for [language]: kanji's for Japanese, Chinese characters' for Chinese (hanzi-strokes.txt, scripts/make-hanzi.py), null for others. Read once (on a background thread: it takes a moment) */
+        fun of(language: Language): KanjiStrokes? {
+            if (!language.hasKanji) return null
+            fun cached() = loaded?.takeIf { it.first == language.code }?.second
+            return cached() ?: synchronized(this) {
+                cached() ?: (if (language.isJapanese) KanjiStrokes::class.java.getResourceAsStream("kanji-strokes.txt") else Language::class.java.getResourceAsStream("hanzi-strokes.txt"))!!
+                    .use { it.readBytes() }.let(::KanjiStrokes).also { loaded = language.code to it }
+            }
         }
+
+        /** The app's kanji strokes */
+        fun get(): KanjiStrokes = of(Language.JAPANESE)!!
 
         /** A tree as kanji-strokes.txt writes it: "働:1-13(亻=人:1-2,動:3-13(…))" */
         internal fun parseTree(text: String): Part {

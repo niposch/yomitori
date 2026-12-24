@@ -799,6 +799,10 @@
     <string name="search_scope_one">There\'s only one dictionary turned on to search</string>
     <string name="kanji_title">Kanji</string>
     <string name="kanji_tab_jlpt">JLPT</string>
+    <string name="hanzi_title">Characters</string>
+    <string name="hanzi_tab_hsk">HSK</string>
+    <string name="hanzi_writing_intro">Write a character with your finger, in any stroke order, then tap it above.</string>
+    <string name="handwriting_hint_hanzi">Write a character or part here</string>
     <string name="kanji_tab_radicals">Radicals</string>
     <string name="kanji_tab_write">Write</string>
     <string name="kanji_nickname_title">Your names for %1$s</string>

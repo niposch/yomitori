@@ -90,11 +90,14 @@ object PaddleScreenOcr {
     }
 
     /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */
-    fun character(context: Context, picture: Picture): List<PaddleOcr.Guess> = load(context, Language.JAPANESE).character(picture)
+    fun character(context: Context, picture: Picture): List<PaddleOcr.Guess> = load(context, written).character(picture)
 
-    /** Loads the models for Japanese, which read handwriting, if they aren't yet. Blocks. */
+    /** Whose characters are written by hand: Chinese ones, else Japanese ones */
+    private val written get() = ActiveLanguage.current.takeIf { it.hasKanji } ?: Language.JAPANESE
+
+    /** Loads the models that read handwriting, if they aren't yet. Blocks. */
     fun prepare(context: Context) {
-        load(context, Language.JAPANESE)
+        load(context, written)
     }
 
     /** [bitmap]'s pixels; a screenshot from Android is a hardware bitmap, whose pixels can't be read */

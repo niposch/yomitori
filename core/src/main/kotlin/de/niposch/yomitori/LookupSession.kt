@@ -385,7 +385,7 @@ class LookupSession(
 
     // The HTML itself is made on the lookup thread.
     val html = ResultsHtml(
-        colors, { settings.aliases }, { kanjiParts.takeIf { ActiveLanguage.current.isJapanese } }, { kanjiStrokes.takeIf { ActiveLanguage.current.isJapanese } }, dictionaries::summaries, settings::look, exampleSources = { anki.exampleSources },
+        colors, { settings.aliases }, { kanjiParts }, { kanjiStrokes }, dictionaries::summaries, settings::look, exampleSources = { anki.exampleSources },
         collapsible = { settings.definitionsCollapsible }, kanjiByDictionary = { settings.kanjiByDictionary }, deckWords = host::deckWords, kanjiRule = host::kanjiRule, wordRule = host::wordRule,
         headwordMarks = { settings.headwordMarks(dictionaries.enabledDictionaries().map { it.title }) },
         existingForms = dictionaries::existingForms, commonestFirst = translator::commonestFirst,
@@ -812,14 +812,12 @@ class LookupSession(
     }
 
     /** What kanji are built from ([KanjiParts]), read on the lookup thread the first time a card needs it */
-    private val kanjiParts: KanjiParts? by lazy {
-        runCatching { KanjiParts.get() }.onFailure { host.log("Reading the kanji parts failed", it) }.getOrNull()
-    }
+    private val kanjiParts: KanjiParts?
+        get() = runCatching { KanjiParts.of(ActiveLanguage.current) }.onFailure { host.log("Reading the kanji parts failed", it) }.getOrNull()
 
     /** Kanji's strokes and trees of parts ([KanjiStrokes]), read on the lookup thread the first time a card needs them */
-    private val kanjiStrokes: KanjiStrokes? by lazy {
-        runCatching { KanjiStrokes.get() }.onFailure { host.log("Reading the kanji strokes failed", it) }.getOrNull()
-    }
+    private val kanjiStrokes: KanjiStrokes?
+        get() = runCatching { KanjiStrokes.of(ActiveLanguage.current) }.onFailure { host.log("Reading the kanji strokes failed", it) }.getOrNull()
 
     /** Puts kanji [character]'s stroke order and tree in its "Strokes" rows, which the page asked for as one was opened */
     private fun showStrokes(character: String) {

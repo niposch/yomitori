@@ -3,6 +3,7 @@ package de.niposch.yomitori
 import de.niposch.yomitori.anki.Html
 import de.niposch.yomitori.japanese.KanjiLevels
 import de.niposch.yomitori.japanese.Radical
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.marks.DeckKanji
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,6 +18,12 @@ import org.json.JSONObject
  * (find radicals by name), "nickname" (give one a name of your own), "clearRadicals".
  */
 class KanjiPage(private val colors: ResultsHtml.Colors) {
+    private val chinese = ActiveLanguage.current.code == "zh"
+    private val lang = if (chinese) "zh" else "ja"
+
+    /** What the characters are called */
+    private val kanji = if (chinese) "characters" else "kanji"
+
     /** The marks' rules: each one's name and colour, by id, in order; and how strong the colours are, in percent */
     data class Rules(val names: Map<String, String>, val colors: Map<String, Int>, val opacity: Int = 35)
 
@@ -35,9 +42,9 @@ class KanjiPage(private val colors: ResultsHtml.Colors) {
         for ((i, section) in sections.withIndex()) append("<a href=\"#s").append(i).append("\">").append(Html.escape(short(section.name))).append("</a>")
         append("</nav>")
         for ((i, section) in sections.withIndex()) {
-            append("<h2 id=\"s").append(i).append("\">").append(Html.escape(section.name)).append(" <span class=\"count\">").append(section.kanji.size).append(" kanji</span></h2>")
+            append("<h2 id=\"s").append(i).append("\">").append(Html.escape(section.name)).append(" <span class=\"count\">").append(section.kanji.size).append(" $kanji</span></h2>")
             summary(section, deck, rules)
-            append(if (list) "<div class=\"list\">" else "<div class=\"grid\" lang=\"ja\">")
+            append(if (list) "<div class=\"list\">" else "<div class=\"grid\" lang=\"$lang\">")
             for (kanji in section.kanji) if (list) row(kanji, deck, rules) else cell(kanji, deck, rules)
             append("</div>")
         }
@@ -82,9 +89,9 @@ class KanjiPage(private val colors: ResultsHtml.Colors) {
 
     private fun StringBuilder.row(kanji: String, deck: DeckKanji?, rules: Rules) {
         val words = deck?.words(kanji).orEmpty()
-        append("<div class=\"row\"><button class=\"k\" lang=\"ja\" data-k=\"").append(Html.escape(kanji)).append('"')
+        append("<div class=\"row\"><button class=\"k\" lang=\"$lang\" data-k=\"").append(Html.escape(kanji)).append('"')
         background(deck?.rule(kanji), rules)
-        append('>').append(Html.escape(kanji)).append("</button><div class=\"words\" lang=\"ja\">")
+        append('>').append(Html.escape(kanji)).append("</button><div class=\"words\" lang=\"$lang\">")
         for (word in words) {
             append("<span class=\"word\" data-word=\"").append(Html.escape(word.word)).append("\" style=\"border-bottom-color: ")
                 .append(css(rules.colors[word.rule])).append("\">").append(Html.escape(word.word)).append("</span> ")
@@ -117,9 +124,9 @@ class KanjiPage(private val colors: ResultsHtml.Colors) {
      * shows what's chosen.
      */
     fun radicals(radicals: List<Radical>, nicknames: Map<String, List<String>>): String = page(RADICALS_SCRIPT) {
-        append("<div class=\"radical-page\"><div class=\"top\"><input id=\"q\" type=\"search\" placeholder=\"Find a radical: mouth, くち, a name you gave it…\" oninput=\"yomitori({type: 'radicalQuery', q: this.value})\">")
+        append("<div class=\"radical-page\"><div class=\"top\"><input id=\"q\" type=\"search\" placeholder=\"Find a radical: mouth, ${if (chinese) "kǒu" else "くち"}, a name you gave it…\" oninput=\"yomitori({type: 'radicalQuery', q: this.value})\">")
         append("<div class=\"chosen\"><span id=\"count\">Choose radicals; long-press one to name it</span><button class=\"clear\" onclick=\"yomitori({type: 'clearRadicals'})\">Clear</button></div>")
-        append("<div id=\"results\" class=\"grid results\" lang=\"ja\"></div></div><div class=\"radicals\" lang=\"ja\">")
+        append("<div id=\"results\" class=\"grid results\" lang=\"$lang\"></div></div><div class=\"radicals\" lang=\"$lang\">")
         for ((strokes, group) in radicals.groupBy { it.strokes }.toSortedMap()) {
             append("<span class=\"strokes\">").append(strokes).append("</span>")
             for (radical in group) {
@@ -134,23 +141,24 @@ class KanjiPage(private val colors: ResultsHtml.Colors) {
     /**
      * The script that shows the radical search's state: [chosen] radicals marked, those that
      * can't be chosen with them dimmed, those [named] by the query shown (all if null), and
-     * the kanji found ([kanji], the first [MAX_FOUND]), coloured as in the grid.
+     * the kanji found ([found], the first [MAX_FOUND]), coloured as in the grid.
      */
-    fun update(chosen: Set<String>, possible: Set<String>, named: Set<String>?, kanji: List<String>, deck: DeckKanji?, rules: Rules): String {
-        val found = buildString {
-            for (k in kanji.take(MAX_FOUND)) cell(k, deck, rules)
+    fun update(chosen: Set<String>, possible: Set<String>, named: Set<String>?, found: List<String>, deck: DeckKanji?, rules: Rules): String {
+        val cells = buildString {
+            for (k in found.take(MAX_FOUND)) cell(k, deck, rules)
         }
         val count = when {
             chosen.isEmpty() -> "Choose radicals; long-press one to name it"
-            kanji.size > MAX_FOUND -> "${kanji.size} kanji, the first $MAX_FOUND"
-            else -> "${kanji.size} kanji"
+            found.size > MAX_FOUND -> "${found.size} $kanji, the first $MAX_FOUND"
+            else -> "${found.size} $kanji"
         }
         return "update(" + JSONArray(chosen.toList()) + "," + JSONArray(possible.toList()) + "," + (named?.let { JSONArray(it.toList()).toString() } ?: "null") + "," +
-            JSONObject.quote(found) + "," + JSONObject.quote(count) + ");"
+            JSONObject.quote(cells) + "," + JSONObject.quote(count) + ");"
     }
 
     /** N5, Jōyō, Names, Deck: a section's name in the bar of links to them */
     private fun short(name: String) = when (name) {
+        KanjiLevels.TRADITIONAL -> "Traditional"
         KanjiLevels.JOYO -> "Jōyō"
         KanjiLevels.JINMEIYO -> "Names"
         KanjiLevels.DECK -> "Deck"

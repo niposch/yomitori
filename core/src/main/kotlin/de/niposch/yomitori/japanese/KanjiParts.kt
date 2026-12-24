@@ -1,5 +1,7 @@
 package de.niposch.yomitori.japanese
 
+import de.niposch.yomitori.language.Language
+
 /**
  * What kanji are built from, as Ideographic Description Sequences (働 is ⿰亻動: 亻 beside 動), and
  * which kanji are built with each: kanji-parts.txt (a resource next to this class), made by scripts/make-kanji-parts.py from
@@ -65,13 +67,22 @@ class KanjiParts(text: String) {
     }
 
     companion object {
+        /** The language read last, and its data */
         @Volatile
-        private var loaded: KanjiParts? = null
+        private var loaded: Pair<String, KanjiParts>? = null
 
-        /** The app's kanji parts, read once (on a background thread: it takes a moment) */
-        fun get(): KanjiParts = loaded ?: synchronized(this) {
-            loaded ?: KanjiParts(KanjiParts::class.java.getResourceAsStream("kanji-parts.txt")!!.bufferedReader().use { it.readText() }).also { loaded = it }
+        /** What the app knows for [language]: kanji's for Japanese, Chinese characters' for Chinese (hanzi-parts.txt, scripts/make-hanzi.py), null for others. Read once (on a background thread: it takes a moment) */
+        fun of(language: Language): KanjiParts? {
+            if (!language.hasKanji) return null
+            fun cached() = loaded?.takeIf { it.first == language.code }?.second
+            return cached() ?: synchronized(this) {
+                cached() ?: (if (language.isJapanese) KanjiParts::class.java.getResourceAsStream("kanji-parts.txt") else Language::class.java.getResourceAsStream("hanzi-parts.txt"))!!
+                    .bufferedReader().use { it.readText() }.let(::KanjiParts).also { loaded = language.code to it }
+            }
         }
+
+        /** The app's kanji parts */
+        fun get(): KanjiParts = of(Language.JAPANESE)!!
 
         /** The parts of a description: its characters but the layout ones (⿰ ⿱ …) */
         private fun characters(description: String): List<String> {
@@ -101,7 +112,7 @@ class KanjiParts(text: String) {
             "衤" to "衣", "⻂" to "衣", "犭" to "犬", "飠" to "食", "⻞" to "食", "釒" to "金", "糹" to "糸", "訁" to "言", "灬" to "火", "爫" to "爪",
             "⺤" to "爪", "罒" to "网", "⺲" to "网", "㓁" to "网", "攵" to "攴", "⺌" to "小", "⺍" to "小", "⺮" to "竹", "⺶" to "羊", "⺷" to "羊",
             "⻊" to "足", "𧾷" to "足", "耂" to "老", "牜" to "牛", "⺧" to "牛", "⺩" to "玉", "丬" to "爿", "⺺" to "聿", "⺻" to "聿", "阝" to "阜/邑",
-            "⻖" to "阜", "⻏" to "邑", "⺼" to "肉", "⺝" to "月", "⺄" to "乙", "⺆" to "冂", "⻗" to "雨", "⺗" to "心", "⺢" to "水", "⻀" to "足",
+            "⻖" to "阜", "⻏" to "邑", "⺼" to "肉", "⺝" to "月", "⺄" to "乙", "⺆" to "冂", "⻗" to "雨", "⺗" to "心", "⺢" to "水", "⻀" to "足", "讠" to "言", "钅" to "金", "纟" to "糸", "饣" to "食",
         )
     }
 }

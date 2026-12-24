@@ -57,8 +57,8 @@ class HomePanel(private val activity: Activity) {
         orientation = LinearLayout.VERTICAL
         addView(notices)
         addView(LinearLayout(activity).apply {
-            // Only Japanese has the lists it's made of
-            if (ActiveLanguage.current.isJapanese) tile(R.drawable.ic_kanji, R.string.kanji_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
+            // Only Japanese and Chinese have the lists it's made of
+            if (ActiveLanguage.current.hasKanji) tile(R.drawable.ic_kanji, if (ActiveLanguage.current.isJapanese) R.string.kanji_title else R.string.hanzi_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
             tile(R.drawable.ic_translate, R.string.translate_title, R.color.look_tile_teal) { TranslateActivity.intent(activity) }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         addView(LinearLayout(activity).apply {

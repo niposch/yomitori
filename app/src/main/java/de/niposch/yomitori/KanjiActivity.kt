@@ -26,6 +26,7 @@ import de.niposch.yomitori.japanese.Radicals
 import de.niposch.yomitori.marks.DeckKanji
 import de.niposch.yomitori.marks.KnownWords
 import de.niposch.yomitori.marks.MarkSettings
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.settings.ActiveProfile
 import de.niposch.yomitori.settings.KanjiPageSettings
 import de.niposch.yomitori.settings.activeProfile
@@ -53,6 +54,9 @@ class KanjiActivity : Activity() {
     private val tabs = LinkedHashMap<String, TextView>()
     private var handwriting: HandwritingPad? = null
 
+    /** Chinese characters, by HSK level: the same page with their lists */
+    private val chinese by lazy { ActiveLanguage.current.code == "zh" }
+
     /** The profile in use when the page was opened, for as long as it's open */
     private lateinit var profile: ActiveProfile.Use
 
@@ -75,6 +79,7 @@ class KanjiActivity : Activity() {
         super.onCreate(savedInstanceState)
         actionBar?.setDisplayHomeAsUpEnabled(true)
         profile = ActiveProfile.use(activeProfile())
+        if (chinese) setTitle(R.string.hanzi_title)
         settings = KanjiPageSettings(this)
         lookup = DictionaryLookup(this, { "" }, { null })
         page = KanjiPage(
@@ -88,7 +93,7 @@ class KanjiActivity : Activity() {
         message = TextView(this).apply {
             textSize = 16f
             setPadding(0, (8 * dp).toInt(), 0, 0)
-            setText(R.string.kanji_writing_intro)
+            setText(if (chinese) R.string.hanzi_writing_intro else R.string.kanji_writing_intro)
         }
         val pad = (16 * dp).toInt()
         writing = LinearLayout(this).apply {
@@ -112,7 +117,7 @@ class KanjiActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(pad / 2, pad / 2, pad / 2, pad / 4)
             for ((tab, label) in listOf(
-                KanjiPageSettings.JLPT to R.string.kanji_tab_jlpt,
+                KanjiPageSettings.JLPT to if (chinese) R.string.hanzi_tab_hsk else R.string.kanji_tab_jlpt,
                 KanjiPageSettings.RADICALS to R.string.kanji_tab_radicals,
                 KanjiPageSettings.WRITE to R.string.kanji_tab_write,
             )) {
