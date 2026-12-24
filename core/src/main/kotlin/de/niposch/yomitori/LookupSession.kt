@@ -36,6 +36,8 @@ import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.KanjiParts
 import de.niposch.yomitori.japanese.KanjiStrokes
 import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.InflectionHints
+import de.niposch.yomitori.language.PatternHints
 import de.niposch.yomitori.stats.LookupHistory
 import de.niposch.yomitori.stats.WordComments
 import org.json.JSONArray
@@ -264,7 +266,7 @@ interface LookupHost {
     fun wordRule(word: String): WordRule? = null
 
     /** What finds the grammar to point out; null while its word splitter's dictionary isn't there or not loaded yet */
-    fun grammar(): Grammar.Finder? = null
+    fun grammar(): Grammar.Hints? = null
 
     /** The name of what [explain] sends to (ChatGPT, say); null if there's nothing */
     fun explainer(): String? = null
@@ -445,7 +447,7 @@ class LookupSession(
 
     private fun waitsForWords() = host.wordsComing() && !dictionaries.hasWords()
 
-    private val splitter = WordSplitter(translator, morphemes = { host.grammar()?.split })
+    private val splitter = WordSplitter(translator, morphemes = { (host.grammar() as? Grammar.Finder)?.split })
 
     /** [text] in words with their readings, on the lookup thread */
     private fun words(text: String): List<List<Furigana.Segment>> = splitter.split(text)
@@ -591,10 +593,18 @@ class LookupSession(
 
     /** The constructions of the sentence [result]'s word is in, in [text]; null if there are none to point out */
     private fun grammarOf(text: String, result: LookupResult): ResultsHtml.GrammarNotes? {
-        if (!settings.grammar || !ActiveLanguage.current.isJapanese || result.terms.isEmpty() || result.start !in text.indices || result.end > text.length) return null
+        if (!settings.grammar || result.terms.isEmpty() || result.start !in text.indices || result.end > text.length) return null
         val (from, to) = settings.sentenceParsing.sentence(text, result.start, result.end)
         val sentence = text.substring(from, to)
-        val found = (host.grammar() ?: return null).near(sentence, result.start - from, result.end - from, settings.knownGrammar).ifEmpty { return null }
+        val language = ActiveLanguage.current
+        val found = when {
+            // Its own ending: the other words' are for when they're looked up
+            language.code == "ko" -> InflectionHints.of(language, result.terms.first().inflections).map { Grammar.Found(it, result.start - from, result.end - from) }
+                .filter { it.point.id !in settings.knownGrammar }.take(Grammar.MAX_SHOWN)
+            language.code == "zh" -> PatternHints.near(sentence, result.start - from, result.end - from, settings.knownGrammar)
+            language.isJapanese -> host.grammar()?.near(sentence, result.start - from, result.end - from, settings.knownGrammar).orEmpty()
+            else -> emptyList()
+        }.ifEmpty { return null }
         return ResultsHtml.GrammarNotes(sentence, found, host.explainer(), result.start - from)
     }
 
@@ -1477,7 +1487,7 @@ class LookupSession(
      * word, or switched, before it.
      */
     private fun showExamples(word: String, reading: String) {
-        val corpus = ExampleCorpus.installed?.takeIf { ActiveLanguage.current.isJapanese && ExampleSentences.TATOEBA in anki.exampleSources }
+        val corpus = ExampleCorpus.installed?.takeIf { ExampleSentences.TATOEBA in anki.exampleSources }
         val sources = anki.exampleSources
         val key = listOf(ActiveLanguage.current.code, sources.joinToString(","), word, reading, "").joinToString("\n") + (corpus != null)
         fun show(examples: String) = host.onMain { host.runScript("setExamples(${JSONObject.quote(word)}, ${JSONObject.quote(examples)})") }
@@ -1488,7 +1498,8 @@ class LookupSession(
                 val r = reading.ifEmpty { null }
                 val sides = corpus?.let { c ->
                     runCatching {
-                        listOf(false, true).map { before ->
+                        // Only Japanese has particles to group them by
+                        (if (ActiveLanguage.current.isJapanese) listOf(false, true) else listOf(false)).map { before ->
                             val groups = c.groups(word, r, before)
                             ResultsHtml.CorpusSide(before, groups, groups.associate { g ->
                                 g.particle to c.page(word, r, g.particle, 0, FIRST_IN_GROUP, before).onEach { e -> e.audio?.let(exampleAudio::add) }

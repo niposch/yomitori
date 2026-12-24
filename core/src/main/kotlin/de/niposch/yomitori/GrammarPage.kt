@@ -9,7 +9,7 @@ import java.text.Normalizer
 
 /**
  * The grammar guide's page, as HTML: every construction Yomitori can point out in a sentence
- * ([points]), a level at a time, each a card with its name and meaning, which a tap opens for how
+ * ([Grammar.pointsOf]), a level at a time (a language without levels: its verbs' forms, its cases…), each a card with its name and meaning, which a tap opens for how
  * it's formed and an example. Those "Got it" was tapped on come last in their level. What's
  * tapped goes to Yomitori as yomitori({type…}): "known" (Got it, or not any more), "level" (the
  * one shown), "search" ([search] says what's found, setFound() shows it), "word" (look up the
@@ -89,14 +89,14 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         val point = entry.point
         val code = language.code
         append("<details class=\"").append(if (known) "known" else "").append("\" data-id=\"").append(Html.escape(entry.id))
-            .append("\" data-in=\"").append(Html.escape(entry.level)).append("\" style=\"--level: ").append(color).append("\"><summary><span class=\"name\" lang=\"").append(code).append("\">")
+            .append("\" data-in=\"").append(Html.escape(entry.level)).append("\" style=\"--level: ").append(color).append("\"><summary><span class=\"name\"").append(if (isForm(point)) "" else " lang=\"$code\"").append(">")
             .append(Html.escape(point.name)).append("</span><span class=\"tick\" aria-label=\"Got it\">✓</span>")
         if (entry.level.isNotEmpty()) append("<span class=\"level\">").append(Html.escape(entry.level)).append("</span>")
         val gloss = gloss(point)
         // Opened, the whole explanation takes the short one's place
         append("<span class=\"short").append(if (gloss != point.short) " cut" else "").append("\">").append(Html.escape(gloss)).append("</span></summary>")
         if (gloss != point.short) append("<p class=\"whole\">").append(Html.escape(point.short)).append("</p>")
-        if (point.formation.isNotEmpty()) append("<p class=\"formation\">").append(Html.escape(point.formation)).append("</p>")
+        if (point.formation.isNotEmpty() && !isForm(point)) append("<p class=\"formation\">").append(Html.escape(point.formation)).append("</p>")
         if (point.example.isNotEmpty()) {
             append("<p class=\"example\" lang=\"").append(code).append("\">")
             var at = 0
@@ -177,7 +177,10 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         private val NOT_NAME = Regex("[\\s〜～~+＋…()・、。]")
         private val ACCENTS = Regex("[\\u0300-\\u036f]")
 
-        fun levelOf(point: Grammar.Point): String = point.level?.let { "N$it" }.orEmpty()
+        /** Its level, or what it's a form of (Verbs, Cases): the tenses and cases of a language have that instead of an example */
+        fun levelOf(point: Grammar.Point): String = point.levelName ?: if (isForm(point)) point.formation else ""
+
+        fun isForm(point: Grammar.Point) = point.level == null && point.example.isEmpty() && point.formation.isNotEmpty()
 
         /** In lower case without accents (kana keep their marks) */
         fun fold(text: String): String = Normalizer.normalize(ACCENTS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), ""), Normalizer.Form.NFC).lowercase()

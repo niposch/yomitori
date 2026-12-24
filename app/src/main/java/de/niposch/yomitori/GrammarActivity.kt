@@ -49,7 +49,7 @@ class GrammarActivity : Activity() {
         settings = DictionarySettings(this)
         lookup = DictionaryLookup(this, { "" }, { null })
         val language = ActiveLanguage.current
-        page = GrammarPage(language, pointsOf(language))
+        page = GrammarPage(language, Grammar.pointsOf(language))
         guide = guideView()
         // A word's results, over the guide
         detail = FrameLayout(this).apply {
@@ -178,9 +178,7 @@ class GrammarActivity : Activity() {
         private val LEVEL_COLORS = listOf(R.color.look_tile_yellow, R.color.look_tile_teal, R.color.look_tile_peach, R.color.look_tile_sky, R.color.look_tile_plum)
 
         /** Whether there's a guide for [language] */
-        fun has(language: Language) = pointsOf(language).isNotEmpty()
-
-        private fun pointsOf(language: Language): List<Grammar.Point> = if (language.isJapanese) Grammar.points else emptyList()
+        fun has(language: Language) = Grammar.pointsOf(language).isNotEmpty()
 
         fun intent(context: Context): Intent = Intent(context, GrammarActivity::class.java)
     }

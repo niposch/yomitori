@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GrammarPageTest {
-    private val page = GrammarPage(Language.JAPANESE, Grammar.points)
+    private val page = GrammarPage(Language.JAPANESE, Grammar.pointsOf(Language.JAPANESE))
     private val look = GrammarPage.Look(ResultsHtml.Colors("#000000", "#666666", "#0055AA", "#FFFFFF"), "#EEEEEE", listOf("#111111", "#222222"))
 
     private fun found(query: String) = page.search(query).map { it.id }
@@ -25,6 +25,20 @@ class GrammarPageTest {
         assertTrue("showLevel(\"N5\")" in html)
         assertTrue("showLevel(\"N2\")" in page.html(emptySet(), "N2", look))
         assertTrue("showLevel(\"N5\")" in page.html(emptySet(), "B1", look))
+    }
+
+    @Test
+    fun otherLanguagesHaveTheirLevelsOrKindsOfForms() {
+        fun page(code: String) = Language.of(code).let { GrammarPage(it, Grammar.pointsOf(it)) }
+        assertEquals("HSK 1", page("zh").levels.first())
+        assertTrue("Cases" in page("de").levels)
+        // Without levels, there's nothing to choose
+        assertEquals(listOf(""), page("ko").levels)
+        assertFalse("<nav>" in page("ko").html(emptySet(), null, look))
+        for (language in Language.ALL) {
+            val html = page(language.code).html(emptySet(), null, look)
+            assertFalse(language.code, "<p></p>" in html || "<p class=\"formation\"></p>" in html)
+        }
     }
 
     @Test

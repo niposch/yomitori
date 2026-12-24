@@ -1,17 +1,23 @@
 package de.niposch.yomitori.japanese
 
+import de.niposch.yomitori.language.InflectionHints
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.PatternHints
+import de.niposch.yomitori.language.WordForms
 import org.json.JSONArray
 
 /**
  * Finds grammar constructions (～たことがある, ～わけじゃない) in a sentence, so that they can be
  * learned where they're met. The rules and what's said of each are jplens's (jplens-grammar.json,
  * made by scripts/jplens-grammar.py), with a few it lacks (grammar-more.json), and find them among the words Sudachi splits it into.
+ * Other languages have theirs too ([pointsOf]), found in other ways ([PatternHints], [InflectionHints]).
  */
 object Grammar {
     /**
      * A construction: its [name], its meaning in [short], how it's formed ([formation]), and an
-     * [example] with its [translation] (empty if it has none). [id] is what settings keep, and
-     * [level] its JLPT level, 5 to 1 (null: none, as characters' ways of speaking).
+     * [example] with its [translation] (each empty if it has none). [id] is what settings keep, the only
+     * one in all languages, and [level] its JLPT level, 5 to 1, or a Chinese one's HSK level, 1 to 6
+     * (null: none, as characters' ways of speaking, and all of the other languages').
      */
     class Point(
         val id: String,
@@ -23,7 +29,12 @@ object Grammar {
         val translation: String,
         internal val sequences: List<String>,
         internal val examples: List<String>,
+        /** The code of the language it's of */
+        val language: String = "ja",
     ) {
+        /** [level] as learners call it: N3, HSK 2 */
+        val levelName: String? = level?.let { if (language == "zh") "HSK $it" else "N$it" }
+
         /** [short] without its explanations, if it's long: for a line above the results */
         val brief: String = if (short.length <= BRIEF) short else BREAK.split(short, 2).first().trim().takeIf { it.length >= 8 } ?: short
     }
@@ -35,6 +46,16 @@ object Grammar {
     data class Step(val form: String, val inflection: String?)
 
     val points: List<Point> by lazy { read("jplens-grammar.json") + read("grammar-more.json") }
+
+    /** The constructions of [language] there's something to say about, the easiest level's first; empty if there are none */
+    fun pointsOf(language: Language): List<Point> = when (language.code) {
+        "ja" -> byLevel
+        "zh" -> PatternHints.points
+        "ko" -> InflectionHints.koreanEndings
+        else -> WordForms.points(language)
+    }
+
+    private val byLevel by lazy { points.sortedByDescending { it.level ?: 0 } }
 
     private fun read(file: String): List<Point> {
         val rules = JSONArray(Grammar::class.java.getResourceAsStream(file)!!.bufferedReader().use { it.readText() })
@@ -51,15 +72,40 @@ object Grammar {
         }
     }
 
-    /** What finds constructions, with [split] for a sentence's words; made once, as it reads all the rules */
-    class Finder(val split: (String) -> List<Morpheme>) {
+    /** What finds a language's constructions in a sentence */
+    abstract class Hints {
+        /** The constructions in [sentence], in order, without those inside a longer one */
+        abstract fun find(sentence: String): List<Found>
+
+        /**
+         * The constructions of [sentence] to show for the word from [start] to [end] in it: up to
+         * [max], none [known] or too plain to learn from ([QUIET]), those at the word or next to
+         * it first; of those the longest, which says most (なければならない before て), then the
+         * nearest; each once.
+         */
+        fun near(sentence: String, start: Int, end: Int, known: Set<String> = emptySet(), max: Int = MAX_SHOWN): List<Found> = find(sentence)
+            .filter { it.point.id !in known && it.point.id !in QUIET }
+            .sortedWith(compareBy({ distance(it, start, end) > 0 }, { it.start - it.end }, { distance(it, start, end) }))
+            .distinctBy { it.point.id }
+            .take(max)
+
+        /** The constructions of [sentence] worth pointing out, in order: none [known] or too plain to learn from ([QUIET]); each once */
+        fun notable(sentence: String, known: Set<String> = emptySet()): List<Found> = find(sentence)
+            .filter { it.point.id !in known && it.point.id !in QUIET }
+            .distinctBy { it.point.id }
+
+        private fun distance(found: Found, start: Int, end: Int) = maxOf(found.start - end, start - found.end, 0)
+    }
+
+    /** What finds Japanese constructions, with [split] for a sentence's words; made once, as it reads all the rules */
+    class Finder(val split: (String) -> List<Morpheme>) : Hints() {
         private val rules = points.map { point -> point to point.sequences.map { JplensSequence(it, split) } }
 
         /**
          * The constructions in [sentence], in order, without those inside a longer one (なければ
          * in なければならない); of those at the same words the harder one stays, then the more exact.
          */
-        fun find(sentence: String): List<Found> {
+        override fun find(sentence: String): List<Found> {
             val words = split(sentence)
             val hits = rules.flatMap { (point, sequences) -> sequences.flatMap { it.find(words) }.map { point to it } }
             return hits.filter { hit -> hits.none { covers(it, hit) } }
@@ -85,25 +131,6 @@ object Grammar {
             val otherLevel = otherPoint.level ?: NO_LEVEL
             return otherLevel < level || otherLevel == level && by.exact > match.exact
         }
-
-        /**
-         * The constructions of [sentence] to show for the word from [start] to [end] in it: up to
-         * [max], none [known] or too plain to learn from ([QUIET]), those at the word or next to
-         * it first; of those the longest, which says most (なければならない before て), then the
-         * nearest; each once.
-         */
-        fun near(sentence: String, start: Int, end: Int, known: Set<String> = emptySet(), max: Int = MAX_SHOWN): List<Found> = find(sentence)
-            .filter { it.point.id !in known && it.point.id !in QUIET }
-            .sortedWith(compareBy({ distance(it, start, end) > 0 }, { it.start - it.end }, { distance(it, start, end) }))
-            .distinctBy { it.point.id }
-            .take(max)
-
-        /** The constructions of [sentence] worth pointing out, in order: none [known] or too plain to learn from ([QUIET]); each once */
-        fun notable(sentence: String, known: Set<String> = emptySet()): List<Found> = find(sentence)
-            .filter { it.point.id !in known && it.point.id !in QUIET }
-            .distinctBy { it.point.id }
-
-        private fun distance(found: Found, start: Int, end: Int) = maxOf(found.start - end, start - found.end, 0)
     }
 
     /**

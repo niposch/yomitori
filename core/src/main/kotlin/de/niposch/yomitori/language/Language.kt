@@ -229,7 +229,8 @@ private class Alphabetic(code: String, name: String, script: Script, private val
     override fun accepts(conditions: Int, rules: String, expression: String, reading: String, tags: String): Boolean =
         conditions == 0 || LanguageTransformer.conditionsMatch(conditions, transformer?.conditionFlagsFromPartsOfSpeech(rules.split(' ')) ?: 0)
 
-    override fun description(inflection: String): String? = descriptions[inflection]?.takeIf { it.isNotEmpty() } ?: WordForms.description(code, inflection)
+    override fun description(inflection: String): String? = descriptions[inflection]?.takeIf { it.isNotEmpty() }
+        ?: (if (code == "ko") InflectionHints.of(this, listOf(inflection)).firstOrNull()?.short else null) ?: WordForms.description(code, inflection)
 
     private companion object {
         const val APOSTROPHES = "'’ʼ‘`´"
