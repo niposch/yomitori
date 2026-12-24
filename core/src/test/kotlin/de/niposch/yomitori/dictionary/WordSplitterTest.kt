@@ -92,6 +92,7 @@ class WordSplitterTest {
     private fun store(entries: List<TermEntry>, ranks: Map<String, Int>) = object : DictionaryStore {
         override fun findTerms(forms: Collection<String>) = entries.filter { it.expression in forms }
         override fun findTermMeta(expressions: Collection<String>) = expressions.mapNotNull { e -> ranks[e]?.let { TermMeta(e, "freq", "[$it]", "Word frequency") } }
+        override fun dictionariesWithForms() = setOf("Wiktionary")
         override fun existingForms(forms: Collection<String>) = entries.map { it.expression }.toSet() intersect forms.toSet()
         override fun findKanji(character: String) = emptyList<KanjiEntry>()
     }
@@ -109,9 +110,12 @@ class WordSplitterTest {
     @Test
     fun readsKoreanPronounsWithTheirParticles() {
         val korean = Language.of("ko")
-        val store = store(listOf(entry("글다", "v", "v"), entry("그", "pron"), entry("영어", "n")), emptyMap())
+        val dialect = entry("밥다", "non-lemma", "v").copy(glossary = """[["밟다", ["Gangwon"]]]""", dictionary = "Wiktionary")
+        val store = store(listOf(entry("글다", "v", "v"), entry("그", "pron"), entry("영어", "n"), entry("밥", "n"), entry("밟다", "v", "v"), dialect), emptyMap())
         val translator = Translator(store, language = { korean })
         assertEquals("그", translator.lookUp("그는 영어", 0)!!.terms.first().expression)
+        assertEquals("밟다", translator.lookUp("밥으면", 0)!!.terms.first().expression)
+        assertEquals("밥", translator.lookUp("밥을 먹다", 0)!!.terms.first().expression)
         assertEquals(listOf("영어"), WordSplitter(translator, { korean }).words("그는 영어").map { it.expression })
     }
 }

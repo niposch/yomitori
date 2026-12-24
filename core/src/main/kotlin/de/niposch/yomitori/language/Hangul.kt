@@ -13,6 +13,13 @@ object Hangul {
     )
     private val JOINED = PAIRS.entries.associate { (one, two) -> two to one }
 
+    /**
+     * Whether [syllable] ends in ㄳ, ㄽ or ㅄ. The rules put back the ㅅ that some verbs lose before
+     * a vowel (지을: 짓다), which only a stem without another final consonant can have lost: 밥을 is
+     * 밥, rice, and not a form of 밦다.
+     */
+    fun endsInAddedS(syllable: Char): Boolean = syllable in '가'..'힣' && TAILS[(syllable - '가') % 28] in "ㄳㄽㅄ"
+
     fun apart(text: String): String = buildString {
         for (c in text) {
             if (c !in '가'..'힣') {

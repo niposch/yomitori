@@ -223,7 +223,7 @@ private class Alphabetic(code: String, name: String, script: Script, private val
         val hangul = script == Script.HANGUL
         return transformer.transform(if (hangul) Hangul.apart(text) else text).map { result ->
             Deinflection(if (hangul) Hangul.together(result.text) else result.text, result.conditions, result.trace.map { names[it.transform] ?: it.transform })
-        }.distinct()
+        }.distinct().filter { !hangul || it.text == text || it.text.none { c -> c !in text && Hangul.endsInAddedS(c) } }
     }
 
     override fun accepts(conditions: Int, rules: String, expression: String, reading: String, tags: String): Boolean =
