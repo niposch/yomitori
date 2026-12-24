@@ -14,4 +14,7 @@
     <color name="look_tile_teal">#B9E8E1</color>
     <color name="look_tile_cream">#FFF1CF</color>
     <color name="look_tile_mint">#E3F5F2</color>
+    <color name="look_tile_peach">#FFD3BF</color>
+    <color name="look_tile_sky">#C9DEFA</color>
+    <color name="look_tile_plum">#E9D3F0</color>
 </resources>

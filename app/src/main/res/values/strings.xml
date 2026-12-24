@@ -798,6 +798,7 @@
     <string name="search_scope_group">%1$s tab (%2$d)</string>
     <string name="search_scope_one">There\'s only one dictionary turned on to search</string>
     <string name="kanji_title">Kanji</string>
+    <string name="grammar_title">Grammar</string>
     <string name="kanji_tab_jlpt">JLPT</string>
     <string name="kanji_tab_radicals">Radicals</string>
     <string name="kanji_tab_write">Write</string>

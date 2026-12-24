@@ -11,6 +11,9 @@
     <color name="look_tile_teal">#1C5A57</color>
     <color name="look_tile_cream">#33281D</color>
     <color name="look_tile_mint">#17302E</color>
+    <color name="look_tile_peach">#66331F</color>
+    <color name="look_tile_sky">#24446B</color>
+    <color name="look_tile_plum">#4F3259</color>
 
     <style name="Yomitori.Dialog" parent="android:Theme.DeviceDefault.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dialog</item>

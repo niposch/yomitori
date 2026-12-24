@@ -6,7 +6,7 @@
 
 The rules' Python is read, not run.
 """
-import ast,json,re,sys
+import ast,json,os,re,sys
 src,out=sys.argv[1:3]
 tree=ast.parse(open(src+'/grammar_rules.py',encoding='utf-8').read())
 names={}
@@ -48,6 +48,11 @@ for r in rules:
     r['name']=re.sub('（(?:[ぁ-ゟ]+|[^（）]* / [^（）]*)）','',r['name'])
     assert r['id'] and r['name'] and r['meaning'] and r['seqs'] and r['examples'],r
 assert len({r['id'] for r in rules})==len(rules)
+# Examples jplens has no English for: Yomitori's own translations
+own=dict(l.rstrip('\n').split('\t') for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'grammar-examples-en.txt'),encoding='utf-8'))
+for r in rules:
+    if 'example' not in r: r['example']=r['examples'][0]+'（'+own.pop(r['id'])+'）'
+assert not own,own
 # What Yomitori changes in them, as they were wrong on real sentences
 def change(id,**new):
     r=next(r for r in rules if r['id']==id)

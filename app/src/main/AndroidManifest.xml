@@ -270,6 +270,14 @@
             android:exported="false"
             android:label="@string/kanji_title" />
 
+        <!-- Turned, it stays as it is: its page keeps what's open, typed and scrolled to -->
+        <activity
+            android:name=".GrammarActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false"
+            android:label="@string/grammar_title"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Write a kanji (the launcher shortcut): the kanji page's Write tab -->
         <activity
             android:name=".KanjiWritingActivity"
