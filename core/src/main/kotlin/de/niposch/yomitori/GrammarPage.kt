@@ -217,6 +217,32 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
               card.classList.toggle('known', known);
               card.querySelector('.got').setAttribute('aria-pressed', known);
             }
+            // The sheet with a word's results covers the lower half: an example there moves up while it's open
+            var moved = null;
+            function makeRoom(example) {
+              var bottom = example.getBoundingClientRect().bottom, most = innerHeight * 0.4;
+              if (bottom <= most) return;
+              if (moved === null) moved = scrollY;
+              document.body.style.paddingBottom = innerHeight + 'px';
+              window.scrollBy(0, bottom - most);
+            }
+            function sheetClosed() {
+              if (moved === null) return;
+              document.body.style.paddingBottom = '';
+              window.scrollTo(0, moved);
+              moved = null;
+            }
+            /** Where each character of [element] is: left, top, right, bottom */
+            function places(element) {
+              var all = [], texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), range = document.createRange();
+              while (texts.nextNode()) for (var i = 0; i < texts.currentNode.length; i++) {
+                range.setStart(texts.currentNode, i);
+                range.setEnd(texts.currentNode, i + 1);
+                var r = range.getBoundingClientRect();
+                all.push(r.left, r.top, r.right, r.bottom);
+              }
+              return all;
+            }
             function setKnown(ids) { cards.forEach(function (c) { mark(c, ids.indexOf(c.dataset.id) >= 0); }); progress(); }
             q.addEventListener('input', function () { yomitori({type: 'search', q: q.value}); });
             q.addEventListener('keydown', function (e) { if (e.key === 'Enter') q.blur(); });
@@ -254,7 +280,8 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
                 if (e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom) offset--;
               }
               var text = example.textContent;
-              yomitori({type: 'word', text: text, offset: Math.min(offset, text.length - 1)});
+              makeRoom(example);
+              yomitori({type: 'word', text: text, offset: Math.min(offset, text.length - 1), at: places(example)});
             });
         """.trimIndent()
     }

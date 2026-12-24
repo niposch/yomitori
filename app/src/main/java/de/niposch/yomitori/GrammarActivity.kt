@@ -4,15 +4,14 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Bundle
-import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.FrameLayout
-import android.widget.Toast
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.language.ActiveLanguage
@@ -20,20 +19,20 @@ import de.niposch.yomitori.language.GrammarFiles
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.settings.ActiveProfile
 import de.niposch.yomitori.settings.activeProfile
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * The grammar guide ([GrammarPage]): every construction the results can point out, by level, to
  * browse and search. It needs no download, but takes newer texts by itself ([GrammarUpdates]). "Got it" is the results' own, so what's ticked here
- * isn't pointed out there any more. A tap on an example looks the word up, over the guide.
+ * isn't pointed out there any more. A tap on an example opens the scanner's sheet ([LookupActivity])
+ * over the guide, with the whole sentence.
  */
 class GrammarActivity : Activity() {
 
-    private lateinit var lookup: DictionaryLookup
     private lateinit var settings: DictionarySettings
     private lateinit var page: GrammarPage
     private lateinit var guide: WebView
-    private lateinit var detail: FrameLayout
 
     /** The profile in use when the page was opened, for as long as it's open */
     private lateinit var profile: ActiveProfile.Use
@@ -48,23 +47,14 @@ class GrammarActivity : Activity() {
         actionBar?.setDisplayHomeAsUpEnabled(true)
         profile = ActiveProfile.use(activeProfile())
         settings = DictionarySettings(this)
-        lookup = DictionaryLookup(this, { "" }, { null })
+        GrammarUpdates.look(this)
         val language = ActiveLanguage.current
         page = GrammarPage(language, Grammar.pointsOf(language))
         guide = guideView()
-        // A word's results, over the guide
-        detail = FrameLayout(this).apply {
-            setBackgroundColor(themeColorOf(android.R.attr.colorBackground))
-            isClickable = true
-            visibility = View.GONE
-            addView(lookup.web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        }
-        placeDetail()
         // The insets become the frame's padding, so the content keeps its own
         setContentView(FrameLayout(this).apply {
             fitsSystemWindows = true
             addView(guide, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(detail, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         })
         val note = if (GrammarFiles.needsNewerApp(language.code)) getString(R.string.grammar_needs_update) else ""
         val look = GrammarPage.Look(
@@ -76,17 +66,6 @@ class GrammarActivity : Activity() {
             LEVEL_COLORS.map { css(getColor(it)) },
         )
         guide.loadDataWithBaseURL(null, page.html(settings.knownGrammar, state().getString(LEVEL + language.code, null), look, webFonts(this), note), "text/html", "utf-8", null)
-    }
-
-    /** The results' column; the page stays through a turn of the screen, so its width is set anew */
-    private fun placeDetail() {
-        detail.setPadding(dp(8f), 0, dp(8f), 0)
-        detail.keepColumn(760)
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        placeDetail()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -116,43 +95,30 @@ class GrammarActivity : Activity() {
             }
             "level" -> state().edit().putString(LEVEL + ActiveLanguage.current.code, message.optString("level")).apply()
             "search" -> guide.evaluateJavascript(page.foundScript(message.optString("q")), null)
-            "word" -> showWord(message.optString("text"), message.optInt("offset"))
+            "word" -> showWord(message.optString("text"), message.optInt("offset"), message.optJSONArray("at"))
         }
     }
 
-    private fun showWord(text: String, offset: Int) {
+    /** Looks up the word at [offset] of an example in the scanner's sheet, as a video app's line is; [at]: where the page has each character, in its pixels: left, top, right and bottom */
+    private fun showWord(text: String, offset: Int, at: JSONArray?) {
         if (offset !in text.indices) return
-        lookup.wordAt(text, offset) { word ->
-            if (isDestroyed) return@wordAt
-            lookup.lookUp(text, word?.first ?: offset) { outcome ->
-                if (isDestroyed) return@lookUp
-                when (outcome) {
-                    is Lookup.Message -> Toast.makeText(this, outcome.text, Toast.LENGTH_SHORT).show()
-                    is Lookup.Found -> {
-                        lookup.show(outcome)
-                        detail.visibility = View.VISIBLE
-                    }
-                }
-            }
+        val origin = IntArray(2).also(guide::getLocationOnScreen)
+        val scale = resources.displayMetrics.density
+        val characters = at?.takeIf { it.length() == text.length * 4 }?.let {
+            fun place(i: Int, side: Int) = it.optDouble(i * 4 + side, 0.0).toFloat() * scale + origin[side % 2]
+            List(text.length) { i -> RectF(place(i, 0), place(i, 1), place(i, 2), place(i, 3)) }
         }
-    }
-
-    /** Back from a word opened from a result to that, then to the guide, else as usual */
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (detail.visibility == View.VISIBLE) {
-            if (lookup.back()) return
-            detail.visibility = View.GONE
-            // "Got it" is in the results too
-            guide.evaluateJavascript(page.knownScript(settings.knownGrammar), null)
-            return
-        }
-        @Suppress("DEPRECATION") super.onBackPressed()
+        val bounds = RectF().also { all -> characters?.forEach(all::union) }
+        val block = TextBlock(text, Rect().also(bounds::roundOut), characters?.map { box -> box.takeUnless { it.isEmpty } }, selection = offset..offset)
+        CaptureStore.showMoment(block, packageName, ScreenSource(title = getString(R.string.grammar_title)), Moment(null, null), profile.profile)
+        startActivity(LookupActivity.intent(this))
     }
 
     override fun onResume() {
         super.onResume()
         profile.resume()
+        // Back from the sheet: "Got it" is in its results too, and the example it was opened from may have moved for it
+        guide.evaluateJavascript("if (window.sheetClosed) { sheetClosed(); " + page.knownScript(settings.knownGrammar) + " }", null)
     }
 
     override fun onStop() {
@@ -162,7 +128,6 @@ class GrammarActivity : Activity() {
     }
 
     override fun onDestroy() {
-        lookup.close()
         guide.destroy()
         profile.release()
         super.onDestroy()
