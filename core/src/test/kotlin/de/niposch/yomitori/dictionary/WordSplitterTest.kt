@@ -25,11 +25,11 @@ class WordSplitterTest {
         val translator = Translator(store, kinds = { mapOf("Names" to DictionaryKind.NAMES) })
     }
 
-    private fun WordSplitter.words(text: String) = split(text).joinToString("|") { word -> word.joinToString("") { it.text } }
+    private fun WordSplitter.joined(text: String) = split(text).joinToString("|") { word -> word.joinToString("") { it.text } }
 
     private fun check(splitter: WordSplitter) {
         val sentences = lines("split-sentences.txt")
-        assertEquals(sentences.joinToString("\n"), sentences.joinToString("\n") { splitter.words(it.replace("|", "")) })
+        assertEquals(sentences.joinToString("\n"), sentences.joinToString("\n") { splitter.joined(it.replace("|", "")) })
     }
 
     @Test
