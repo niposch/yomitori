@@ -9,7 +9,10 @@ import android.graphics.PointF
 import android.graphics.RectF
 import android.text.Selection
 import android.text.Spannable
+import android.text.Spanned
 import android.text.TextPaint
+import android.text.style.LineHeightSpan
+import android.text.style.ReplacementSpan
 import android.view.MotionEvent
 import android.widget.TextView
 import kotlin.math.ceil
@@ -169,6 +172,45 @@ class MarkedTextView(context: Context) : TextView(context) {
             invalidate()
         }
 
+    /**
+     * The only part of the text to show (a word's sentence, of a long text): what's before and
+     * after takes no room, but is still in the text, so places in it stay the same. Null for all of it.
+     */
+    var part: Pair<Int, Int>? = null
+        set(value) {
+            val spannable = text as? Spannable
+            val shown = value?.takeIf { (from, to) -> spannable != null && from in 0 until to && to <= text.length && to - from < text.length }
+            if (field == shown) return
+            field = shown
+            spannable ?: return
+            spannable.getSpans(0, spannable.length, Hidden::class.java).forEach(spannable::removeSpan)
+            shown ?: return
+            val (from, to) = shown
+            if (from > 0) spannable.setSpan(Hidden(), 0, from, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (to < text.length) spannable.setSpan(Hidden(), to, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+    override fun setText(text: CharSequence?, type: BufferType?) {
+        part = null
+        super.setText(text, type)
+    }
+
+    /** Text without width, and its lines without height where it's all there is on them */
+    private inner class Hidden : ReplacementSpan(), LineHeightSpan {
+        override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?) = 0
+        override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) = Unit
+        override fun chooseHeight(text: CharSequence, start: Int, end: Int, spanstartv: Int, lineHeight: Int, fm: Paint.FontMetricsInt) {
+            val (from, to) = part ?: return
+            if (start < to && end > from) return
+            // The line spacing comes on top
+            val spacing = (lineSpacingExtra / lineSpacingMultiplier).toInt()
+            fm.ascent = 0
+            fm.top = 0
+            fm.descent = -spacing
+            fm.bottom = -spacing
+        }
+    }
+
     /** The room above each line for furigana, in px: extra line spacing, and padding above the first line */
     private var room = 0
 
@@ -206,10 +248,11 @@ class MarkedTextView(context: Context) : TextView(context) {
         val lineX = x - totalPaddingLeft + scrollX
         var offset = layout.getOffsetForHorizontal(line, lineX)
         if (offset > layout.getLineStart(line) && layout.getPrimaryHorizontal(offset) > lineX) offset--
-        return offset.coerceAtMost(text.length - 1)
+        return part?.let { (from, to) -> offset.coerceIn(from, to - 1) } ?: offset.coerceAtMost(text.length - 1)
     }
 
     override fun onDraw(canvas: Canvas) {
+        if (layout != null && !isFocused) drawSelection(canvas)
         if (layout != null && (marks.isNotEmpty() || highlight != null || words.isNotEmpty() || boxEnds.isNotEmpty() || room > 0 && rubies.isNotEmpty())) {
             canvas.save()
             canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
@@ -227,6 +270,21 @@ class MarkedTextView(context: Context) : TextView(context) {
         }
         super.onDraw(canvas)
     }
+
+    /** What's selected, which Android shows only while the text has the focus: the word looked up stays marked while the results are read */
+    private fun drawSelection(canvas: Canvas) {
+        val start = selectionStart
+        val end = selectionEnd
+        if (start < 0 || end <= start || !isTextSelectable) return
+        canvas.save()
+        canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+        layout.getSelectionPath(start, end, wordPath)
+        selectionFill.color = highlightColor
+        canvas.drawPath(wordPath, selectionFill)
+        canvas.restore()
+    }
+
+    private val selectionFill = Paint()
 
     /**
      * A box's end: a small corner (as 」) just after its last character, low on the line, faint in
@@ -325,7 +383,8 @@ class MarkedTextView(context: Context) : TextView(context) {
      */
     private inline fun forEachLine(start: Int, end: Int, draw: (from: Int, to: Int) -> Unit) {
         val layout = layout
-        val stop = minOf(end, text.length)
+        val start = maxOf(start, part?.first ?: 0)
+        val stop = minOf(end, part?.second ?: text.length, text.length)
         if (start >= stop) return
         for (line in layout.getLineForOffset(start)..layout.getLineForOffset(stop - 1)) {
             val from = maxOf(start, layout.getLineStart(line))

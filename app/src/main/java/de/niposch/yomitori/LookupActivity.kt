@@ -6,6 +6,7 @@ import de.niposch.yomitori.settings.languageName
 import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.LanguageGuess
+import de.niposch.yomitori.language.Words
 import de.niposch.yomitori.settings.Languages
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -375,19 +376,45 @@ class LookupActivity : Activity() {
     }
 
     /**
-     * The profile for what's shown: the one chosen or said for it, else the app's, if it has one of
-     * its own, else that of the language learned that the screen's text is in ([LanguageGuess]).
+     * The profile for what's shown: the one chosen or said for it, else that of the language the
+     * scanner is set to, else the app's, if it has one of its own, else that of the language learned
+     * that the screen's text is in ([LanguageGuess]).
      */
     private fun profileHere(): Int {
         CaptureStore.profile?.let { return it }
+        // A picture, whose text nobody knows yet: read first by what reads the most scripts, then in the language that turns out to be ([languageRead])
+        val profiles = Profiles(this)
+        if (profiles.scannerLanguage == null && CaptureStore.screenshot != null && CaptureStore.blocks.sumOf { it.text.count(Char::isLetter) } < SOME_TEXT) {
+            val usual = profileFor(emptyList())
+            if (Languages.learned(this).size > 1 && !Language.of(profiles.language(usual)).hasKanji && profiles.get(usual)?.apps.orEmpty().none { it == CaptureStore.sourcePackage }) {
+                Languages.learned(this).firstOrNull { it.hasKanji }?.let { profiles.forLanguage(it.code, null) }?.let { return it }
+            }
+        }
+        return profileFor(CaptureStore.blocks)
+    }
+
+    /** The profile for a screen with [blocks] on it, by the scanner's language, its app or its text */
+    private fun profileFor(blocks: List<TextBlock>): Int {
         val profiles = Profiles(this)
         val app = CaptureStore.sourcePackage
+        profiles.scannerLanguage?.let { code -> profiles.forLanguage(code, app)?.let { return it } }
         val usual = profiles.forApp(app)
         if (app != null && app in profiles.get(usual)?.apps.orEmpty()) return usual
         val learned = Languages.learned(this)
         if (learned.size < 2) return usual
-        val text = CaptureStore.blocks.joinToString("\n") { it.text }.take(GUESS_CHARACTERS)
+        val text = blocks.joinToString("\n") { it.text }.take(GUESS_CHARACTERS)
         return profiles.forLanguage(LanguageGuess.of(text, learned, Language.of(profiles.language(usual)), screen = true).code, app) ?: usual
+    }
+
+    /** OCR has read what's in the pictures: whether that's in another language than the one read now, in which it's read again */
+    private fun languageRead(tap: Pair<Int, Int>?): Boolean {
+        if (CaptureStore.profile != null || hasText) return false
+        val id = profileFor(readBlocks)
+        if (id == profile.profile) return false
+        CaptureStore.read(id, byHand = false)
+        keepTap = tap
+        recreate()
+        return true
     }
 
     /** Reads the screen in [language] instead, and looks up what was tapped there last ([at]); [byHand]: it's what's read from now on */
@@ -396,7 +423,10 @@ class LookupActivity : Activity() {
         val id = profiles.forLanguage(language.code, null) ?: return
         CaptureStore.read(id, byHand)
         // A video's line is in its own language, which says nothing of what's read elsewhere
-        if (byHand && CaptureStore.moment == null) profiles.default = id
+        if (byHand && CaptureStore.moment == null) {
+            profiles.default = id
+            profiles.scannerLanguage = language.code
+        }
         keepTap = at
         recreate()
     }
@@ -410,16 +440,28 @@ class LookupActivity : Activity() {
         return block != null
     }
 
-    /** Another of the languages learned: the other one of two, else asks which */
+    /** The language found out by itself, for every screen, or one of those learned for all of them. A video's line has its own, changed for it alone. */
     private fun changeLanguage() {
         val learned = Languages.learned(this)
-        val others = learned - ActiveLanguage.current
-        if (others.size == 1) return readIn(others.single(), lastTap, byHand = true)
+        val profiles = Profiles(this)
+        val auto = CaptureStore.moment == null
+        val names = (if (auto) listOf(getString(R.string.language_auto)) else emptyList()) + learned.map(Languages::label)
+        val languages = (if (auto) listOf(null) else emptyList()) + learned
+        val chosen = if (auto) languages.indexOfFirst { it?.code == profiles.scannerLanguage } else languages.indexOf(ActiveLanguage.current)
         AlertDialog.Builder(this)
             .setTitle(R.string.language_button)
-            .setSingleChoiceItems(learned.map(Languages::label).toTypedArray(), learned.indexOf(ActiveLanguage.current)) { dialog, which ->
+            .setSingleChoiceItems(names.toTypedArray(), chosen) { dialog, which ->
                 dialog.dismiss()
-                if (learned[which] != ActiveLanguage.current) readIn(learned[which], lastTap, byHand = true)
+                val language = languages[which]
+                when {
+                    language != null -> readIn(language, lastTap, byHand = true)
+                    profiles.scannerLanguage != null || CaptureStore.profileByHand -> {
+                        profiles.scannerLanguage = null
+                        CaptureStore.forgetProfile()
+                        keepTap = lastTap
+                        recreate()
+                    }
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -754,8 +796,12 @@ class LookupActivity : Activity() {
         sheetMenuButton = icon(R.drawable.ic_more, R.string.more_buttons) { showSheetMenu() }
         // Which language the word is looked up in, and a tap for another, with more than one learned
         languageChip = TextView(this).apply {
-            text = ActiveLanguage.current.code.uppercase()
-            contentDescription = getString(R.string.language_now, languageName())
+            val auto = CaptureStore.moment == null && Profiles(context).scannerLanguage == null
+            text = SpannableStringBuilder(ActiveLanguage.current.code.uppercase()).apply {
+                if (auto) append("\n").append(getString(R.string.language_auto_short), RelativeSizeSpan(0.7f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            setLineSpacing(0f, 0.85f)
+            contentDescription = getString(if (auto) R.string.language_now_auto else R.string.language_now, languageName())
             tooltipText = contentDescription
             textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
@@ -957,7 +1003,7 @@ class LookupActivity : Activity() {
 
     /** The word looked up scrolled to in the panel's text, if it's out of sight there */
     private fun showWordInText() {
-        val (start, end) = lookedUp ?: return
+        val (start, end) = lookedUp ?: steppedTo ?: return
         val layout = textView.layout ?: return
         if (!hasText || editing || end > textView.length() || scroll.height == 0) return
         val top = textView.top + textView.totalPaddingTop + layout.getLineTop(layout.getLineForOffset(start))
@@ -1033,9 +1079,7 @@ class LookupActivity : Activity() {
             highlightOnScreen(start, end)
         }
         // Selected from the tap on, and more of it once the word is known, rather than nothing in between
-        if (!quiet && selected == null && offset < textView.length()) {
-            selectInText(offset, offset + 1)
-        }
+        if (!quiet && selected == null && offset < textView.length()) selectTapped(offset)
         textView.removeCallbacks(lookingUp)
         textView.postDelayed(lookingUp, LOOKING_UP_MS)
         // A word counts once per screen in the lookup history; one a web page wrote furigana over is read as it says
@@ -1046,15 +1090,34 @@ class LookupActivity : Activity() {
     private fun lookUpTapped(offset: Int) {
         val tap = Any()
         tapped = tap
-        if (offset < textView.length()) selectInText(offset, offset + 1)
+        if (offset < textView.length()) selectTapped(offset)
         lookup.wordAt(textView.text.toString(), offset) { word ->
             if (tapped !== tap || isDestroyed) return@wordAt
-            if (word == null) return@wordAt lookUpAt(offset)
+            if (word == null) return@wordAt lookUpAt(offset) { outcome -> showLookup(outcome, wordTapped(offset)) }
+            val all = word.first to word.last + 1
             lookUpAt(word.first, until = word.last + 1) { outcome ->
                 // Only a part before the tap has an entry (で of でした): what there is from the tap on
-                if (word.first < offset && (outcome as? Lookup.Found)?.result?.let { it.end > offset } != true) lookUpAt(offset) else showLookup(outcome)
+                if (word.first < offset && (outcome as? Lookup.Found)?.result?.let { it.end > offset } != true) lookUpAt(offset) { showLookup(it, all) } else showLookup(outcome, all)
             }
         }
+    }
+
+    /** The word at [offset] as far as it's known before it's looked up: between its spaces, or a character where there are none */
+    private fun wordTapped(offset: Int): Pair<Int, Int> =
+        (if (ActiveLanguage.current.spaced) Words.tapped(textView.text, offset) else null)?.let { it.first to it.last + 1 } ?: (offset to offset + 1)
+
+    private fun selectTapped(offset: Int) {
+        val (start, end) = wordTapped(offset)
+        showSentence(start, end)
+        selectInText(start, end)
+    }
+
+    /** Of a box's text, only the sentence [start] to [end] is in: the rest is on the screen above. All boxes' text stays as it is. */
+    private fun showSentence(start: Int, end: Int) {
+        val text = textView.text.toString()
+        val block = shownBlock
+        textView.part = if (block == null || allShown || joining || text != block.text || start !in 0 until end || end > text.length) null
+        else YomitanNoteData.sentence(text, start, end, sentenceParsing())
     }
 
     /** Yomitori selects [start] to [end] in the text itself, rather than you by hand ([textSelected]) */
@@ -1110,6 +1173,7 @@ class LookupActivity : Activity() {
         lookUpAt(to.first, quiet = true, until = to.last + 1)
         // Where it is shows at once, and stays for the next swipe if the word has no results (a particle)
         steppedTo = to.first to to.last + 1
+        showSentence(to.first, to.last + 1)
         textView.requestFocus()
         selectInText(to.first, to.last + 1)
         highlightOnScreen(to.first, to.last + 1)
@@ -1399,7 +1463,10 @@ class LookupActivity : Activity() {
         shownFound?.let { lookup.countLookedUp(it, captureGeneration) }
     }
 
-    private fun showLookup(outcome: Lookup) {
+    private fun showLookup(outcome: Lookup) = showLookup(outcome, null)
+
+    /** [meant]: the word tapped, which is marked if nothing's found for it */
+    private fun showLookup(outcome: Lookup, meant: Pair<Int, Int>?) {
         textView.removeCallbacks(lookingUp)
         shownFound = outcome as? Lookup.Found
         // The new results say which tabs they have; until then, those of the ones before stay
@@ -1414,6 +1481,15 @@ class LookupActivity : Activity() {
                 showPreviewMessage(outcome.text, outcome.downloads)
                 if (compact) return
                 showResultsText(outcome.text, outcome.downloads)
+                // The word it's about, for Copy and the next swipe too
+                (picked ?: steppedTo ?: meant)?.takeIf { it.second <= textView.length() }?.let { (start, end) ->
+                    if (picked == null) steppedTo = start to end
+                    showSentence(start, end)
+                    textView.requestFocus()
+                    selectInText(start, end)
+                    highlightOnScreen(start, end)
+                    showWordInText()
+                }
             }
             is Lookup.Found -> {
                 lookedUp = outcome.result.start to outcome.result.end
@@ -1421,6 +1497,7 @@ class LookupActivity : Activity() {
                 // Select the matched word so Copy and Look up act on it. The selection only shows
                 // while the text has focus, which it lacks when the tap was on a box.
                 textView.requestFocus()
+                showSentence(outcome.result.start, outcome.result.end)
                 val (start, end) = picked ?: (outcome.result.start to outcome.result.end)
                 selectInText(start, end)
                 highlightOnScreen(start, end)
@@ -1439,7 +1516,11 @@ class LookupActivity : Activity() {
 
     /** What the translation strip translates: the panel's text (a box, boxes joined, or all boxes). Nothing while it shows the stats. */
     private fun translationSource(): String? =
-        if (!hasText) null else textView.text.toString().trim().takeIf { it.isNotEmpty() }
+        if (!hasText) null else textView.text.toString().let { text ->
+            // The sentence shown, or all of the box while its translation is drawn over it
+            val part = textView.part?.takeIf { shownBlock?.let(::translatedOver) != true }
+            part?.let { text.substring(it.first, it.second) } ?: text
+        }.trim().takeIf { it.isNotEmpty() }
 
     /** The text the box is in, for DeepL: all boxes' */
     private fun translationContext(): String? {
@@ -2748,7 +2829,7 @@ class LookupActivity : Activity() {
         }
         lastTap = x to y
         // In another of the languages learned: the screen is read again in that one
-        if (!CaptureStore.profileByHand) {
+        if (!CaptureStore.profileByHand && Profiles(this).scannerLanguage == null) {
             val language = LanguageGuess.of(block.text, ActiveLanguage.learned(), ActiveLanguage.current)
             if (language != ActiveLanguage.current && Profiles(this).forLanguage(language.code, null) != null) return readIn(language, x to y, byHand = false)
         }
@@ -2783,7 +2864,8 @@ class LookupActivity : Activity() {
         showBoxTranslation()
         // Marked from the tap on, until the word there is known
         if (offset != null && offset < block.text.length) {
-            overlay.highlight = OverlayView.Highlight(block.lineRects(offset, offset + 1), block.isVertical())
+            val (start, end) = wordTapped(offset)
+            overlay.highlight = OverlayView.Highlight(block.lineRects(start, end), block.isVertical())
         }
         // After the TextView has its text, which the selection needs.
         if (offset != null) textView.post { if (tap) lookUpTapped(offset) else lookUpAt(offset) }
@@ -2993,7 +3075,7 @@ class LookupActivity : Activity() {
     /** What the bar's Copy copies: what's selected (the highlight's handles dragged), else the word looked up, else the panel's text */
     private fun barText(): String {
         val text = textView.text.toString()
-        val (start, end) = (picked ?: lookedUp)?.takeIf { it.second <= text.length } ?: return text.trim()
+        val (start, end) = (picked ?: lookedUp ?: steppedTo)?.takeIf { it.second <= text.length } ?: return text.trim()
         return text.substring(start, end)
     }
 
@@ -3286,7 +3368,8 @@ class LookupActivity : Activity() {
         allShown = false
         sheetMax = false
         if (!keepResults) showResults(null)
-        textView.textSize = if (isText) 22f else 16f
+        // Kanji need the size, words in letters more room for the sentence
+        textView.textSize = if (!isText) 16f else if (ActiveLanguage.current.spaced) 18f else 22f
         // The stats aren't selectable, so a tap on them reaches the panel, which closes them.
         textView.setTextIsSelectable(isText)
         textView.text = text
@@ -3516,6 +3599,7 @@ class LookupActivity : Activity() {
         if (comparing) showComparison()
         val tap = pendingTap
         pendingTap = null
+        if (scan.newLines.isNotEmpty() && languageRead(tap)) return
         val hit = tap?.let { (x, y) -> overlay.blockAt(x, y) }?.takeIf { it.ocr }
         when {
             hit != null -> showBlock(hit, tap.first, tap.second) // tapped an image while it was being read
@@ -4176,6 +4260,9 @@ class LookupActivity : Activity() {
 
         /** So much of a screen's text says which language it's in */
         private const val GUESS_CHARACTERS = 4000
+
+        /** So many letters say what language a screen is in; with fewer it's a picture OCR has yet to read */
+        private const val SOME_TEXT = 40
 
         /** The overlay coming back over its app as it was left ([cameBack]) */
         private const val EXTRA_CAME_BACK = "de.niposch.yomitori.CAME_BACK"

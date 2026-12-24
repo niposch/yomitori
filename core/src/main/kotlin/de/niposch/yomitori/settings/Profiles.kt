@@ -44,6 +44,14 @@ class Profiles(private val prefs: KeyValueStore) {
         get() = prefs.getInt(KEY_DEFAULT, 0).takeIf { id -> list().any { it.id == id } } ?: list().first().id
         set(value) = prefs.edit().putInt(KEY_DEFAULT, value).apply()
 
+    /**
+     * The language the scanner reads every screen in, by its code; null to find out which of the
+     * languages learned a screen is in. Null too once there's no profile for it any more.
+     */
+    var scannerLanguage: String?
+        get() = prefs.getString(KEY_SCANNER, null)?.takeIf { code -> list().any { it.language == code } }
+        set(value) = prefs.edit().apply { if (value == null) remove(KEY_SCANNER) else putString(KEY_SCANNER, value) }.apply()
+
     /** The profile the settings pages show, as Yomitan's "Configuring profile" */
     var edited: Int
         get() = prefs.getInt(KEY_EDITED, 0).takeIf { id -> list().any { it.id == id } } ?: default
@@ -119,6 +127,7 @@ class Profiles(private val prefs: KeyValueStore) {
         private const val KEY_LIST = "list"
         private const val KEY_DEFAULT = "default"
         private const val KEY_EDITED = "edited"
+        private const val KEY_SCANNER = "scanner_language"
         private const val KEY_NEXT = "next_id"
 
         /** The list last parsed, and the JSON it's from */

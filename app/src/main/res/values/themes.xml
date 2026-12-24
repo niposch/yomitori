@@ -88,14 +88,7 @@
     </style>
     <style name="Yomitori.Bar" parent="android:Widget.DeviceDefault.ActionBar.Solid">
         <item name="android:titleTextStyle">@style/Yomitori.Bar.Title</item>
-        <item name="android:subtitleTextStyle">@style/Yomitori.Bar.Subtitle</item>
         <item name="android:elevation">0dp</item>
-    </style>
-
-    <!-- Small enough for both lines to fit in the bar -->
-    <style name="Yomitori.Bar.Subtitle" parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Subtitle">
-        <item name="android:fontFamily">@font/yomitori</item>
-        <item name="android:textSize">12sp</item>
     </style>
 
     <style name="Yomitori.Bar.Title" parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Title">

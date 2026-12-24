@@ -1,6 +1,7 @@
 package de.niposch.yomitori.dictionary
 
 import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.WordForm
 import de.niposch.yomitori.settings.SettingsBackup
 import org.json.JSONArray
 import org.json.JSONObject
@@ -94,9 +95,9 @@ class DictionaryDb(
         val entries = stored.entries
         if (!tidied) {
             tidied = true
-            // A dictionary's file and its suffix search keys ("x.hd.rev"); not what imports leave
+            // A dictionary's file and its suffix search keys ("x.hd.rev") and word forms ("x.hd.forms"); not what imports leave
             // behind ("x.hd.importing", files they sort in).
-            val known = entries.flatMapTo(HashSet()) { listOf(it.file, it.file + ".rev") }
+            val known = entries.flatMapTo(HashSet()) { listOf(it.file, it.file + ".rev", it.file + ".forms") }
             folder.listFiles()?.filter { it.name !in known }?.forEach { it.delete() }
         }
         return stored
@@ -409,6 +410,41 @@ class DictionaryDb(
     private fun existingForms(forms: Collection<String>, entries: List<Entry>): Set<String> =
         each(entries) { _, f -> forms.filter(f::hasForm) }.toSet()
 
+    override fun wordForms(word: String): List<WordForm>? = wordForms(word, termDictionaries())
+
+    private fun wordForms(word: String, entries: List<Entry>): List<WordForm>? {
+        val withForms = entries.filter { (it.info.forms ?: 0) > 0 }
+        if (each(withForms) { _, f -> listOf(f.formsReady()) }.any { !it }) return null
+        for (entry in withForms) {
+            val forms = each(listOf(entry)) { e, f ->
+                f.formsOf(word, e.info.title, e.position).map { term ->
+                    WordForm(term.expression, term.reading, Yomitan.forms(term.glossary).forms.filter { it.term == word }.flatMap { it.rules })
+                }
+            }
+            if (forms.isNotEmpty()) return forms
+        }
+        return emptyList()
+    }
+
+    /** Sorts the dictionaries' forms by their words ([DictionaryFile.buildForms]), once for each dictionary, one after the other */
+    private val formsWorker = Executors.newSingleThreadExecutor { work ->
+        Thread(work, "word forms").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }
+
+    /** Gets the dictionaries turned on ready for [wordForms] in the background, then calls [done] there; not if that fails, which [failed] gets */
+    fun prepareForms(failed: (Exception) -> Unit = {}, done: () -> Unit) = formsWorker.execute {
+        try {
+            for (entry in termDictionaries()) if ((entry.info.forms ?: 0) > 0) file(entry).buildForms()
+            done()
+        } catch (e: Exception) {
+            // A dictionary removed meanwhile, or no space
+            failed(e)
+        }
+    }
+
     /**
      * The dictionaries as lookups see them with only the term dictionaries [titles] of those
      * turned on searched (the search page's choice of dictionaries): the words and definitions
@@ -442,6 +478,8 @@ class DictionaryDb(
         override fun meaningWordCounts(words: Collection<String>) = meaningWordCounts(words, terms())
 
         override fun existingForms(forms: Collection<String>) = existingForms(forms, terms())
+
+        override fun wordForms(word: String) = wordForms(word, terms())
     }
 
     /** Each dictionary's tab by its language ([ResultTabs.forLanguage]), by file: it doesn't change */
@@ -596,6 +634,7 @@ class DictionaryDb(
             files.remove(name)?.close()
             File(folder, name).delete()
             File(folder, "$name.rev").delete()
+            File(folder, "$name.forms").delete()
         }
     }
 
