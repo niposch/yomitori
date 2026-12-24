@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
@@ -129,13 +130,15 @@ object ShareTargets {
                     if (!target.own && target.template != ShareTarget.TEXT) addView(TextView(activity).apply {
                         text = target.template.replace(Regex("\\s+"), " ")
                         textSize = 13f
-                        maxLines = 1
+                        maxLines = 2
                         ellipsize = TextUtils.TruncateAt.END
                     })
                     if (!target.own) setOnClickListener { ask(activity, target) { changed -> change(menu(activity).toMutableList().apply { set(i, changed) }) } }
                 }, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
                 if (!target.own) {
-                    row.addView(activity.iconButton(R.drawable.ic_edit, R.string.share_change) { ask(activity, target) { changed -> change(menu(activity).toMutableList().apply { set(i, changed) }) } })
+                    row.addView(activity.iconButton(R.drawable.ic_edit, R.string.share_change) { ask(activity, target) { changed -> change(menu(activity).toMutableList().apply { set(i, changed) }) } }.apply {
+                        imageTintList = ColorStateList.valueOf(activity.themeColorOf(android.R.attr.textColorPrimary))
+                    })
                     row.addView(activity.iconButton(R.drawable.ic_close, R.string.remove) { change(menu(activity).toMutableList().apply { removeAt(i) }) })
                 }
                 list.addRow(row)
@@ -237,7 +240,7 @@ object ShareTargets {
         val new = current.name.isEmpty()
         val name = if (new) field(R.string.share_name, "") else null
         val template = field(
-            R.string.share_what, current.template,
+            if (current.template == ShareTarget.TEXT) R.string.share_what else R.string.share_prompt, current.template,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
         ).apply {
             minLines = 3
