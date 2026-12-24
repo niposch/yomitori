@@ -183,8 +183,11 @@ object ShareTargets {
 
     /** Picks a preset, an app, or a new URL. */
     private fun add(activity: Activity, onAdded: (ShareTarget) -> Unit) {
-        // Jisho has only Japanese
-        val presets = ShareTarget.PRESETS.filter { it.name != "Jisho" || ActiveLanguage.current.isJapanese }
+        // AIs with their app here go to that, those without one to their page; Jisho has only Japanese
+        val installed = apps(activity).mapNotNull { app -> ShareTarget.aiService(app.name, app.url)?.let { app.copy(name = it) } }.distinctBy { it.name }
+        val presets = installed + ShareTarget.PRESETS.filter { preset ->
+            installed.none { it.name == preset.name } && (preset.name != "Jisho" || ActiveLanguage.current.isJapanese)
+        }
         val labels = presets.map { it.name } + activity.getString(R.string.share_add_app) + activity.getString(R.string.share_add_url)
         AlertDialog.Builder(activity)
             .setTitle(R.string.share_add_target)
@@ -198,8 +201,8 @@ object ShareTargets {
             .show()
     }
 
-    /** Apps that take shared text or selected text ("process text"), to send to one directly. */
-    private fun pickApp(activity: Activity, onPicked: (ShareTarget) -> Unit) {
+    /** The apps that take shared text or selected text ("process text"), to send to one directly; an AI's with a prompt */
+    private fun apps(activity: Activity): List<ShareTarget> {
         val apps = LinkedHashMap<ComponentName, Pair<String, String>>()
         for (action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT)) {
             for (info in query(activity, appIntent(action, ""))) {
@@ -210,13 +213,17 @@ object ShareTargets {
                 apps[component] = action to if (label == app) app else "$app · $label"
             }
         }
-        val entries = apps.entries.sortedBy { it.value.second.lowercase() }
+        return apps.map { (component, choice) ->
+            val address = component.flattenToString()
+            ShareTarget("app", choice.second, address, ShareTarget.promptFor(choice.second, address), choice.first)
+        }
+    }
+
+    private fun pickApp(activity: Activity, onPicked: (ShareTarget) -> Unit) {
+        val apps = apps(activity).sortedBy { it.name.lowercase() }
         AlertDialog.Builder(activity)
             .setTitle(R.string.share_add_app)
-            .setItems(entries.map { it.value.second }.toTypedArray()) { _, which ->
-                val (component, choice) = entries[which]
-                onPicked(ShareTarget("app", choice.second, component.flattenToString(), ShareTarget.TEXT, choice.first))
-            }
+            .setItems(apps.map { it.name }.toTypedArray()) { _, which -> onPicked(apps[which]) }
             .show()
     }
 
