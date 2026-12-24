@@ -1,6 +1,7 @@
 package de.niposch.yomitori.dictionary
 
 import de.niposch.yomitori.japanese.SudachiWords
+import de.niposch.yomitori.language.Language
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -65,5 +66,26 @@ class WordSplitterTest {
         assertEquals("やめる", words.last().reading)
         // No particles, nor what isn't Japanese
         assertEquals(emptyList<String>(), words.map { text.substring(it.start, it.end) }.filter { it == "で" || it == "OK" })
+    }
+
+    @Test
+    fun findsTheWordsOfALanguageWithSpaces() {
+        fun entry(word: String, tags: String, glossary: String = "[\"x\"]") = TermEntry(word, word, tags, "", 0, glossary, 0, "", "Wiktionary")
+        val entries = listOf(
+            entry("querer", "v"), entry("quiero", "non-lemma", """[["querer", ["first-person singular present indicative"]]]"""), entry("el", "art"), entry("equipaje", "n masc"),
+            entry("con", "prep"), entry("Marco", "name"), entry("marco", "n masc"),
+        ).groupBy { it.expression }
+        val store = object : DictionaryStore {
+            override fun findTerms(forms: Collection<String>) = forms.flatMap { entries[it].orEmpty() }.distinct()
+            override fun dictionariesWithForms() = setOf("Wiktionary")
+            override fun findTermMeta(expressions: Collection<String>) = expressions.filter { it == "equipaje" }.map { TermMeta(it, "freq", "[6000]", "Word frequency") }
+            override fun findKanji(character: String) = emptyList<KanjiEntry>()
+        }
+        val spanish = Language.of("es")
+        val words = WordSplitter(Translator(store, language = { spanish }), { spanish }).words("Quiero el equipaje con Marco, 3 veces.")
+        assertEquals(listOf("querer", "equipaje", "Marco"), words.map { it.expression.replaceFirstChar { c -> if (it.name) c.uppercaseChar() else c } })
+        assertEquals(listOf(null, 6000, null), words.map { it.rank })
+        assertEquals(listOf(false, false, true), words.map { it.name })
+        assertEquals(listOf("first-person singular present indicative"), words[0].inflections.first())
     }
 }

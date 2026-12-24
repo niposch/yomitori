@@ -10,14 +10,17 @@ import de.niposch.yomitori.dictionary.WordSplitter
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.japanese.Morpheme
+import de.niposch.yomitori.language.InflectionHints
 import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.PatternHints
 import de.niposch.yomitori.marks.KnownWords
 import java.util.stream.Collectors
 
 /**
  * What's in a video's lines, for an app that says so before they're watched, as Kikitori does: the
  * words, how common they are and how well they're known, what they mean, and the grammar
- * (docs/lookup-intent.md). For Japanese only so far, with the settings profile in use. Not on the main thread: a whole video's lines take a moment.
+ * (docs/lookup-intent.md). In the language given, which the settings profile in use is for. Not on the main thread: a whole video's lines take a moment.
  */
 internal object VideoWords {
     /**
@@ -42,18 +45,20 @@ internal object VideoWords {
     }
 
     /** The dictionaries as they are now, and as the user has them set */
-    private class Dictionaries(context: Context) {
+    private class Dictionaries(context: Context, val language: Language) {
         val db = DictionaryDb.get(context)
         val settings = DictionarySettings(context)
-        val translator = Translator(db, { settings.frequencySort(db) }, { settings.grouping() }, { settings.kinds(db) }, { Language.JAPANESE }) { settings.options() }
+        val translator = Translator(db, { settings.frequencySort(db) }, { settings.grouping() }, { settings.kinds(db) }, { language }) { settings.options() }
+
+        fun splitter(split: ((String) -> List<Morpheme>)? = null) = WordSplitter(translator, { language }) { split }
     }
 
     /** The words of [lines] that say something, names left out, an entry in each array for one in one line; null without a dictionary of words */
-    fun words(context: Context, lines: List<String>): Bundle? {
-        val dictionaries = Dictionaries(context)
+    fun words(context: Context, language: Language, lines: List<String>): Bundle? {
+        val dictionaries = Dictionaries(context, language)
         if (!dictionaries.db.hasWords()) return null
-        val split = if (lines.isNotEmpty() && GrammarData.isReady(context)) finder(context)?.split else null
-        val splitter = WordSplitter(dictionaries.translator, { Language.JAPANESE }) { split }
+        val split = if (language.isJapanese && lines.isNotEmpty() && GrammarData.isReady(context)) finder(context)?.split else null
+        val splitter = dictionaries.splitter(split)
         // On all cores: someone waits for it
         val found = lines.indices.toList().parallelStream().map { i -> splitter.words(lines[i]).filter { !it.name }.map { i to it } }.collect(Collectors.toList()).flatten()
         val knowledge = knowledge(context)
@@ -70,9 +75,9 @@ internal object VideoWords {
     }
 
     /** What each of [words] means, in a few words: the first sense of the first dictionary that has it; "" where none does */
-    fun meanings(context: Context, words: Array<String>, readings: Array<String>): Bundle? {
+    fun meanings(context: Context, language: Language, words: Array<String>, readings: Array<String>): Bundle? {
         if (words.size != readings.size || words.size > MOST_MEANINGS) return null
-        val translator = Dictionaries(context).translator
+        val translator = Dictionaries(context, language).translator
         return Bundle().apply {
             putStringArray("MEANINGS", Array(words.size) { i ->
                 translator.lookUpWord(words[i], readings[i])?.terms?.firstOrNull()?.entries.orEmpty()
@@ -83,14 +88,21 @@ internal object VideoWords {
 
     /**
      * The grammar in [lines] that a lookup there would point out: not what's too plain, nor what "Got it"
-     * was tapped on. Null without the download for it, or if pointing it out is turned off.
+     * was tapped on. Null without the download for it, which only Japanese needs, or if pointing it out is turned off.
      */
-    fun grammar(context: Context, lines: List<String>): Bundle? {
+    fun grammar(context: Context, language: Language, lines: List<String>): Bundle? {
         val settings = DictionarySettings(context)
-        if (!settings.grammar || !GrammarData.isReady(context)) return null
-        val finder = finder(context) ?: return null
+        if (!settings.grammar) return null
+        val finder = when {
+            language.isJapanese -> (if (GrammarData.isReady(context)) finder(context) else null) ?: return null
+            language.code == "zh" -> PatternHints
+            else -> {
+                val splitter = Dictionaries(context, language).splitter()
+                InflectionHints(language) { line -> splitter.words(line).map { InflectionHints.Word(it.start, it.end, it.inflections) } }
+            }
+        }
         val known = settings.knownGrammar
-        val found: List<Pair<Int, Grammar.Found>> = lines.flatMapIndexed { i, line -> finder.notable(line, known).map { i to it } }
+        val found: List<Pair<Int, Grammar.Found>> = lines.indices.toList().parallelStream().map { i -> finder.notable(lines[i], known).map { i to it } }.collect(Collectors.toList()).flatten()
         return Bundle().apply {
             putIntArray("LINES", found.map { it.first }.toIntArray())
             putIntArray("STARTS", found.map { it.second.start }.toIntArray())

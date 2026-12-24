@@ -96,9 +96,9 @@ For Kikitori's *Get ready*, and it may change: the same provider says which word
 
 | Method | Given | Returned |
 |---|---|---|
-| `words` | `LANGUAGE` (`ja`), `TEXTS` (at most 100, of 500 characters each) | `LINES` (the index in `TEXTS`), `STARTS` and `ENDS` (characters in it), `WORDS` (dictionary form), `READINGS`, `RANKS` (the place by the frequency dictionaries, 0 if they don't have it), `STATES` (how well it's known by its cards in Anki: -1 has none, 0 has one never studied, 1 to 6 as the dots in the results: under a week, 1–3 weeks, 3 weeks–2 months, 2–6 months, 6 months–1 year, longer) and the boolean `ANKI`: false if there's no Anki to go by, and -1 says nothing then |
-| `meanings` | `WORDS`, `READINGS` (at most 100) | `MEANINGS`: the first sense in a few words, `""` if there's none |
-| `grammar` | as `words` | `LINES`, `STARTS`, `ENDS`, `IDS`, `NAMES` (〜たことがある), `MEANINGS`, `LEVELS` (the JLPT's, 5 to 1, or 0). Not what's too plain to point out, nor what *Got it* was tapped on. It needs the grammar hints' download |
+| `words` | `LANGUAGE` (any it looks words up in; before 6.9.0 only `ja`), `TEXTS` (at most 100, of 500 characters each) | `LINES` (the index in `TEXTS`), `STARTS` and `ENDS` (characters in it), `WORDS` (dictionary form), `READINGS`, `RANKS` (the place by the frequency dictionaries, 0 if they don't have it), `STATES` (how well it's known by its cards in Anki: -1 has none, 0 has one never studied, 1 to 6 as the dots in the results: under a week, 1–3 weeks, 3 weeks–2 months, 2–6 months, 6 months–1 year, longer) and the boolean `ANKI`: false if there's no Anki to go by, and -1 says nothing then |
+| `meanings` | `WORDS`, `READINGS` (at most 100), `LANGUAGE` (left out, it's `ja`) | `MEANINGS`: the first sense in a few words, `""` if there's none |
+| `grammar` | as `words` | `LINES`, `STARTS`, `ENDS`, `IDS`, `NAMES` (〜たことがある), `MEANINGS`, `LEVELS` (the JLPT's, 5 to 1; for Chinese the HSK's, 1 to 6; or 0). Not what's too plain to point out, nor what *Got it* was tapped on. Japanese needs the grammar hints' download |
 
 The arrays go together: one entry in each for one word, or construction, in one line. Particles and names are left out.
 

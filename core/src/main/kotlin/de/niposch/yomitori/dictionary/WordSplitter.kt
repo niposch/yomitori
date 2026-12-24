@@ -75,14 +75,18 @@ class WordSplitter(
 
     /**
      * A dictionary's word in a text, from [start] to [end] there, in its dictionary form and with
-     * its [rank] by the frequency dictionaries (null: in none of them). [name]: only a dictionary of names has it.
+     * its [rank] by the frequency dictionaries (null: in none of them). [name]: only a dictionary of names has it,
+     * or it's a name in one of words. [inflections]: of each word it may be, in languages with spaces.
      */
-    class Found(val start: Int, val end: Int, val expression: String, val reading: String, val rank: Int?, val name: Boolean)
+    class Found(
+        val start: Int, val end: Int, val expression: String, val reading: String, val rank: Int?, val name: Boolean,
+        val inflections: List<List<String>> = emptyList(),
+    )
 
     /** The words of [text] that say something, in order: without particles, the copula and the like, and what no dictionary has */
-    fun words(text: String): List<Found> = stretches(text).flatMap { stretch ->
+    fun words(text: String): List<Found> = if (language().spaced) spacedWords(text) else stretches(text).flatMap { stretch ->
         val part = text.substring(stretch)
-        if (part.none(Japanese::isJapanese)) return@flatMap emptyList()
+        if (!language().hasText(part)) return@flatMap emptyList()
         var at = 0
         best(part, edges(part), onlyFromEdges = true).second.mapNotNull { word ->
             val start = at
@@ -92,6 +96,31 @@ class WordSplitter(
             val inKana = Japanese.isKanaOnly(match.source) && !Japanese.isKanaOnly(match.entry.expression)
             Found(stretch.first + start, stretch.first + word.end, match.entry.expression, match.entry.reading.ifEmpty { match.entry.expression }, rank(match, inKana)?.toInt(), match.name)
         }
+    }
+
+    /** [words] in a language with spaces, as a lookup of each finds it first */
+    private fun spacedWords(text: String): List<Found> {
+        val language = language()
+        val out = mutableListOf<Found>()
+        for (word in Words.of(text)) {
+            var at = word.first
+            while (at <= word.last) {
+                val terms = translator.lookUp(text, at, definitions = false, until = word.last + 1)?.takeIf { it.start == at }?.terms.orEmpty()
+                val first = terms.firstOrNull() ?: break
+                val end = at + first.source.length
+                val same = terms.filter { it.source == first.source }
+                val kinds = first.entries.flatMap { it.definitionTags.split(' ').take(1) }.toSet()
+                // Mark at the start of a sentence is a mark; in one, he's a person
+                val capital = text[at].isUpperCase() && language.code != "de" && at > 0 && text.substring(0, at).trimEnd().lastOrNull()?.let { it.isLetterOrDigit() || it == ',' } == true
+                val name = kinds == setOf("name") || capital && same.any { term -> term.entries.any { it.definitionTags.startsWith("name") } }
+                if (kinds.none { it in SAYS_LITTLE } && language.hasText(first.source)) {
+                    val rank = first.meta.mapNotNull { Yomitan.frequency(it, first.reading)?.value }.filter { it > 0 }.minOrNull()?.toInt()
+                    out += Found(at, end, first.expression, first.reading.ifEmpty { first.expression }, rank, name, same.map { it.inflections })
+                }
+                at = maxOf(end, at + 1)
+            }
+        }
+        return out
     }
 
     /**
@@ -237,6 +266,9 @@ class WordSplitter(
                 "です でした だった だろう でしょう でしょ だろ じゃない じゃん じゃ んだ のだ んです のです かな かも っけ っぽい らしい みたい よう ため て た"
         ).split(' ').toSet()
         const val OFF_EDGE = 12.0
+
+        /** Wiktionary's kinds of words that hold a sentence together rather than say something, or are a part of a word */
+        val SAYS_LITTLE = setOf("pron", "prep", "postp", "prep_phrase", "det", "conj", "art", "article", "ptcl", "particle", "num", "suf", "suffix", "pref", "prefix", "infix", "intj", "character", "symbol", "punct")
         const val RARE = 6.0
 
         /** Forms a verb or adjective has, but next to never: the start of いい, よ or って after its て */

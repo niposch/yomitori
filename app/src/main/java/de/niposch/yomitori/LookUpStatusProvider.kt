@@ -32,13 +32,13 @@ class LookUpStatusProvider : ContentProvider() {
                 putBoolean("COMING", Downloads.wordsComing)
             }
             "translate" -> translate(context, arg ?: return null, extras ?: return null)
-            "words" -> if (!fromKikitori()) null else texts(extras)?.let { inJapanese(context) { VideoWords.words(context, it) } }
+            "words" -> if (!fromKikitori()) null else texts(extras)?.let { inLanguage(context, extras) { language -> VideoWords.words(context, language, it) } }
             "meanings" -> {
                 val words = extras?.getStringArray("WORDS") ?: return null
                 val readings = extras.getStringArray("READINGS") ?: return null
-                inJapanese(context) { VideoWords.meanings(context, words, readings) }
+                inLanguage(context, extras) { VideoWords.meanings(context, it, words, readings) }
             }
-            "grammar" -> if (!fromKikitori()) null else texts(extras)?.let { inJapanese(context) { VideoWords.grammar(context, it) } }
+            "grammar" -> if (!fromKikitori()) null else texts(extras)?.let { inLanguage(context, extras) { language -> VideoWords.grammar(context, language, it) } }
             else -> null
         }
     }
@@ -46,14 +46,19 @@ class LookUpStatusProvider : ContentProvider() {
     /** What someone knows is personal: only for Kikitori. Android vouches for the name being the caller's */
     private fun fromKikitori() = callingPackage in KIKITORI
 
-    /** [answer] by the dictionaries, settings and cards of the profile for Japanese, whichever is in use; null if none is for it */
-    private fun inJapanese(context: Context, answer: () -> Bundle?): Bundle? =
-        Profiles(context).forLanguage(Language.JAPANESE.code, callingPackage)?.let { withProfile(it, answer) }
+    /**
+     * [answer] by the dictionaries, settings and cards of the profile for the LANGUAGE of [extras], whichever is in
+     * use; null if none is for it. Kikitoris that knew only Japanese don't always say it.
+     */
+    private fun inLanguage(context: Context, extras: Bundle?, answer: (Language) -> Bundle?): Bundle? {
+        val language = Language.find(extras?.getString("LANGUAGE") ?: Language.JAPANESE.code) ?: return null
+        return Profiles(context).forLanguage(language.code, callingPackage)?.let { withProfile(it) { answer(language) } }
+    }
 
-    /** The TEXTS of [extras], if they're Japanese and not too many */
+    /** The TEXTS of [extras], if they're in a language there is and not too many */
     private fun texts(extras: Bundle?): List<String>? {
-        if (extras?.getString("LANGUAGE") != Language.JAPANESE.code) return null
-        return extras.getStringArray("TEXTS")?.takeIf { it.size <= MOST_TEXTS }?.map { it.take(MOST_CHARACTERS) }
+        if (Language.find(extras?.getString("LANGUAGE")) == null) return null
+        return extras?.getStringArray("TEXTS")?.takeIf { it.size <= MOST_TEXTS }?.map { it.take(MOST_CHARACTERS) }
     }
 
     /** The TEXTS in [target], by the models that are on the phone already; null if they aren't */
