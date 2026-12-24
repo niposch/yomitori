@@ -77,7 +77,7 @@ object Pictures {
      */
     fun readWithOcr(context: Context, source: ImageDecoder.Source, label: String?, screenWidth: Int, screenHeight: Int): Snapshot {
         val fitted = load(source, screenWidth, screenHeight).first
-        val scan = ScreenOcr.scan(context, fitted.screenshot!!, emptyList(), emptyList(), check = false)
+        val scan = ScreenOcr.scan(context, fitted.screenshot!!, emptyList(), emptyList(), check = false)!!
         return fitted.copy(blocks = scan.newLines, appLabel = label, ocrDone = true, lossy = true)
     }
 

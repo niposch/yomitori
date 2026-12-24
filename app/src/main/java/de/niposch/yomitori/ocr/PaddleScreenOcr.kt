@@ -1,6 +1,8 @@
 package de.niposch.yomitori.ocr
 
 import java.io.File
+import java.lang.ref.SoftReference
+import java.lang.ref.WeakReference
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.ActiveLanguage
 import ai.onnxruntime.OnnxTensor
@@ -16,6 +18,10 @@ import android.system.Os
 import android.util.Log
 import de.niposch.yomitori.TextBlock
 import java.nio.FloatBuffer
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * PaddleOCR's models ([PaddleOcr]) run with ONNX Runtime from the APK's assets (ocr/, which the
@@ -29,16 +35,33 @@ object PaddleScreenOcr {
     /** Where the recognizers for other scripts are kept ([RecognizerModel]) */
     fun folder(context: Context) = File(context.applicationContext.noBackupFilesDir, "ocr")
 
-    /** Blocks until it's read, so call it off the main thread. */
-    /** [onFound]: where the lines are on the screen, as soon as they're found, before they're read */
-    fun recognize(context: Context, screenshot: Bitmap, onFound: (List<Rect>) -> Unit = {}): List<TextBlock> {
-        val ocr = load(context, ActiveLanguage.current)
+    /** What was found and read on a screenshot, for when it's read again in another language */
+    private class Screen(val of: WeakReference<Bitmap>, val picture: Picture, val lines: PaddleOcr.Lines) {
+        /** What each recognizer read, by its name in [loaded] */
+        val read = HashMap<String, List<TextBlock>>()
+    }
+
+    private var last = SoftReference<Screen>(null)
+
+    /**
+     * Blocks until it's read, so call it off the main thread. [onFound]: where the lines are on the
+     * screen, as soon as they're found, before they're read. [stop] is given some of the lines
+     * first, and if it says so the others aren't read and it's null ([PaddleOcr.read]).
+     */
+    fun recognize(context: Context, screenshot: Bitmap, onFound: (List<Rect>) -> Unit = {}, stop: (List<String>) -> Boolean = { false }): List<TextBlock>? {
+        val language = ActiveLanguage.current
+        val ocr = load(context, language)
+        val name = name(context, language)
         val started = SystemClock.elapsedRealtime()
-        val picture = picture(screenshot)
-        val copied = SystemClock.elapsedRealtime()
-        val lines = ocr.read(picture) { found -> onFound(found.map { Rect(it.left, it.top, it.right, it.bottom) }) }
-        Log.d(TAG, "Pixels in ${copied - started} ms, read in ${SystemClock.elapsedRealtime() - copied} ms")
-        return lines.map(::textBlock)
+        val known = synchronized(this) { last.get() }?.takeIf { it.of.get() === screenshot }
+        val screen = known ?: picture(screenshot).let { Screen(WeakReference(screenshot), it, ocr.find(it)) }.also { synchronized(this) { last = SoftReference(it) } }
+        val found = SystemClock.elapsedRealtime()
+        synchronized(screen) { screen.read[name] }?.let { return it }
+        onFound(screen.lines.boxes.map { Rect(it.left, it.top, it.right, it.bottom) })
+        val lines = ocr.read(screen.picture, screen.lines, stop)?.map(::textBlock)
+        Log.d(TAG, "${if (known == null) "Found" else "Known"} ${screen.lines.boxes.size} lines in ${found - started} ms, ${if (lines == null) "some read, in another language," else "read"} in ${SystemClock.elapsedRealtime() - found} ms ($name)")
+        if (lines != null) synchronized(screen) { screen.read[name] = lines }
+        return lines
     }
 
     /** What the one character in [picture] may be, the likeliest first ([PaddleOcr.character]). Blocks. */
@@ -70,9 +93,22 @@ object PaddleScreenOcr {
     /** Whether reading [language] in pictures needs a model that isn't on the phone */
     fun isMissing(context: Context, language: Language): Boolean = RecognizerModel.of(language)?.isIn(folder(context)) == false
 
+    /**
+     * What several lines are read on at once: three of four cores (6 at most, which read fastest of
+     * what was tried on a phone with 8), leaving some to the overlay. They end when there's nothing to read for a while.
+     */
+    private val workers: ExecutorService = (Runtime.getRuntime().availableProcessors() * 3 / 4).coerceIn(1, 6).let { count ->
+        ThreadPoolExecutor(count, count, 10, TimeUnit.SECONDS, LinkedBlockingQueue()).apply { allowCoreThreadTimeOut(true) }
+    }
+
     /** The finder of lines, which all languages share, and the APK's recognizer */
     private var detector: OcrModel? = null
     private var recognizer: OcrModel? = null
+
+    private fun own(context: Context, language: Language) = RecognizerModel.of(language)?.takeIf { it.isIn(folder(context)) }
+
+    /** What [language]'s reader is called in [loaded] */
+    private fun name(context: Context, language: Language) = own(context, language)?.name ?: language.script.name
 
     /**
      * What reads [language]. Without its script's model on the phone, the APK's reads what it can of
@@ -80,8 +116,8 @@ object PaddleScreenOcr {
      */
     @Synchronized
     private fun load(context: Context, language: Language): PaddleOcr {
-        val own = RecognizerModel.of(language)?.takeIf { it.isIn(folder(context)) }
-        val key = own?.name ?: language.script.name
+        val own = own(context, language)
+        val key = name(context, language)
         loaded[key]?.let { return it }
         val started = SystemClock.elapsedRealtime()
         // Microsoft's builds send usage events and a device ID to Microsoft unless this is set before
@@ -89,11 +125,14 @@ object PaddleScreenOcr {
         Os.setenv("ORT_DISABLE_TELEMETRY", "1", true)
         val env = OrtEnvironment.getEnvironment()
         env.setTelemetry(false)
-        val options = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+        fun options(threads: Int) = OrtSession.SessionOptions().apply {
+            setIntraOpNumThreads(threads)
             // Not its warnings about the models' unused values
             setSessionLogLevel(OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR)
         }
+        // The screen is one picture, looked at by several threads; its lines are read side by side ([workers]), each by one
+        val finding = options(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+        val reading = options(1)
         fun model(session: OrtSession): OcrModel {
             val input = session.inputNames.first()
             return OcrModel { values, shape ->
@@ -110,15 +149,15 @@ object PaddleScreenOcr {
             }
         }
         fun asset(name: String) = context.assets.open("ocr/$name").use { it.readBytes() }
-        val finder = detector ?: model(env.createSession(asset("det.onnx"), options)).also { detector = it }
-        val reader = if (own != null) model(env.createSession(own.modelFile(folder(context)).path, options))
-        else recognizer ?: model(env.createSession(asset("rec.onnx"), options)).also { recognizer = it }
+        val finder = detector ?: model(env.createSession(asset("det.onnx"), finding)).also { detector = it }
+        val reader = if (own != null) model(env.createSession(own.modelFile(folder(context)).path, reading))
+        else recognizer ?: model(env.createSession(asset("rec.onnx"), reading)).also { recognizer = it }
         val characters = when {
             own != null -> own.characters(folder(context))
             language.isJapanese -> asset("characters.txt").decodeToString()
             else -> RecognizerModel.chinese(asset("characters.txt").decodeToString())
         }
-        return PaddleOcr(finder, reader, characters, columns = language.vertical).also {
+        return PaddleOcr(finder, reader, characters, columns = language.vertical, workers = workers).also {
             loaded[key] = it
             Log.d(TAG, "Models loaded in ${SystemClock.elapsedRealtime() - started} ms")
         }

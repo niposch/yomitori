@@ -80,4 +80,55 @@ class PaddleOcrTest {
         assertEquals(listOf("魍魎"), lines.map { it.text })
         assertEquals(2, lines.single().characters.size)
     }
+
+    /** A page of [lines] rows, each a grey of its own, which the recognizer reads as that row's letter */
+    private fun page(lines: Int, read: (Char) -> Unit = {}, workers: java.util.concurrent.ExecutorService? = null): Pair<Picture, PaddleOcr> {
+        val picture = Picture(320, lines * 32, IntArray(320 * lines * 32) { i ->
+            val y = i / 320
+            if (y % 32 in 8 until 24 && i % 320 in 32 until 288) (0xff shl 24) or (y / 32 * 0x010101) else -1
+        })
+        val detector = OcrModel { input, shape ->
+            val size = (shape[2] * shape[3]).toInt()
+            Tensor(FloatArray(size) { if (input[it] < 1f) 1f else 0f }, longArrayOf(1, 1, shape[2], shape[3]))
+        }
+        val letters = ('A'..'Z').take(lines)
+        val recognizer = OcrModel { input, shape ->
+            val row = ((input[((REC_HALF * shape[3]) + shape[3] / 2).toInt()] + 1) * 127.5f + 0.5f).toInt()
+            synchronized(letters) { read(letters[row]) }
+            Thread.sleep((lines - row).toLong())
+            Tensor(FloatArray(letters.size + 2) { if (it == row + 1) 1f else 0f }, longArrayOf(1, 1, letters.size + 2L))
+        }
+        return picture to PaddleOcr(detector, recognizer, letters.joinToString("\n") { "+$it" }, columns = false, workers = workers)
+    }
+
+    @Test
+    fun linesReadAtOnceStayInOrder() {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        try {
+            val (picture, ocr) = page(20, workers = pool)
+            val (_, single) = page(20)
+            assertEquals(('A'..'T').map { "$it" }, single.read(picture).map { it.text })
+            assertEquals(('A'..'T').map { "$it" }, ocr.read(picture).map { it.text })
+        } finally {
+            pool.shutdown()
+        }
+    }
+
+    @Test
+    fun someOfManyLinesSayWhetherToReadTheRest() {
+        val read = mutableListOf<Char>()
+        val (picture, ocr) = page(10, read::add)
+        var sample = emptyList<String>()
+        assertEquals(null, ocr.read(picture, ocr.find(picture)) { sample = it; true })
+        assertEquals(listOf("A", "D", "G", "J"), sample)
+        assertEquals(listOf('A', 'D', 'G', 'J'), read)
+        // Few lines are all read
+        val (small, few) = page(4)
+        assertEquals(listOf("A", "B", "C", "D"), few.read(small, few.find(small)) { true }!!.map { it.text })
+    }
+
+    private companion object {
+        /** The middle row of the recognizer's input */
+        const val REC_HALF = 24L
+    }
 }
