@@ -28,12 +28,15 @@ class LookUpStatusProvider : ContentProvider() {
                 putBoolean("COMING", Downloads.wordsComing)
             }
             "translate" -> translate(context, arg ?: return null, extras ?: return null)
-            "words" -> texts(extras)?.let { VideoWords.words(context, it) }
+            "words" -> if (!fromKikitori()) null else texts(extras)?.let { VideoWords.words(context, it) }
             "meanings" -> VideoWords.meanings(context, extras?.getStringArray("WORDS") ?: return null, extras.getStringArray("READINGS") ?: return null)
-            "grammar" -> texts(extras)?.let { VideoWords.grammar(context, it) }
+            "grammar" -> if (!fromKikitori()) null else texts(extras)?.let { VideoWords.grammar(context, it) }
             else -> null
         }
     }
+
+    /** What someone knows is personal: only for Kikitori. Android vouches for the name being the caller's */
+    private fun fromKikitori() = callingPackage in KIKITORI
 
     /** The TEXTS of [extras], if they're Japanese and not too many */
     private fun texts(extras: Bundle?): List<String>? {
@@ -57,6 +60,7 @@ class LookUpStatusProvider : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
 
     private companion object {
+        val KIKITORI = setOf("de.niposch.kikitori", "de.niposch.kikitori.debug", "de.niposch.kikitori.languages")
         const val MOST_TEXTS = 100
         const val MOST_CHARACTERS = 500
     }

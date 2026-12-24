@@ -91,7 +91,7 @@ The answer has as many texts, in the same order. It's null if the models aren't 
 
 ## What's in the lines
 
-An experiment, which may change: the same provider says which words and grammar are in a text's lines, so an app can show some of them before a video is watched. All three take a moment, so call them off the main thread. They return null in a Yomitori without them, or without what they need.
+An experiment, which may change: the same provider says which words and grammar are in a text's lines, so an app can show some of them before a video is watched. All three take a moment, so call them off the main thread. They return null in a Yomitori without them, or without what they need. `words` and `grammar` answer only Kikitori, as what someone knows is personal.
 
 | Method | Given | Returned |
 |---|---|---|

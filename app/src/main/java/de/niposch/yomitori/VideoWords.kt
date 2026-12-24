@@ -9,6 +9,8 @@ import de.niposch.yomitori.dictionary.Translator
 import de.niposch.yomitori.dictionary.WordSplitter
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.japanese.Grammar
+import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.marks.KnownWords
 
 /**
  * What's in a video's lines, for an app that says so before they're watched, as Kikitori does: the
@@ -18,12 +20,24 @@ import de.niposch.yomitori.japanese.Grammar
 internal object VideoWords {
     /**
      * How well words are known, by their cards in Anki. [anki]: whether there's a collection to go by at
-     * all. [of]: [NO_CARD], [NOT_STUDIED], or 1 to 6 as the dots of a result's Anki tag (NoteMemory's level + 1)
+     * all. [of]: [NO_CARD], 0 for one never studied, or 1 to 6 as the dots of a result's Anki tag (NoteMemory's level + 1)
      */
-    class Knowledge(val anki: Boolean, val of: (expression: String, reading: String) -> Int)
+    private class Knowledge(val anki: Boolean, val of: (word: String) -> Int)
 
-    /** What Anki says of words. Not asked yet, so nothing */
-    private fun knowledge(@Suppress("UNUSED_PARAMETER") context: Context) = Knowledge(anki = false) { _, _ -> NO_CARD }
+    /** As of the last sync with Anki; a sync that found no words says nothing of them */
+    private fun knowledge(context: Context): Knowledge {
+        val levels = KnownWords.levels(context)?.takeIf { (KnownWords.syncInfo(context)?.words ?: 0) > 0 } ?: return Knowledge(anki = false) { NO_CARD }
+        return Knowledge(anki = true, levels)
+    }
+
+    /**
+     * How well [found] is known. A card may have it in kana where the dictionary has kanji (やっぱり, 矢っ張り):
+     * that counts if the line has it in kana too, or 神 would be known by a card for 髪's かみ.
+     */
+    private fun Knowledge.of(line: String, found: WordSplitter.Found): Int {
+        val level = of(found.expression)
+        return if (level != NO_CARD || !Japanese.isKanaOnly(line.substring(found.start, found.end))) level else of(found.reading)
+    }
 
     /** The dictionaries as they are now, and as the user has them set */
     private class Dictionaries(context: Context) {
@@ -47,7 +61,7 @@ internal object VideoWords {
             putStringArray("WORDS", found.map { it.second.expression }.toTypedArray())
             putStringArray("READINGS", found.map { it.second.reading }.toTypedArray())
             putIntArray("RANKS", found.map { it.second.rank ?: 0 }.toIntArray())
-            putIntArray("STATES", found.map { knowledge.of(it.second.expression, it.second.reading) }.toIntArray())
+            putIntArray("STATES", found.map { (i, word) -> knowledge.of(lines[i], word) }.toIntArray())
         }
     }
 
@@ -93,8 +107,7 @@ internal object VideoWords {
         return null
     }
 
-    const val NO_CARD = -1
-    const val NOT_STUDIED = 0
+    private const val NO_CARD = -1
     private const val MOST_MEANINGS = 100
     private const val LOADING_TRIES = 60
     private const val LOADING_MS = 250L
