@@ -8,6 +8,9 @@
     <!-- To ask, from Setup, that the phone lets Yomitori run in the background: one it stops gets its accessibility service switched off -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- realme's, OPPO's and OnePlus's own, for apps that open a page of their Settings: the list with Yomitori's accessibility service (AccessibilitySettings) -->
+    <uses-permission android:name="oplus.permission.settings.LAUNCH_FOR_EXPORT" />
+
     <!-- AnkiDroid's API for other apps, to use AnkiDroid on the phone directly (Anki settings) -->
     <uses-permission android:name="com.ichi2.anki.permission.READ_WRITE_DATABASE" />
 

@@ -10,7 +10,6 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.PowerManager
-import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -147,7 +146,7 @@ class HomePanel(private val activity: Activity) {
         }
         if (YomitoriAccessibilityService.instance?.hasAndroidButton() == true) {
             notice(R.drawable.ic_warning, R.string.home_android_button, activity.getString(R.string.home_android_button_summary)) {
-                activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                AccessibilitySettings.open(activity)
             }
         }
         AppUpdates.found(activity)?.let { update ->
