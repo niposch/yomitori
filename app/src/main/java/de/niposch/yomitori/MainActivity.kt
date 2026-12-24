@@ -2534,6 +2534,7 @@ class MainActivity : Activity() {
         super.onResume()
         profile.resume()
         OfflineExamples.start(this)
+        GrammarUpdates.look(this)
         val ready = accessibilityServiceEnabled()
         setStatus(R.id.accessibility_status, ready)
         val wasOn = getSharedPreferences(YomitoriAccessibilityService.PREFS, MODE_PRIVATE).getBoolean(YomitoriAccessibilityService.KEY_WAS_ON, false)

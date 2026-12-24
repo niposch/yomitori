@@ -15,5 +15,6 @@ class YomitoriApp : Application() {
         ActiveLanguage.provider = { Language.of(Profiles(this).language(activeProfile())) }
         ActiveLanguage.learned = { Languages.learned(this) }
         ActiveLanguage.translation = { TranslationSettings(this).target }
+        GrammarUpdates.start(this)
     }
 }

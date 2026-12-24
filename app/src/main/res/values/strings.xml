@@ -799,6 +799,7 @@
     <string name="search_scope_one">There\'s only one dictionary turned on to search</string>
     <string name="kanji_title">Kanji</string>
     <string name="grammar_title">Grammar</string>
+    <string name="grammar_needs_update">There\'s newer grammar for the next version of Yomitori. Update the app to see it.</string>
     <string name="kanji_tab_jlpt">JLPT</string>
     <string name="hanzi_title">Characters</string>
     <string name="hanzi_tab_hsk">HSK</string>

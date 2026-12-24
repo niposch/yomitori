@@ -104,6 +104,7 @@ class DictionaryLookup(
         OfflineExamples.start(activity)
         // It also splits text into words
         GrammarData.finder(activity)
+        GrammarUpdates.look(activity)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
