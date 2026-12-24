@@ -615,7 +615,7 @@ class CardCreator(
     ): Result {
         val old = anki.notesInfo(listOf(id)).singleOrNull() ?: throw AnkiException("Note $id is gone")
         val existing = old.fields
-        if (replace && studied(listOf(id)).isNotEmpty()) throw AnkiException("Note $id was studied since, so it isn't replaced")
+        if (replace && kept(listOf(id)).isNotEmpty()) throw AnkiException("Note $id was studied since, or isn't Yomitori's, so it isn't replaced")
         val note = render(data, screenshot, region, picture, cancelled)
         val (newFields, stylesChanged) = withoutStyles(edited(note.fields, data.edits))
         // Empty, a field would keep the old sentence in every mode but overwrite
@@ -654,8 +654,17 @@ class CardCreator(
         }
     }
 
-    /** Those of notes [ids] with a card that's been studied (isn't new) */
-    fun studied(ids: List<Long>): Set<Long> = if (ids.isEmpty()) emptySet() else anki.findNotes("nid:${ids.joinToString(",")} -is:new").toSet()
+    /**
+     * Those of notes [ids] a card mustn't replace: with a card that's been studied (isn't new), or
+     * not made with this format, as its tags tell. A deck from elsewhere, such as Kaishi, is all new
+     * at first, and its notes have more than Yomitori could put back.
+     */
+    fun kept(ids: List<Long>): Set<Long> {
+        if (ids.isEmpty()) return emptySet()
+        if (format.tags.isEmpty()) return ids.toSet()
+        val notes = "nid:${ids.joinToString(",")}"
+        return anki.findNotes(format.tags.joinToString("") { "$notes -\"tag:${AnkiBackend.escape(it)}\" OR " } + "$notes -is:new").toSet()
+    }
 
     /**
      * For each term, the notes a card of it would duplicate (none if duplicates aren't checked),
@@ -695,8 +704,8 @@ class CardCreator(
         if (ids.isEmpty()) return emptyList()
         val field = format.context
         val contexts = if (field == null) emptyMap() else anki.notesInfo(ids).associate { it.id to contextText(it.fields[field].orEmpty()) }
-        val studied = studied(ids)
-        return ids.map { WordNote(it, contexts[it].orEmpty(), it in studied) }
+        val kept = kept(ids)
+        return ids.map { WordNote(it, contexts[it].orEmpty(), it in kept) }
     }
 
     /** A context field's text, as it's compared ([contextKey]): without HTML */

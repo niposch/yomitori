@@ -135,12 +135,12 @@ class CardCreatorTest {
         // 食べる's note has no context: a card without one duplicates it, one with a context doesn't
         assertEquals(listOf(listOf(7L), emptyList()), creator(context).duplicates(listOf(term("食べる"), term("届く"))))
         assertEquals(listOf(emptyList<Long>()), creator(context).duplicates(listOf(term("食べる")), "hang"))
-        assertEquals(listOf(WordNote(7, "", studied = false)), creator(context).wordNotes(term("食べる")))
+        assertEquals(listOf(WordNote(7, "", kept = false)), creator(context).wordNotes(term("食べる")))
         // With one, the same context (as text, without the HTML) is the duplicate
         notes = "<b>hang</b>"
         assertEquals(listOf(listOf(7L)), creator(context).duplicates(listOf(term("食べる")), " hang "))
         assertEquals(listOf(emptyList<Long>()), creator(context).duplicates(listOf(term("食べる"))))
-        assertEquals(listOf(WordNote(7, "hang", studied = false)), creator(context).wordNotes(term("食べる")))
+        assertEquals(listOf(WordNote(7, "hang", kept = false)), creator(context).wordNotes(term("食べる")))
         assertEquals(emptyList<WordNote>(), creator(context).wordNotes(term("届く")))
         // Compared as typed: brackets kept, the HTML's entities and spaces as text
         notes = "hang [up]&nbsp;&amp; down"
@@ -148,7 +148,7 @@ class CardCreatorTest {
         assertEquals("hang [up] & down", creator(context).wordNotes(term("食べる")).single().context)
         // Without a context field, a context changes nothing, and the notes have none
         assertEquals(listOf(listOf(7L)), creator().duplicates(listOf(term("食べる")), "multiply"))
-        assertEquals(listOf(WordNote(7, "", studied = false)), creator().wordNotes(term("食べる")))
+        assertEquals(listOf(WordNote(7, "", kept = false)), creator().wordNotes(term("食べる")))
     }
 
     @Test
@@ -328,6 +328,21 @@ class CardCreatorTest {
         assertEquals(listOf("yomitori", "manga"), params("updateNoteTags").getJSONArray("tags").toList())
         assertEquals("Mining::Manga", params("changeDeck").getString("deck"))
         assertEquals(listOf(70L, 71L), params("changeDeck").getJSONArray("cards").toList().map { (it as Number).toLong() })
+    }
+
+    @Test
+    fun onlyNotesYomitoriMadeAreReplaced() {
+        assertEquals(emptySet<Long>(), creator(format.copy(tags = listOf("yomitori", "my_tag"))).kept(listOf(7, 8)))
+        // Without one of the format's tags it's from elsewhere; without a new card it's studied
+        assertEquals("nid:7,8 -\"tag:yomitori\" OR nid:7,8 -\"tag:my\\_tag\" OR nid:7,8 -is:new", query())
+        // Without tags there's no telling, so all are kept, and Anki isn't asked
+        requests.clear()
+        assertEquals(setOf(7L, 8L), creator(format.copy(tags = emptyList())).kept(listOf(7, 8)))
+        assertTrue(requests.isEmpty())
+        // Told to replace one all the same, it doesn't write anything
+        val refused = runCatching { creator(format.copy(tags = emptyList())).overwrite(7, card("食べる"), null, replace = true) }
+        assertTrue(refused.exceptionOrNull() is AnkiException)
+        assertTrue(requests.none { it.getString("action") == "updateNoteFields" })
     }
 
     @Test

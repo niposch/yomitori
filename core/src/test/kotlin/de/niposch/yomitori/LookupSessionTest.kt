@@ -427,13 +427,14 @@ class LookupSessionTest {
         anki.cardFormat = format
         // Note 7 is 食べる's, with a card that's new until [studied]
         var studied = false
+        var downloaded = false
         val updated = CopyOnWriteArrayList<JSONObject>()
         val ankiConnect = AnkiConnect(null) { body ->
             val request = JSONObject(body)
             val params = request.optJSONObject("params")
             val result: Any = when (request.getString("action")) {
                 "canAddNotes" -> JSONArray().put(false)
-                "findNotes" -> if (params.getString("query").endsWith("-is:new") && !studied) JSONArray() else JSONArray().put(7)
+                "findNotes" -> if (params.getString("query").endsWith("-is:new") && !studied && !(downloaded && "-\"tag:yomitori\"" in params.getString("query"))) JSONArray() else JSONArray().put(7)
                 "notesInfo" -> JSONArray().put(JSONObject().put("noteId", 7).put("fields", JSONObject()
                     .put("Word", JSONObject().put("value", "食べる").put("order", 0))
                     .put("Sentence", JSONObject().put("value", "古い文").put("order", 1))))
@@ -455,6 +456,13 @@ class LookupSessionTest {
         // Each field the new one
         assertEquals(7L, updated.single().getLong("id"))
         assertEquals("新しい文", updated.single().getJSONObject("fields").getString("Sentence"))
+        // From a deck made elsewhere (Kaishi), as new but without the tag: it's in Anki, and a tap doesn't change it
+        downloaded = true
+        host.scripts.clear()
+        session.show(lookUp("食べた") as Lookup.Found)
+        host.await { it.startsWith("cardsChecked(") }
+        assertEquals("cardsChecked({\"0\":[\"ANKI_DUPLICATE\",false,\"ANKI_OPEN\"]})", host.scripts.last())
+        downloaded = false
         // Studied, it's in Anki as before
         studied = true
         host.scripts.clear()
@@ -526,7 +534,7 @@ class LookupSessionTest {
         // The dialog is told the word's notes, with their contexts and whether they're studied
         val notes = CompletableFuture<List<WordNote>>()
         host.cardEditing!!.notes { notes.complete(it.getOrThrow()) }
-        assertEquals(listOf(WordNote(7, "", studied = false)), notes.get(10, TimeUnit.SECONDS))
+        assertEquals(listOf(WordNote(7, "", kept = false)), notes.get(10, TimeUnit.SECONDS))
         // The context 食べる's note has: that note is replaced
         sense = "hang"
         host.scripts.clear()

@@ -71,9 +71,9 @@ class CardEditing(
 
 /**
  * A note in Anki with the card's first field, as the card's dialog shows it: its [context] (""
- * for none, and without a [CardFormat.context]) and whether one of its cards is [studied].
+ * for none, and without a [CardFormat.context]) and whether it's [kept], not to be replaced ([CardCreator.kept]).
  */
-data class WordNote(val id: Long, val context: String, val studied: Boolean)
+data class WordNote(val id: Long, val context: String, val kept: Boolean)
 
 /** Those of [notes] a card with [context] would duplicate: with that context ("" for none) */
 fun duplicatesOf(notes: List<WordNote>, context: String): List<WordNote> = contextKey(context).let { key -> notes.filter { it.context == key } }
