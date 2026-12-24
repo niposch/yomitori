@@ -2031,6 +2031,8 @@ class LookupActivity : Activity() {
         setJoining(false)
         overlay.selected = null
         brief.minimumHeight = 0
+        // The next word comes up in an empty sheet, not in this one's
+        showPreviewMessage("")
         if (statsShown) setPanelText(statsText(), isText = false)
         else setPanelText("", isText = false)
         updateBadge()
