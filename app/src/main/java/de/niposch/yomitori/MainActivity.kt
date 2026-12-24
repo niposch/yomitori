@@ -108,6 +108,7 @@ import de.niposch.yomitori.dictionary.DictionaryInfo
 import de.niposch.yomitori.dictionary.DictionaryKind
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.ResultTabs
+import de.niposch.yomitori.dictionary.StarterDictionaries
 import de.niposch.yomitori.dictionary.DictionaryUpdates
 import de.niposch.yomitori.dictionary.FoundUpdates
 import de.niposch.yomitori.dictionary.Grouping
@@ -778,6 +779,11 @@ class MainActivity : Activity() {
         list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up), chosen = chosen(Page.ANKI)) { showPage(Page.ANKI) })
         list.addView(pageRow(getString(R.string.settings_reads), Languages.learned(this).joinToString(", ") { Languages.english(it) }) { HomePanel.changeLanguages(this) })
         list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseMainLanguage() })
+        val own = Languages.reading(this).filter { it.own }.joinToString(", ") { Languages.english(it.language) }
+        // English is explained in English anyway for who chose nothing else
+        if (Languages.reading(this).any { it.language.code != "en" || it.target != "en" }) {
+            list.addView(pageRow(getString(R.string.settings_own), own.ifEmpty { getString(R.string.setting_off) }) { chooseOwnDefinitions() })
+        }
         val side = if (beside) dp(14f) else 0
         list.addView(CoverageView(this).apply {
             setPadding(side, 0, side, dp(8f))
@@ -3075,18 +3081,41 @@ class MainActivity : Activity() {
             val main = TranslationSettings(this).target
             Languages.speak(this, Languages.reading(this), main)
             showSettings()
-            val installed = dictionaries.dictionaries()
-            val reading = Languages.reading(this).filter { it.target == main }
-            if (reading.any { each -> NativeDictionaries.of(each.language.code, main).any { !it.isIn(installed) } }) AlertDialog.Builder(this)
-                .setTitle(getString(R.string.native_title, Languages.english(main)))
-                .setView(CoverageView(this).apply {
-                    setPadding(dp(24f), dp(12f), dp(24f), 0)
-                    show(reading)
-                })
-                .setPositiveButton(R.string.native_get) { _, _ -> startActivity(Intent(this, DownloadsActivity::class.java)) }
-                .setNegativeButton(R.string.native_later, null)
-                .show()
+            offerDictionaries(Languages.english(main), Languages.reading(this).filter { it.target == main }) { NativeDictionaries.of(it.language.code, main) }
         }
+    }
+
+    /** Offers to download the dictionaries [wanted] for the languages [reading], which explain them in [into], if any isn't there */
+    private fun offerDictionaries(into: String, reading: List<Languages.Reading>, wanted: (Languages.Reading) -> List<StarterDictionaries.Starter>) {
+        val installed = dictionaries.dictionaries()
+        if (reading.any { each -> wanted(each).any { !it.isIn(installed) } }) AlertDialog.Builder(this)
+            .setTitle(getString(R.string.native_title, into))
+            .setView(CoverageView(this).apply {
+                setPadding(dp(24f), dp(12f), dp(24f), 0)
+                show(reading)
+            })
+            .setPositiveButton(R.string.native_get) { _, _ -> startActivity(Intent(this, DownloadsActivity::class.java)) }
+            .setNegativeButton(R.string.native_later, null)
+            .show()
+    }
+
+    /** Asks which of the languages read to explain in themselves, German in German, and offers the dictionaries that do */
+    private fun chooseOwnDefinitions() {
+        val reading = Languages.reading(this).filter { it.language.code != "en" || it.target != "en" }
+        val ticked = reading.filter { it.own }.mapTo(HashSet()) { it.language }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_own)
+            .setMultiChoiceItems(reading.map { Languages.label(it.language) }.toTypedArray(), BooleanArray(reading.size) { reading[it].own }) { _, which, on ->
+                if (on) ticked += reading[which].language else ticked -= reading[which].language
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                Languages.explainInThemselves(this, ticked)
+                showSettings()
+                val own = Languages.reading(this).filter { it.own }
+                offerDictionaries(own.joinToString(", ") { Languages.english(it.language) }, own) { listOfNotNull(StarterDictionaries.own(it.language.code)) }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** Asks which language to translate into; [chosen] once one is */

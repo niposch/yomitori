@@ -36,6 +36,12 @@ The first start asks for your main language too, with the phone's chosen already
 
 Not every pair is covered as well. A bar shows how many of the language's 6,000 commonest words have a meaning in yours. For the others you get the meaning in English, and under each meaning is the dictionary it's from. WikDict puts Wiktionaries together by itself, so about one first meaning in twenty is off: *All details* has the English one too.
 
+### Definitions in the language you're learning
+
+If you'd rather read what a German word means in German, turn it on in *Settings → Explain words in the language I'm learning*, for each language on its own. Its dictionary then comes first, and your main language and English stay beside it: they're under *All details*, and explain what it leaves out. Sentences are still translated into your main language.
+
+The definitions are from the Wiktionary written in that language, and for Korean from the Korean Basic Dictionary, which is made for learners. They have 91 to 100% of the 6,000 commonest words in most languages, 85 to 89% in Korean, Indonesian and Japanese, 63% in Chinese (in traditional characters) and 32% in Ukrainian.
+
 ## Ways to open it
 
 | Trigger | How |

@@ -829,8 +829,11 @@ class DictionaryDb(
                 }
             }
 
-            // Definitions in English, German… are indexed by their words, for searching by meaning
-            val meanings = Meanings.inLatinLetters(JSONObject(indexJson).optString("targetLanguage").ifEmpty { null }, sample)
+            // Definitions in English, German… are indexed by their words, for searching by meaning; not
+            // those in the language itself: who types a German word means it, not all that's explained with it
+            val into = JSONObject(indexJson).optString("targetLanguage").ifEmpty { null }
+            val itself = into != null && into != "en" && into == JSONObject(indexJson).optString("sourceLanguage")
+            val meanings = !itself && Meanings.inLatinLetters(into, sample)
             DictionaryFile.Writer(out, DictionaryFile.trainDictionary(sample), meanings = meanings).use { writer ->
                 // Images first, so the definitions can get their sizes as Yomitan stores them.
                 val sizes = HashMap<String, Pair<Int, Int>>()

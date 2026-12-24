@@ -1246,6 +1246,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="coverage_half">About half of the common words</string>
     <string name="coverage_some">Some common words</string>
     <string name="coverage_none">No dictionary yet: in English for now</string>
+    <string name="coverage_about_own">What isn\'t explained in the language itself is explained in your main language or in English.</string>
     <string name="coverage_about">Some pairs of languages are covered better than others. What has no meaning in %1$s is explained in English.</string>
     <string name="native_title">Words in %1$s too?</string>
     <string name="native_get">Dictionaries…</string>
@@ -1269,6 +1270,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
 
     <!-- The recommended dictionaries, downloaded with one button -->
     <string name="starter_frequency">Anime, novels and games. The usual pick</string>
+    <string name="starter_own">What words mean, explained in the language itself</string>
     <string name="starter_native">What words mean in your main language, in short</string>
     <string name="starter_into">%1$s, in %2$s</string>
     <string name="download_ocr">Reading pictures</string>
@@ -1311,6 +1313,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="home_service">Turn on Yomitori</string>
     <string name="home_service_summary">It can\'t read the screen yet</string>
     <string name="page_more">More settings</string>
+    <string name="settings_own">Explain words in the language I\'m learning</string>
     <string name="settings_language">My main language</string>
     <string name="setting_on">On</string>
     <string name="setting_off">Off</string>

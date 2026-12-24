@@ -120,7 +120,7 @@ object NativeDictionaries {
         if (into == "en" || into == language) null else find(language, into).firstNotNullOfOrNull { it.percent } ?: 0
 
     private val TITLES = listOf(
-        Regex("^WikDict \\(\\w+-(\\w+)\\)"), Regex("^wty-\\w+-(\\w+)"), Regex("^Korean Basic Dictionary \\((\\w+)\\)"), Regex("^(?:JMdict|KANJIDIC) \\((\\w+)\\)"),
+        Regex("^WikDict \\(\\w+-(\\w+)\\)"), Regex("^wty-\\w+-(\\w+)"), Regex("^Wiktionary \\(\\w+-(\\w+)\\)"), Regex("^Korean Basic Dictionary \\((\\w+)\\)"), Regex("^(?:JMdict|KANJIDIC) \\((\\w+)\\)"),
     )
     private val NAMES = mapOf(
         "german" to "de", "russian" to "ru", "dutch" to "nl", "spanish" to "es", "french" to "fr", "portuguese" to "pt", "hungarian" to "hu", "swedish" to "sv", "slovenian" to "sl",
@@ -139,5 +139,5 @@ object NativeDictionaries {
     }
 
     private const val JMDICT_FILES = "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download"
-    private const val WIKTIONARY_FILES = "https://huggingface.co/datasets/daxida/wty-release/resolve/main/latest/dict"
+    internal const val WIKTIONARY_FILES = "https://huggingface.co/datasets/daxida/wty-release/resolve/main/latest/dict"
 }
