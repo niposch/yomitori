@@ -16,7 +16,8 @@ class OwnDictionariesTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val db by lazy { DictionaryDb(File(temp.root, "dictionaries"), File(temp.root, "dictionaries.json"), { 0 }, { mapOf(0 to "de") }) { null } }
+    private var read = "de"
+    private val db by lazy { DictionaryDb(File(temp.root, "dictionaries"), File(temp.root, "dictionaries.json"), { 0 }, { mapOf(0 to read) }) { null } }
 
     private fun info(title: String) = DictionaryInfo(id = 1, title = title, revision = "1", terms = 10, meta = 0, kanji = 0)
 
@@ -93,10 +94,11 @@ class OwnDictionariesTest {
     /** One that comes with the app is one that can be imported, with a word's senses in their order */
     @Test
     fun theOnesWithTheAppCanBeImported() {
+        read = "uk"
         val starter = StarterDictionaries.own("uk")!!
         val info = StarterDictionaries.import(db, starter, File("../app/src/main/assets/${starter.asset}").copyTo(File(temp.root, "uk.zip")), "en", own = true) {}
         assertEquals("uk", info.language)
-        val senses = db.findTerms(listOf("вода")).sortedByDescending { it.score }.flatMap { Meanings.senses(it.glossary) }
+        val senses = db.withGlossaries(db.findTerms(listOf("вода"))).sortedByDescending { it.score }.flatMap { Meanings.senses(it.glossary) }
         assertTrue(senses.toString(), senses.first().startsWith("прозора, безбарвна рідина"))
     }
 }
