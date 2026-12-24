@@ -34,6 +34,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **From Kikitori**, cards have the video's frame, the line said aloud and a link to the video that opens right at the line, with its time on the card. *Video links open at the line*, in *Settings → Anki*, turns that off.
 - Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself* or *More options*.
 - **A better Share menu**: it starts with the sentence, everything in it fits in portrait and landscape, and *Customize…* sets which text it starts with, the order of the places (drag them) and what ChatGPT, Claude, Perplexity, Gemini and other AIs are asked, each with a prompt of its own. Prompts and links say the text's own language now, not always Japanese.
+- **A calmer start to a scan**: small dots sparkle here and there while Yomitori reads the screen, instead of a line running down it. *Settings → Scanner → Sparkling dots when a scan starts* turns them off; the glow round the edges stays.
 - **You hear of an update sooner**: Yomitori looks for one when you open it, at most once an hour, where it was once a day. The home screen has the card for it, as before.
 
 ## 6.7.0

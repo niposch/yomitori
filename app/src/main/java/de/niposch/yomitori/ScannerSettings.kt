@@ -26,11 +26,20 @@ enum class ScannerButton(val icon: Int, val label: Int, val about: Int) {
 /** How the overlay looks and is used, as the Scanner page sets it; each profile has its own, with the overlay's other settings */
 class ScannerSettings(context: Context) {
     private val prefs = context.profilePreferences(LookupActivity.PREFS)
+    private val shared = context.getSharedPreferences("scan_effect", Context.MODE_PRIVATE)
 
     /** A faint line under the text that was found */
     var underline: Boolean
         get() = prefs.getBoolean("underline_found", true)
         set(value) = prefs.edit().putBoolean("underline_found", value).apply()
+
+    /**
+     * Dots sparkle over the screen as it's scanned; the glow round it is there either way. One for
+     * every profile, unlike the others: turned off, they'd still come up in another language's app
+     */
+    var sparkle: Boolean
+        get() = shared.getBoolean("sparkle", true)
+        set(value) = shared.edit().putBoolean("sparkle", value).apply()
 
     /** Holding text translates its box; else it selects the word under the finger, as elsewhere on Android */
     var holdTranslates: Boolean

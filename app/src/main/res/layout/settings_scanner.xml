@@ -55,23 +55,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/scan_effect" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/scan_effect_hint" />
-
-        <RadioGroup
-            android:id="@+id/scanner_effect"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            style="@style/Yomitori.Text.Medium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:text="@string/scanner_hold" />
 
         <RadioGroup
@@ -123,6 +106,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/scanner_underline" />
+
+        <CheckBox
+            android:id="@+id/scanner_sparkle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/scanner_sparkle" />
 
         <CheckBox
             android:id="@+id/freeze_screen"
