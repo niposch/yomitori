@@ -188,8 +188,8 @@ object ShareTargets {
             .setItems(labels.toTypedArray()) { _, which ->
                 when (which) {
                     in presets.indices -> onAdded(presets[which])
-                    presets.size -> pickApp(activity) { ask(activity, it, onAdded) }
-                    else -> ask(activity, ShareTarget("url", "", "https://example.com/?q={text}"), onAdded)
+                    presets.size -> pickApp(activity) { ask(activity, it, onDone = onAdded) }
+                    else -> ask(activity, ShareTarget("url", "", "https://example.com/?q={text}"), onDone = onAdded)
                 }
             }
             .show()
