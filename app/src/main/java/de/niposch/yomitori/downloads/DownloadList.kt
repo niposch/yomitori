@@ -3,6 +3,7 @@ package de.niposch.yomitori.downloads
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
@@ -15,6 +16,8 @@ import android.widget.TextView
 import de.niposch.yomitori.R
 import de.niposch.yomitori.cardBackground
 import de.niposch.yomitori.dp
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.settings.Languages
 import de.niposch.yomitori.themeColorOf
 
 /**
@@ -36,7 +39,17 @@ class DownloadList(context: Context, private val groups: List<Downloads.Group>, 
 
     init {
         orientation = VERTICAL
+        // Whose they are, if they're for more than one language
+        val several = groups.distinctBy { it.language }.size > 1
+        var language: Language? = null
         for (group in groups) {
+            if (several && group.language != language) addView(TextView(context).apply {
+                text = Languages.label(group.language)
+                textSize = 16f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(context.themeColorOf(android.R.attr.textColorPrimary))
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(if (language == null) 8f else 20f) })
+            language = group.language
             val card = LinearLayout(context).apply {
                 orientation = VERTICAL
                 background = context.cardBackground()

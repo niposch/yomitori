@@ -36,7 +36,7 @@ object TranslateDirection {
     }
 
     /** The commonest short words of the languages in one script, which nearly every sentence has some of */
-    private val COMMON = mapOf(
+    internal val COMMON = mapOf(
         "en" to "the of and to in is you that it he was for on are with his they i be this have from or had by not what we can my do your she there",
         "es" to "de la que el en y a los se del las un por con no una su para es al lo como más pero sus le ya este sí porque está yo hay muy me qué",
         "fr" to "de la le et les des en un du une que est pour qui dans a par plus pas au sur ne se ce il sont avec je vous nous tu c'est elle mais mon",

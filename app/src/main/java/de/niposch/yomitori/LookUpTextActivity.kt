@@ -98,7 +98,7 @@ class LookUpTextActivity : Activity() {
             .setTitle(getString(R.string.lookup_language_title, name))
             .setMessage(getString(R.string.lookup_language_text, name))
             .setPositiveButton(R.string.lookup_language_set_up) { _, _ ->
-                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES, listOf(language)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val dictionaries = DictionaryDb.get(this)
                 if (Profiles(this).list().none { dictionaries.hasWords(profile = it.id) }) {
                     // Nothing is set up yet: it's the language Yomitori is for

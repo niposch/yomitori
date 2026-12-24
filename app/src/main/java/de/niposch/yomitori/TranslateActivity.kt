@@ -3,6 +3,7 @@ package de.niposch.yomitori
 import de.niposch.yomitori.settings.languageName
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.LanguageGuess
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
@@ -259,14 +260,20 @@ class TranslateActivity : Activity() {
         direction.text = getString(R.string.translate_direction, names[0], names[1])
         direction.contentDescription = getString(R.string.translate_direction_description, names[0], names[1], languageName())
         val japanese = text.isNotEmpty() && source == own
-        listen.visibility = if (japanese) View.VISIBLE else View.GONE
+        listen.visibility = if (japanese && own == ActiveLanguage.current.code) View.VISIBLE else View.GONE
         lookUp.visibility = if (japanese) View.VISIBLE else View.GONE
     }
 
     private fun languageName(code: String) = Language.of(code).name
 
     /** The language read, which the page translates from and into */
-    private val own get() = ActiveLanguage.current.code
+    private val own: String
+        get() {
+            val read = ActiveLanguage.current
+            // Text in another of the languages learned is translated from that one
+            val guess = LanguageGuess.of(input.text.toString(), ActiveLanguage.learned(), read)
+            return if (guess.code == TranslationSettings(this).pageLanguage) read.code else guess.code
+        }
 
     /** The language Japanese is translated into and from here */
     private fun chooseLanguage() {

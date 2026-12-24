@@ -6,17 +6,17 @@ package de.niposch.yomitori.settings
  */
 class SearchHistory(private val prefs: KeyValueStore) {
 
-    /** [query] as it was searched (in kana if typed in romaji), [word] and [reading] its first result's */
-    data class Entry(val query: String, val word: String = "", val reading: String = "")
+    /** [query] as it was searched (in kana if typed in romaji), [word] and [reading] its first result's, in [language] (its code; empty from before there were others than Japanese) */
+    data class Entry(val query: String, val word: String = "", val reading: String = "", val language: String = "")
 
     fun list(): List<Entry> = prefs.getString(KEY_LIST, null)?.split('\n')?.mapNotNull { line ->
         val parts = line.split('\t')
-        parts[0].takeIf { it.isNotEmpty() }?.let { Entry(it, parts.getOrElse(1) { "" }, parts.getOrElse(2) { "" }) }
+        parts[0].takeIf { it.isNotEmpty() }?.let { Entry(it, parts.getOrElse(1) { "" }, parts.getOrElse(2) { "" }, parts.getOrElse(3) { "" }) }
     } ?: emptyList()
 
     /** Puts [entry] first, instead of an older one for its query and the one for [replacing] (a query it was typed on from) */
     fun add(entry: Entry, replacing: String? = null) {
-        val new = Entry(clean(entry.query), clean(entry.word), clean(entry.reading))
+        val new = Entry(clean(entry.query), clean(entry.word), clean(entry.reading), clean(entry.language))
         if (new.query.isEmpty()) return
         save(listOf(new) + list().filter { it.query != new.query && it.query != replacing })
     }
@@ -28,7 +28,7 @@ class SearchHistory(private val prefs: KeyValueStore) {
     fun clear() = prefs.edit().remove(KEY_LIST).apply()
 
     private fun save(entries: List<Entry>) =
-        prefs.edit().putString(KEY_LIST, entries.take(MAX).joinToString("\n") { "${it.query}\t${it.word}\t${it.reading}" }).apply()
+        prefs.edit().putString(KEY_LIST, entries.take(MAX).joinToString("\n") { "${it.query}\t${it.word}\t${it.reading}\t${it.language}" }).apply()
 
     private fun clean(text: String) = text.replace(Regex("[\t\r\n]+"), " ").trim()
 

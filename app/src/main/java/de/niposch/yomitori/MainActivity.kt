@@ -720,7 +720,7 @@ class MainActivity : Activity() {
         list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary(), chosen = chosen(Page.DICTIONARIES)) { showPage(Page.DICTIONARIES) })
         list.addView(pageRow(getString(R.string.downloads_title), "") { startActivity(Intent(this, DownloadsActivity::class.java)) })
         list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up), chosen = chosen(Page.ANKI)) { showPage(Page.ANKI) })
-        list.addView(pageRow(getString(R.string.settings_reads), Languages.label(ActiveLanguage.current)) { HomePanel.changeLanguage(this) })
+        list.addView(pageRow(getString(R.string.settings_reads), Languages.learned(this).joinToString(", ") { Languages.english(it) }) { HomePanel.changeLanguages(this) })
         list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseTargetLanguage(::showSettings) })
         list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
         val prefs = profilePreferences(LookupActivity.PREFS)

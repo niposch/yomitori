@@ -121,6 +121,10 @@ object ActiveLanguage {
 
     val current: Language get() = provider()
 
+    /** Every language there's a settings profile for: what's on the screen may be in any of them */
+    @Volatile
+    var learned: () -> List<Language> = { listOf(current) }
+
     /** The language the profile translates into, by its code: what example sentences come translated into */
     @Volatile
     var translation: () -> String = { "en" }

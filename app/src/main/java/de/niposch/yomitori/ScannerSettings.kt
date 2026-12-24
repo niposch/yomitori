@@ -19,6 +19,7 @@ enum class ScannerButton(val icon: Int, val label: Int, val about: Int) {
     MARKS(R.drawable.ic_marks, R.string.marks_button, R.string.about_marks),
     OCR_ONLY(R.drawable.ic_ocr_only, R.string.ocr_only, R.string.about_ocr_only),
     STATS(R.drawable.ic_stats, R.string.stats_button, R.string.about_stats),
+    LANGUAGE(R.drawable.ic_language, R.string.language_button, R.string.about_language),
     PROFILE(R.drawable.ic_profile, R.string.profile_button, R.string.about_profile),
 }
 
@@ -42,7 +43,7 @@ class ScannerSettings(context: Context) {
         set(value) = prefs.edit().putStringSet("bar", value.mapTo(HashSet()) { it.name }).apply()
 
     private companion object {
-        val DEFAULT_BAR = setOf(ScannerButton.TRANSLATE, ScannerButton.FURIGANA)
+        val DEFAULT_BAR = setOf(ScannerButton.TRANSLATE, ScannerButton.FURIGANA, ScannerButton.LANGUAGE)
     }
 }
 

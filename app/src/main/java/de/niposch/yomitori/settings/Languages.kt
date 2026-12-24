@@ -83,18 +83,69 @@ object Languages {
         "audio" to setOf("enabled", "volume", "auto_play", "fallback"),
     )
 
-    /** Lets the user choose the language to read: those with a profile, then the others; [then] gets it, and whether it's new */
-    fun choose(activity: Activity, then: (Language, new: Boolean) -> Unit) {
+    /** A language read, with the profile it's read with and the language it's translated into */
+    class Reading(val language: Language, val profile: Int, val target: String)
+
+    /** The languages that have a profile, in the profiles' order, each with the one text in it is looked up with */
+    fun reading(context: Context): List<Reading> {
+        val profiles = Profiles(context)
+        return learned(context).map { language ->
+            val id = profiles.forLanguage(language.code, null) ?: profiles.default
+            Reading(language, id, TranslationSettings(context.preferences(TranslationSettings.PREFS, id)).target)
+        }
+    }
+
+    /** Reads just [languages] from now on, by default the one read before if it's among them, else the first */
+    fun learnJust(context: Context, languages: List<Language>) {
+        val profiles = Profiles(context)
+        if (languages.none { it in learned(context) }) startWith(context, languages.first())
+        val before = Language.of(profiles.language(profiles.default)).takeIf { it in languages } ?: languages.first()
+        for (language in languages) if (language !in learned(context)) learn(context, language)
+        learn(context, before)
+        for (profile in profiles.list()) if (languages.none { it.code == profile.language }) Profiles.remove(context, profile.id)
+    }
+
+    /** Whether there are dictionaries for [language], and so something set up */
+    private fun isSetUp(context: Context, language: Language): Boolean {
+        val dictionaries = DictionaryDb.get(context)
+        return Profiles(context).list().any { it.language == language.code && dictionaries.hasWords(profile = it.id) }
+    }
+
+    /**
+     * Lets the user tick the languages they learn, those ticked before first; [then] gets those
+     * that are new. Before one that's set up is given up, it says what goes with it.
+     */
+    fun choose(activity: Activity, then: (new: List<Language>) -> Unit) {
         val learned = learned(activity)
+        // Japanese is what a new Yomitori reads until something is chosen
+        val ticked = learned.toMutableList()
         val all = learned + (Language.ALL - learned.toSet())
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.language_choose)
-            .setSingleChoiceItems(all.map { label(it) }.toTypedArray(), all.indexOf(Language.of(Profiles(activity).let { it.language(it.default) }))) { dialog, which ->
-                dialog.dismiss()
-                then(all[which], all[which] !in learned)
+        fun done() {
+            val gone = learned.filter { it !in ticked && isSetUp(activity, it) }
+            val change = {
+                learnJust(activity, ticked)
+                then(ticked - learned.toSet())
             }
+            if (ticked == learned) return
+            if (gone.isEmpty()) return change()
+            val names = gone.joinToString(", ", transform = ::english)
+            AlertDialog.Builder(activity)
+                .setTitle(activity.getString(R.string.language_give_up, names))
+                .setMessage(R.string.language_give_up_text)
+                .setPositiveButton(R.string.language_give_up_yes) { _, _ -> change() }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle(R.string.language_choose)
+            .setMultiChoiceItems(all.map(::label).toTypedArray(), BooleanArray(all.size) { all[it] in ticked }) { dialog, which, on ->
+                if (on) ticked += all[which] else ticked -= all[which]
+                (dialog as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = ticked.isNotEmpty()
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ -> done() }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+        dialog.listView.isScrollbarFadingEnabled = false
     }
 
     /** [language] in itself and in English: Deutsch · German */

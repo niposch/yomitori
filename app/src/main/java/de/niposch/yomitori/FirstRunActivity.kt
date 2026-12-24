@@ -2,6 +2,7 @@ package de.niposch.yomitori
 
 import de.niposch.yomitori.settings.ActiveProfile
 import de.niposch.yomitori.settings.Profiles
+import de.niposch.yomitori.settings.preferences
 import de.niposch.yomitori.translation.TranslationSettings
 import de.niposch.yomitori.translation.TargetLanguage
 import de.niposch.yomitori.settings.Languages
@@ -57,7 +58,14 @@ class FirstRunActivity : Activity() {
     /** Whether the service was off when its step showed, so turning it on goes on to the next */
     private var waitingForService = false
 
-    /** The default profile, which is what's set up; another one's once a language with its own is chosen */
+    /** The languages set up: those asked for ([EXTRA_LANGUAGES]), else all that are learned */
+    private val reading: List<Languages.Reading>
+        get() {
+            val asked = intent.getStringArrayExtra(EXTRA_LANGUAGES)
+            return Languages.reading(this).filter { asked == null || it.language.code in asked }
+        }
+
+    /** The default profile, which is what's tried; another one's once a language with its own is chosen */
     private var profile: ActiveProfile.Use? = null
 
     private fun useDefault() {
@@ -71,7 +79,11 @@ class FirstRunActivity : Activity() {
         setContentView(R.layout.activity_first_run)
         (findViewById<View>(R.id.first_step).parent as View).keepColumn(560)
         listDictionaries(savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet())
-        findViewById<View>(R.id.first_learn).setOnClickListener { Languages.choose(this) { language, _ -> learn(language) } }
+        findViewById<View>(R.id.first_learn).setOnClickListener { Languages.choose(this) {
+                intent.removeExtra(EXTRA_LANGUAGES)
+                useDefault()
+                languageChanged()
+            } }
         findViewById<View>(R.id.first_speak).setOnClickListener { chooseSpoken() }
         for (id in listOf(R.id.first_learn, R.id.first_speak)) findViewById<View>(id).background = cardBackground()
         findViewById<Button>(R.id.first_language_next).setOnClickListener { show(STEP_DICTIONARIES) }
@@ -183,24 +195,18 @@ class FirstRunActivity : Activity() {
 
     /** What's read, and what it's explained and translated in */
     private fun showLanguage() {
-        findViewById<TextView>(R.id.first_learn_name).text = Languages.label(ActiveLanguage.current)
-        findViewById<TextView>(R.id.first_speak_name).text = TargetLanguage.of(TranslationSettings(this).target).name
-    }
-
-    private fun learn(language: Language) {
-        Languages.startWith(this, language)
-        useDefault()
-        languageChanged()
+        findViewById<TextView>(R.id.first_learn_name).text = reading.joinToString("\n") { Languages.label(it.language) }
+        findViewById<TextView>(R.id.first_speak_name).text = TargetLanguage.of(reading.first().target).name
     }
 
     private fun chooseSpoken() {
-        val settings = TranslationSettings(this)
-        val languages = TargetLanguage.ALL.filter { it.code != ActiveLanguage.current.code }
+        val languages = TargetLanguage.ALL.filter { target -> reading.size > 1 || target.code != reading.first().language.code }
         AlertDialog.Builder(this)
             .setTitle(R.string.first_speak)
-            .setSingleChoiceItems(languages.map { it.name }.toTypedArray(), languages.indexOfFirst { it.code == settings.target }) { dialog, which ->
+            .setSingleChoiceItems(languages.map { it.name }.toTypedArray(), languages.indexOfFirst { it.code == reading.first().target }) { dialog, which ->
                 dialog.dismiss()
-                settings.target = languages[which].code
+                // One of those learned isn't translated into itself, but as it was
+                for (each in reading) if (each.language.code != languages[which].code) TranslationSettings(preferences(TranslationSettings.PREFS, each.profile)).target = languages[which].code
                 languageChanged()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -217,10 +223,10 @@ class FirstRunActivity : Activity() {
     }
 
     /** Whether anything besides the dictionaries isn't on the phone */
-    private fun moreToGet() = Downloads.others().any { group -> group.ids.none { Downloads.state(this, it) == Downloads.State.Installed } }
+    private fun moreToGet() = Downloads.others(reading).any { group -> group.ids.none { Downloads.state(this, it) == Downloads.State.Installed } }
 
     private fun listMore(ticked: Set<String>?) {
-        more = DownloadList(this, Downloads.others(), ticked ?: Downloads.preselected(this), ::showMore)
+        more = DownloadList(this, Downloads.others(reading), ticked ?: Downloads.preselected(this, reading), ::showMore)
         findViewById<LinearLayout>(R.id.first_more_list).apply {
             removeAllViews()
             addView(more)
@@ -228,7 +234,7 @@ class FirstRunActivity : Activity() {
     }
 
     private fun listDictionaries(ticked: Set<String>?) {
-        list = DownloadList(this, Downloads.dictionaries(this), ticked ?: Downloads.preselected(this), ::showDictionaries)
+        list = DownloadList(this, Downloads.dictionaries(reading), ticked ?: Downloads.preselected(this, reading), ::showDictionaries)
         findViewById<LinearLayout>(R.id.first_dictionary_list).apply {
             removeAllViews()
             addView(list)
@@ -241,10 +247,10 @@ class FirstRunActivity : Activity() {
         val own = selected.isNotEmpty() && !Downloads.dictionariesWorking
         // The set in short; once they're on their way or there, or one failed, each of them
         val short = own && !Downloads.dictionariesFailed
-        val recommended = selected.toSet() == Downloads.preselected(this).filterTo(HashSet()) { id -> Downloads.dictionaries(this).any { group -> id in group.ids } }
+        val recommended = selected.toSet() == Downloads.preselected(this, reading).filterTo(HashSet()) { id -> Downloads.dictionaries(reading).any { group -> id in group.ids } }
         findViewById<View>(R.id.first_set).visibility = if (short) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.first_set_title).setText(if (recommended) R.string.first_set_recommended else R.string.first_set_own)
-        findViewById<TextView>(R.id.first_set_about).text = if (recommended) getString(if (ActiveLanguage.current.isJapanese) R.string.first_set_about else R.string.first_set_about_other) else list.selectedNames.joinToString(", ")
+        findViewById<TextView>(R.id.first_set_about).text = if (recommended) getString(if (reading.all { it.language.isJapanese }) R.string.first_set_about else R.string.first_set_about_other) else list.selectedNames.joinToString(", ")
         findViewById<View>(R.id.first_choose).visibility = if (short) View.VISIBLE else View.GONE
         findViewById<ImageView>(R.id.first_choose_arrow).rotation = if (choosing) 180f else 0f
         list.visibility = if (choosing || !short) View.VISIBLE else View.GONE
@@ -324,11 +330,16 @@ class FirstRunActivity : Activity() {
 
         /** The profile that's the default one again once this is closed: a language set up for another app's text ([LookUpTextActivity]) isn't what's read elsewhere */
         const val EXTRA_BACK_TO = "back_to"
+
+        /** The codes of the languages to set up, rather than all that are learned */
+        const val EXTRA_LANGUAGES = "languages"
         private const val KEY_STEP = "step"
         private const val KEY_TICKED = "ticked"
         private const val KEY_CHOOSING = "choosing"
         private const val KEY_MORE = "more"
 
-        fun intent(context: Context, step: Int = STEP_LANGUAGE): Intent = Intent(context, FirstRunActivity::class.java).putExtra(KEY_STEP, step)
+        /** [languages]: just those of the ones learned; null for all */
+        fun intent(context: Context, step: Int = STEP_LANGUAGE, languages: List<Language>? = null): Intent = Intent(context, FirstRunActivity::class.java).putExtra(KEY_STEP, step)
+            .putExtra(EXTRA_LANGUAGES, languages?.map { it.code }?.toTypedArray())
     }
 }

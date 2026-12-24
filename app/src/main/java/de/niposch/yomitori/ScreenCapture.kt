@@ -257,7 +257,7 @@ object AccessibilityCapture {
     /**
      * Where each character of [text] is on screen, so a tap on a box can look up the word under it
      * (CharacterLocator). Asked for now, while the app is visible: once the overlay covers it,
-     * Android no longer lets the service query its window. Only for text in the language read, to keep the
+     * Android no longer lets the service query its window. Only for text in a language read, to keep the
      * capture quick; null if the app doesn't report positions.
      *
      * Apps built on AndroidX's accessibility classes, Chrome and its WebView among them, offer
@@ -266,7 +266,7 @@ object AccessibilityCapture {
      */
     private fun characterBounds(node: AccessibilityNodeInfo, text: String): List<BoxF?>? {
         val keys = listOf(FRAMEWORK_KEYS, COMPAT_KEYS).firstOrNull { it.key in node.availableExtraData } ?: return null
-        if (!ActiveLanguage.current.hasText(text)) return null
+        if (ActiveLanguage.learned().none { it.hasText(text) }) return null
         val args = Bundle().apply {
             putInt(keys.start, 0)
             putInt(keys.length, minOf(text.length, MAX_CHARACTERS))

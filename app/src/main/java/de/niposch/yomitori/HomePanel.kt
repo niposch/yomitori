@@ -52,23 +52,11 @@ class HomePanel(private val activity: Activity) {
         setPadding(activity.dp(14f), activity.dp(12f), activity.dp(14f), activity.dp(12f))
         background = activity.cardBackground()
     }
-    /** Which language is read, and a tap to read another */
-    private val languageRow = TextView(activity).apply {
-        textSize = 16f
-        setTextColor(activity.themeColorOf(android.R.attr.textColorPrimary))
-        setPadding(activity.dp(16f), activity.dp(14f), activity.dp(14f), activity.dp(14f))
-        setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_chevron_down, 0)
-        compoundDrawableTintList = android.content.res.ColorStateList.valueOf(activity.themeColorOf(android.R.attr.textColorSecondary))
-        background = activity.cardBackground()
-        text = activity.getString(R.string.home_language, Languages.label(ActiveLanguage.current))
-        setOnClickListener { changeLanguage(activity) }
-    }
     private val duplicatesBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
     val view: LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         addView(notices)
-        addView(languageRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = activity.dp(8f) })
         addView(LinearLayout(activity).apply {
             // Only Japanese has the lists it's made of
             if (ActiveLanguage.current.isJapanese) tile(R.drawable.ic_kanji, R.string.kanji_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
@@ -286,13 +274,13 @@ class HomePanel(private val activity: Activity) {
         duplicatesPrefs().getStringSet(hiddenKey(), null).orEmpty().mapNotNullTo(HashSet(), String::toLongOrNull)
 
     companion object {
-        /** Asks for the language to read, and shows [activity] anew with it; one without dictionaries yet is set up first */
-        fun changeLanguage(activity: Activity) = Languages.choose(activity) { language, new ->
-            if (language == ActiveLanguage.current && !new) return@choose
-            Languages.learn(activity, language)
+        /** Asks which languages are learned, and shows [activity] anew with them; new ones are set up */
+        fun changeLanguages(activity: Activity) = Languages.choose(activity) { new ->
+            // The first of the new ones is what's read, to try it
+            new.firstOrNull()?.let { Languages.learn(activity, it) }
             // Home once more, with that language's settings
             activity.startActivity(Intent(activity, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-            if (new) activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_DICTIONARIES))
+            if (new.isNotEmpty()) activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_DICTIONARIES, new))
         }
 
         private const val TAG = "YomitoriHome"

@@ -195,6 +195,17 @@ object CaptureStore {
     var profile: Int? = null
         private set
 
+    /** Whether [profile] was chosen by hand over the overlay, which no tap on text in another language changes */
+    @Volatile
+    var profileByHand = false
+        private set
+
+    /** What's shown is in the language of [profile] after all */
+    fun read(profile: Int, byHand: Boolean) {
+        this.profile = profile
+        profileByHand = byHand
+    }
+
     /** Called once when [LookupActivity] goes away, so an assistant session can end itself. */
     @Volatile
     var onClosed: (() -> Unit)? = null
@@ -240,6 +251,7 @@ object CaptureStore {
     /** [raw] boxes as the overlay shows them ([ScreenTextReader.boxes]) */
     fun update(raw: List<TextBlock>, ignored: List<Rect> = emptyList(), via: String = VIA_ACCESSIBILITY, tree: RawScreen? = null) {
         profile = null
+        profileByHand = false
         replay = null
         moment = null
         picture = false
@@ -254,6 +266,7 @@ object CaptureStore {
     /** A saved screen, to replay: the app's boxes as [replay] says, OCR reads the screenshot again. */
     fun restore(snapshot: Snapshot, replay: Replay) {
         profile = null
+        profileByHand = false
         this.replay = replay
         moment = null
         picture = false
@@ -273,6 +286,7 @@ object CaptureStore {
     /** A picture fitted to the screen ([Snapshot.fitted]), with no boxes: OCR reads it */
     fun showPicture(fitted: Snapshot, label: String?, detail: PictureDetail?) {
         profile = null
+        profileByHand = false
         replay = null
         moment = null
         picture = true
@@ -295,6 +309,8 @@ object CaptureStore {
      */
     fun showMoment(block: TextBlock, from: String?, source: ScreenSource, moment: Moment, profile: Int? = null) {
         this.profile = profile
+        // Its app said the language
+        profileByHand = profile != null
         replay = null
         picture = false
         pictureLabel = null
