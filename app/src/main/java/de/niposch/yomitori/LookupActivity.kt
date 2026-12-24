@@ -958,7 +958,7 @@ class LookupActivity : Activity() {
         // The badge over the tray it's the end of
         root.addView(tray, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
         root.addView(badge, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
-        frame = ScanFrame(this).also { it.scanning = scanning }
+        frame = ScanFrame(this, overPicture = { overlay.frozen != null }).also { it.scanning = scanning }
         root.addView(frame, root.indexOfChild(tray), FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         translationPill = TextView(this).apply {
             setText(R.string.showing_translation)
