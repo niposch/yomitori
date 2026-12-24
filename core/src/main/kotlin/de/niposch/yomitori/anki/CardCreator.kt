@@ -259,6 +259,7 @@ fun yomitoriMarkers(fields: Map<String, String>, data: CardData): Pair<Map<Strin
     val errors = LinkedHashSet<String>()
     val values = used.associate { marker ->
         "{$marker}" to when (marker) {
+            ShortMeaning.MARKER -> ShortMeaning.html(data)
             "sentence-translation" -> {
                 val translation = data.sentenceTranslation
                 translation.exceptionOrNull()?.let { errors += "sentence-translation: ${it.message ?: it.javaClass.simpleName}" }

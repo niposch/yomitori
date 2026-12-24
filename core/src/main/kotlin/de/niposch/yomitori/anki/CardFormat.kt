@@ -219,7 +219,9 @@ data class CardFormat(
                 isHintField(name) -> HINT
                 // Yomitori's: the comment written on the word in the results
                 "comment" in n || n in setOf("note", "notes", "mynotes", "personalnotes", "memo") -> "{comment}"
-                "glossary" in n || "meaning" in n || "definition" in n || n == "back" -> "{glossary}"
+                "glossary" in n -> "{glossary}"
+                // Yomitori's: just what it means. A field called Glossary is for Yomitan's whole entry
+                "meaning" in n || "definition" in n || n == "back" -> "{${ShortMeaning.MARKER}}"
                 else -> ""
             }
         }

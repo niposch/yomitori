@@ -1,202 +1,275 @@
 package de.niposch.yomitori.anki
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.graphics.Typeface
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
+import android.text.TextUtils
 import android.util.Log
-import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.webkit.WebView
+import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import de.niposch.yomitori.R
+import de.niposch.yomitori.cardBackground
 import de.niposch.yomitori.dp
+import de.niposch.yomitori.keepColumn
 import de.niposch.yomitori.marks.KnownWords
 import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.themeColorOf
 import kotlin.concurrent.thread
 
 /**
- * Connects AnkiDroid, over whatever is on screen: gets it if it isn't there, asks for its
- * permission, and then which cards: Yomitori's own ([YomitoriCards]), which it makes, or a deck and
- * note type there already. Each step only shows if it's needed. Coming back from the Play Store, AnkiDroid or
- * Android's settings, it goes on by itself.
+ * Sets cards up, a question a page: whether there's a deck already, which one, and how the cards
+ * look, shown as they'll be. What AnkiDroid needs before that (to be there, its permission) comes
+ * as a page only if it's missing, and coming back from the Play Store, AnkiDroid or Android's
+ * settings goes on by itself. Back is always the page before.
  */
 class ConnectAnkiActivity : Activity() {
-    private var dialog: AlertDialog? = null
-    /** Android's question is up, or the deck and note type are being made: coming back to the front changes nothing */
-    private var busy = false
+    private enum class Page { START, DECK, LOOK }
+
+    /** How new cards look: Yomitori's asking the word or the sentence, or as those in the deck */
+    private enum class Look { WORD, SENTENCE, OWN }
+
+    /** A deck there is, with how many notes it has */
+    private class Deck(val name: String, val notes: Int)
+
+    /** The note type the chosen deck's cards have */
+    private class Own(val model: String, val fields: List<String>, val template: CardPreview.Template)
+
+    private var page = Page.START
+    /** The first page: that of the decks for someone who has cards set up and wants others */
+    private val first get() = if (intent.getBooleanExtra(EXTRA_CHANGE, false)) Page.DECK else Page.START
+
+    /** Whether they said they have a deck, so the decks are asked for before the look */
+    private var hasDeck = false
+    /** The deck chosen; null: a new one of Yomitori's */
+    private var deck: String? = null
+    private var look: Look? = null
+
+    /** Android's question is up: coming back to the front changes nothing until its answer */
+    private var asking = false
     private var askedAt = 0L
+    /** Counts what's shown, so an answer from AnkiDroid for a page left meanwhile is dropped */
+    private var shown = 0
+
+    private lateinit var column: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Turned while Android's question is up: its answer comes to the new one
-        busy = savedInstanceState?.getBoolean(KEY_ASKING) == true
+        actionBar?.setDisplayHomeAsUpEnabled(true)
+        column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24f), dp(16f), dp(24f), dp(24f))
+            keepColumn(560)
+        }
+        setContentView(ScrollView(this).apply {
+            fitsSystemWindows = true
+            isVerticalScrollBarEnabled = false
+            addView(column, MATCH_PARENT, WRAP_CONTENT)
+        })
+        page = first
+        hasDeck = first == Page.DECK
+        savedInstanceState?.let {
+            page = Page.valueOf(it.getString(KEY_PAGE)!!)
+            hasDeck = it.getBoolean(KEY_HAS_DECK)
+            deck = it.getString(KEY_DECK)
+            look = it.getString(KEY_LOOK)?.let(Look::valueOf)
+            asking = it.getBoolean(KEY_ASKING)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_ASKING, busy && askedAt > 0)
+        outState.putString(KEY_PAGE, page.name)
+        outState.putBoolean(KEY_HAS_DECK, hasDeck)
+        outState.putString(KEY_DECK, deck)
+        outState.putString(KEY_LOOK, look?.name)
+        outState.putBoolean(KEY_ASKING, asking)
     }
 
     override fun onResume() {
         super.onResume()
-        if (!busy) goOn()
+        if (!asking) show(page)
     }
 
     override fun onDestroy() {
-        dialog?.dismiss()
         if (isFinishing) onConnected = null
         super.onDestroy()
     }
 
-    private fun goOn() {
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
         when {
-            !AnkiDroidApi.appInstalled(this) -> ask(R.string.connect_get_title, getString(R.string.connect_get_text), R.string.connect_get) { openStore() }
+            page == first -> finish()
+            page == Page.LOOK && hasDeck -> show(Page.DECK)
+            else -> show(Page.START)
+        }
+    }
+
+    /** The arrow at the top is Back */
+    override fun onNavigateUp(): Boolean {
+        @Suppress("DEPRECATION") onBackPressed()
+        return true
+    }
+
+    /** [next], or what AnkiDroid needs before it */
+    private fun show(next: Page) {
+        page = next
+        when {
+            next == Page.START -> showStart()
+            !AnkiDroidApi.appInstalled(this) -> need(R.string.connect_get_title, getString(R.string.connect_get_text), R.string.connect_get) { openStore() }
             // Its API can be turned off in its settings
-            !AnkiDroidApi.installed(this) -> ask(R.string.connect_api_title, getString(R.string.connect_api_text), R.string.connect_open_ankidroid) { openAnkiDroid() }
-            !AnkiDroidApi.hasPermission(this) -> {
-                busy = true
+            !AnkiDroidApi.installed(this) -> need(R.string.connect_api_title, getString(R.string.connect_api_text), R.string.connect_open_ankidroid) { openAnkiDroid() }
+            !AnkiDroidApi.hasPermission(this) -> need(R.string.connect_allow_title, getString(R.string.connect_allow_text), R.string.connect_allow) {
+                asking = true
                 askedAt = SystemClock.elapsedRealtime()
                 requestPermissions(arrayOf(AnkiDroidApi.PERMISSION), REQUEST_PERMISSION)
             }
-            else -> chooseCards()
+            next == Page.DECK -> work({ anki ->
+                anki.deckNames().map { Deck(it, anki.findNotes(AnkiBackend.deckQuery(it)).size) }
+            }, ::showDecks)
+            else -> work({ anki ->
+                deck?.let { anki.modelIn(it) }?.let { Own(it, anki.modelFieldNames(it), anki.template(it)) }
+            }, ::showLook)
         }
     }
 
-    /** The note types there are, those with the most notes first, each with how many */
-    private fun noteTypes(anki: AnkiDroidApi): List<Pair<String, Int>> =
-        anki.modelNames().map { it to anki.findNotes("\"note:${AnkiBackend.escape(it)}\"").size }.sortedByDescending { it.second }
+    private fun showStart() {
+        clear()
+        title(R.string.connect_start_title)
+        choice(getString(R.string.connect_new), getString(R.string.connect_new_about)) { goOn(false) }
+        choice(getString(R.string.connect_have), getString(R.string.connect_have_about)) { goOn(true) }
+    }
 
-    /**
-     * What kind of cards: one of Yomitori's, or the user's own, which come first and by name if there
-     * are any. An AnkiDroid without any may be a new one of someone who has theirs on AnkiWeb.
-     */
-    private fun chooseCards() = work(::noteTypes) { types ->
-        val now = AnkiSettings(this).cardFormat
-        val mine = types.firstOrNull { it.second > 0 && !it.first.startsWith(YomitoriCards.NOTE_TYPE) }
-        val rows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(8f), 0, 0)
+    private fun goOn(hasDeck: Boolean) {
+        this.hasDeck = hasDeck
+        deck = null
+        look = null
+        show(if (hasDeck) Page.DECK else Page.LOOK)
+    }
+
+    private fun showDecks(decks: List<Deck>) {
+        clear()
+        title(R.string.connect_deck_title)
+        // Anki's own, which is always there, only if it's used
+        val filled = decks.filter { it.notes > 0 || it.name != "Default" }
+        // Someone who has decks, but not on this phone yet
+        if (decks.none { it.notes > 0 }) {
+            text(getString(R.string.connect_empty))
+            button(R.string.connect_sync) { AnkiDroidApi.sync(this) }
         }
-        fun row(title: Int, about: String, chosen: Boolean, onClick: () -> Unit) = rows.addView(TextView(this).apply {
-            text = SpannableStringBuilder(getString(title)).apply {
-                if (chosen) append(" ✓")
-                setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                val end = length
-                append("\n").append(about)
-                setSpan(RelativeSizeSpan(0.85f), end, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val new = YomitoriCards.deck(languageName)
+        for (deck in filled) choice(deck.name.replace("::", " › "), resources.getQuantityString(R.plurals.connect_notes, deck.notes, deck.notes)) { choose(deck.name) }
+        if (filled.none { it.name.equals(new, ignoreCase = true) }) choice(getString(R.string.connect_new_deck), new) { choose(null) }
+    }
+
+    private fun choose(deck: String?) {
+        this.deck = deck
+        look = null
+        show(Page.LOOK)
+    }
+
+    /** The cards as they'll be, with a word everyone knows; [own]: like those in the deck, if it has any */
+    private fun showLook(own: Own?) {
+        clear()
+        title(R.string.connect_look_title)
+        val looks = listOfNotNull(Look.OWN.takeIf { own != null }, Look.WORD, Look.SENTENCE)
+        val now = look?.takeIf { it in looks }
+            ?: if (own != null && YomitoriCards.worthKeeping(own.fields)) Look.OWN
+            else if (YomitoriCards.kind(AnkiSettings(this).cardFormat) == YomitoriCards.Kind.SENTENCE) Look.SENTENCE else Look.WORD
+        val pills = LinearLayout(this)
+        val preview = WebView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            // Only to be looked at: a deck's own links and scripts do nothing here
+            settings.javaScriptEnabled = false
+            settings.blockNetworkLoads = true
+            isFocusable = false
+            isVerticalScrollBarEnabled = false
+        }
+        val change = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.connect_fields_change)
+            setOnClickListener { use(Look.OWN, own, change = true) }
+        }
+        val labels = looks.map { each ->
+            TextView(this).apply {
+                setText(when (each) { Look.OWN -> R.string.connect_look_own; Look.WORD -> R.string.connect_look_word; Look.SENTENCE -> R.string.connect_look_sentence })
+                gravity = Gravity.CENTER
+                textSize = 15f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                minHeight = dp(48f)
+                setPadding(dp(8f), dp(6f), dp(8f), dp(6f))
             }
-            textSize = 17f
-            setTextColor(themeColorOf(android.R.attr.textColorPrimary))
-            setPadding(dp(24f), dp(12f), dp(24f), dp(12f))
-            setBackgroundResource(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
-            setOnClickListener { onClick() }
-        })
-        val kind = YomitoriCards.kind(now)
-        fun ownRow() {
-            val about = if (mine == null) getString(R.string.connect_own_cards_about)
-            else getString(R.string.connect_own_cards_found, mine.first, resources.getQuantityString(R.plurals.connect_notes, mine.second, mine.second))
-            row(R.string.connect_own_cards, about, now.complete && kind == null) { chooseNoteType(types) }
         }
-        if (mine != null) ownRow()
-        row(R.string.connect_word_cards, getString(R.string.connect_word_cards_about), kind == YomitoriCards.Kind.WORD) { setUp(YomitoriCards.Kind.WORD) }
-        row(R.string.connect_sentence_cards, getString(R.string.connect_sentence_cards_about), kind == YomitoriCards.Kind.SENTENCE) { setUp(YomitoriCards.Kind.SENTENCE) }
-        if (mine == null) {
-            ownRow()
-            rows.addView(TextView(this).apply {
-                setText(R.string.connect_empty)
-                textSize = 14f
-                setPadding(dp(24f), dp(12f), dp(24f), dp(4f))
-            })
-        }
-        show(AlertDialog.Builder(this).setTitle(R.string.connect_kind_title).setView(ScrollView(this).apply { addView(rows) }))
-    }
-
-    private fun chooseNoteType(types: List<Pair<String, Int>>) {
-        val labels = types.map { (name, notes) -> if (notes == 0) name else "$name  ·  ${resources.getQuantityString(R.plurals.connect_notes, notes, notes)}" }
-        show(AlertDialog.Builder(this).setTitle(R.string.connect_note_type_title).setItems(labels.toTypedArray()) { _, which -> chooseDeck(types[which].first) })
-    }
-
-    /** The decks there are, those that have cards of note type [model] first */
-    private fun chooseDeck(model: String) = work({ anki ->
-        val used = anki.decksWith(model)
-        anki.deckNames().sortedByDescending { used[it] ?: 0 } to anki.modelFieldNames(model)
-    }) { (decks, fields) ->
-        // One of its own, so the user's new cards needn't go among those of a deck they downloaded
-        val new = YomitoriCards.deck().takeIf { deck -> decks.none { it.equals(deck, ignoreCase = true) } }
-        val labels = decks + listOfNotNull(new?.let { getString(R.string.connect_new_deck, it) })
-        show(AlertDialog.Builder(this).setTitle(R.string.connect_deck_title).setItems(labels.toTypedArray()) { _, which ->
-            work({ anki -> decks.getOrNull(which) ?: new!!.also(anki::createDeck) }) { deck ->
-                val settings = AnkiSettings(this)
-                YomitoriCards.useOwn(settings, deck, model, fields)
-                settings.backend = "ankidroid"
-                checkFields(settings)
+        fun select(chosen: Look) {
+            look = chosen
+            for ((each, label) in looks.zip(labels)) {
+                label.isSelected = each == chosen
+                label.background = cardBackground(24f, if (each == chosen) R.color.brand_yellow else R.color.look_card)
+                label.setTextColor(if (each == chosen) getColor(R.color.brand_ink) else themeColorOf(android.R.attr.textColorPrimary))
             }
-        })
-    }
-
-    /** What goes into each field of the user's own note type, guessed from its name, in words: right as it is, or to change */
-    private fun checkFields(settings: AnkiSettings) {
-        val text = SpannableStringBuilder()
-        for ((name, template) in settings.cardFormat.fields) {
-            if (text.isNotEmpty()) text.append("\n")
-            val start = text.length
-            text.append(name)
-            text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            val markers = AnkiMarkers.MARKER.findAll(template).map { MarkerCatalog.description(it.groupValues[1]) ?: it.value }.toList()
-            text.append(": ").append(markers.joinToString(" + ").ifEmpty { template.ifEmpty { getString(R.string.connect_field_empty) } })
+            change.visibility = if (chosen == Look.OWN) View.VISIBLE else View.GONE
+            preview.loadDataWithBaseURL(null, previewOf(chosen, own), "text/html", "utf-8", null)
         }
-        show(
-            AlertDialog.Builder(this).setTitle(R.string.connect_fields_title).setMessage(text)
-                .setPositiveButton(R.string.connect_fields_right) { _, _ -> connected(settings, change = false) },
-            R.string.connect_fields_change,
-        ) { connected(settings, change = true) }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        busy = false
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) return goOn()
-        // Said no just now: that's the answer. Android didn't even ask: only its settings can allow it
-        if (SystemClock.elapsedRealtime() - askedAt > NOT_ASKED_MS || shouldShowRequestPermissionRationale(AnkiDroidApi.PERMISSION)) return finish()
-        busy = true // until the button: resuming would ask again, to no avail
-        ask(R.string.connect_denied_title, getString(R.string.connect_denied_text), R.string.open_app_info) {
-            busy = false
-            open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        for ((each, label) in looks.zip(labels)) {
+            label.setOnClickListener { select(each) }
+            pills.addView(label, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginEnd = if (each == looks.last()) 0 else dp(8f) })
         }
+        column.addView(pills, spaced(16f))
+        preview.minimumHeight = dp(280f)
+        // A card on the page, whatever its own colours
+        column.addView(FrameLayout(this).apply {
+            fun rounded() = GradientDrawable().apply { cornerRadius = dp(20f).toFloat() }
+            background = rounded()
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            // Over the card, which would cover its corners
+            foreground = rounded().apply { setStroke(dp(2f), getColor(R.color.look_card)) }
+            addView(preview, MATCH_PARENT, WRAP_CONTENT)
+        }, spaced(16f))
+        text(getString(R.string.connect_look_about), 14f)
+        main(R.string.connect_use) { use(look!!, own, change = false) }
+        column.addView(change, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        select(now)
     }
 
-    private fun setUp(kind: YomitoriCards.Kind) {
+    private fun previewOf(look: Look, own: Own?): String {
+        val sample = CardPreview.sample(language)
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        if (look == Look.OWN && own != null) {
+            return CardPreview.page(own.template, CardPreview.fill(YomitoriCards.ownFields(AnkiSettings(this).cardFormat, own.model, own.fields), sample), night)
+        }
+        val kind = if (look == Look.SENTENCE) YomitoriCards.Kind.SENTENCE else YomitoriCards.Kind.WORD
+        return CardPreview.page(YomitoriCards.TEMPLATE, CardPreview.fill(YomitoriCards.fields(language, kind), sample), night)
+    }
+
+    /** Makes what isn't there yet and points the settings at it; with [change], what fills the fields is looked at next */
+    private fun use(look: Look, own: Own?, change: Boolean) {
         val settings = AnkiSettings(this)
+        val into = deck ?: YomitoriCards.deck(languageName)
         work({ anki ->
-            YomitoriCards.setUp(anki, settings, kind)
+            if (look == Look.OWN && own != null) YomitoriCards.useOwn(settings, into, own.model, own.fields)
+            else YomitoriCards.setUp(anki, settings, if (look == Look.SENTENCE) YomitoriCards.Kind.SENTENCE else YomitoriCards.Kind.WORD, language, languageName, into)
             settings.backend = "ankidroid"
-        }) { connected(settings, change = false) }
-    }
-
-    /** Asks AnkiDroid, off the main thread, and shows what it says, or that it couldn't be asked */
-    private fun <T> work(ask: (AnkiDroidApi) -> T, onDone: (T) -> Unit) {
-        busy = true
-        askedAt = 0
-        dialog?.dismiss()
-        val anki = AnkiDroidApi(this)
-        thread(name = "yomitori-connect-anki") {
-            val result = runCatching { ask(anki) }
-            runOnUiThread { if (!isDestroyed) result.fold(onDone, ::failed) }
-        }
+        }) { connected(settings, change) }
     }
 
     private fun connected(settings: AnkiSettings, change: Boolean) {
@@ -212,31 +285,85 @@ class ConnectAnkiActivity : Activity() {
         then?.invoke(change)
     }
 
-    private fun show(builder: AlertDialog.Builder, other: Int = R.string.connect_later, onOther: () -> Unit = ::finish) {
-        dialog?.dismiss()
-        // Until it's answered: coming back to the front, it's still there
-        busy = true
-        dialog = builder.setNegativeButton(other) { _, _ -> onOther() }.setOnCancelListener { finish() }.show()
+    /** Asks AnkiDroid, off the main thread, and shows what it says, or that it couldn't be asked */
+    private fun <T> work(ask: (AnkiDroidApi) -> T, onDone: (T) -> Unit) {
+        clear()
+        column.addView(ProgressBar(this), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(64f) })
+        val mine = shown
+        val anki = AnkiDroidApi(this)
+        thread(name = "yomitori-connect-anki") {
+            val result = runCatching { ask(anki) }
+            runOnUiThread { if (!isDestroyed && !isFinishing && mine == shown) result.fold(onDone, ::failed) }
+        }
     }
 
     /** Nearly always an AnkiDroid never opened, which has no collection yet; opened, this tries again */
     private fun failed(error: Throwable) {
         Log.w(TAG, "Setting up AnkiDroid failed", error)
-        ask(R.string.connect_failed_title, getString(R.string.connect_failed_text, error.message ?: error.javaClass.simpleName), R.string.connect_open_ankidroid) {
-            busy = false
-            openAnkiDroid()
+        need(R.string.connect_failed_title, getString(R.string.connect_failed_text, error.message ?: error.javaClass.simpleName), R.string.connect_open_ankidroid) { openAnkiDroid() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        asking = false
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) return show(page)
+        // Said no just now: the page that asks is still there. Android didn't even ask: only its settings can allow it
+        if (SystemClock.elapsedRealtime() - askedAt > NOT_ASKED_MS || shouldShowRequestPermissionRationale(AnkiDroidApi.PERMISSION)) return show(page)
+        need(R.string.connect_denied_title, getString(R.string.connect_denied_text), R.string.open_app_info) {
+            open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
         }
     }
 
-    private fun ask(title: Int, text: String, button: Int, onButton: () -> Unit) {
-        dialog?.dismiss()
-        dialog = AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(text)
-            .setPositiveButton(button) { _, _ -> onButton() }
-            .setNegativeButton(R.string.connect_later) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
-            .show()
+    // What the pages are made of
+
+    private fun clear() {
+        shown++
+        column.removeAllViews()
+        (column.parent as ScrollView).scrollTo(0, 0)
+    }
+
+    private fun spaced(top: Float) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
+
+    private fun title(text: Int) = column.addView(TextView(this, null, 0, R.style.Yomitori_Text_Large).apply {
+        setText(text)
+        isAccessibilityHeading = true
+    }, spaced(8f))
+
+    private fun text(text: String, size: Float = 17f) = column.addView(TextView(this).apply {
+        this.text = text
+        textSize = size
+    }, spaced(12f))
+
+    private fun main(label: Int, onClick: () -> Unit) = column.addView(Button(this, null, 0, R.style.Yomitori_Button_Main).apply {
+        setText(label)
+        setOnClickListener { onClick() }
+    }, spaced(20f))
+
+    private fun button(label: Int, onClick: () -> Unit) = column.addView(Button(this).apply {
+        setText(label)
+        setOnClickListener { onClick() }
+    }, spaced(12f))
+
+    /** An answer to the page's question: a card to tap */
+    private fun choice(title: String, about: String, onClick: () -> Unit) = column.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = cardBackground()
+        setPadding(dp(20f), dp(16f), dp(20f), dp(16f))
+        addView(TextView(context).apply {
+            text = title
+            textSize = 18f
+            setTextColor(themeColorOf(android.R.attr.textColorPrimary))
+        })
+        addView(TextView(context).apply { text = about })
+        setOnClickListener { onClick() }
+    }, spaced(12f))
+
+    /** Something to do before the setup can go on */
+    private fun need(title: Int, text: String, label: Int, onClick: () -> Unit) {
+        clear()
+        title(title)
+        text(text)
+        main(label, onClick)
     }
 
     private fun openStore() {
@@ -257,8 +384,17 @@ class ConnectAnkiActivity : Activity() {
     }
 
     companion object {
+        /** The language cards are made for: its code, and its name in English for the deck's. The only place that says so */
+        private val language get() = "ja"
+        private val languageName get() = "Japanese"
+
         private const val TAG = "YomitoriAnki"
         private const val REQUEST_PERMISSION = 1
+        private const val EXTRA_CHANGE = "change"
+        private const val KEY_PAGE = "page"
+        private const val KEY_HAS_DECK = "has_deck"
+        private const val KEY_DECK = "deck"
+        private const val KEY_LOOK = "look"
         private const val KEY_ASKING = "asking"
         /** Refused sooner than anyone could: Android no longer asks */
         private const val NOT_ASKED_MS = 400
@@ -266,10 +402,13 @@ class ConnectAnkiActivity : Activity() {
         /** What to do once connected, for who opened it last; forgotten once it's closed */
         private var onConnected: ((change: Boolean) -> Unit)? = null
 
-        /** [onConnected]: change says that the user wants to change what fills the note type's fields first */
-        fun open(activity: Activity, onConnected: (change: Boolean) -> Unit = {}) {
+        /**
+         * [change]: cards are set up already, and others are wanted. [onConnected]'s change says that
+         * the user wants to change what fills the note type's fields first.
+         */
+        fun open(activity: Activity, change: Boolean = false, onConnected: (change: Boolean) -> Unit = {}) {
             this.onConnected = onConnected
-            activity.startActivity(Intent(activity, ConnectAnkiActivity::class.java))
+            activity.startActivity(Intent(activity, ConnectAnkiActivity::class.java).putExtra(EXTRA_CHANGE, change))
         }
     }
 }

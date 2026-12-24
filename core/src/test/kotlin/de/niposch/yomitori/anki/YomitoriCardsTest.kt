@@ -14,7 +14,7 @@ class YomitoriCardsTest {
         override fun modelNames() = types.keys.toList()
         override fun modelFieldNames(model: String) = types.getValue(model)
         override fun createDeck(name: String) { decks += name }
-        override fun ensureNoteType(name: String, fields: List<String>, front: String, back: String, css: String) {
+        override fun ensureNoteType(name: String, fields: List<String>, template: CardPreview.Template, outdated: (CardPreview.Template) -> Boolean) {
             ensured += name
             types.putIfAbsent(name, fields)
         }
@@ -87,6 +87,20 @@ class YomitoriCardsTest {
     }
 
     @Test
+    fun cardsGoIntoTheDeckChosen() {
+        val anki = Anki(mutableListOf("Default", "Mining"))
+        YomitoriCards.setUp(anki, settings, into = "Mining")
+        assertEquals("Mining", settings.cardFormat.deck)
+        assertEquals(listOf("Default", "Mining"), anki.decks)
+    }
+
+    @Test
+    fun onlyACardNobodyChangedIsOutdated() {
+        assertFalse(YomitoriCards.outdated(YomitoriCards.TEMPLATE))
+        assertFalse(YomitoriCards.outdated(CardPreview.Template("{{Word}}", "{{Glossary}}", "")))
+    }
+
+    @Test
     fun aSentenceCardIsTheSameNoteType() {
         val anki = Anki()
         YomitoriCards.setUp(anki, settings)
@@ -106,7 +120,7 @@ class YomitoriCardsTest {
         YomitoriCards.useOwn(settings, "Mining", "Kaishi 1.5k", kaishi)
         assertEquals(
             listOf(
-                "{expression}", "{reading}", "{glossary}", "{furigana-plain}", "{audio}", "{sentence}", "{sentence-translation}",
+                "{expression}", "{reading}", "{short-meaning}", "{furigana-plain}", "{audio}", "{sentence}", "{sentence-translation}",
                 "{sentence-furigana}", "{sentence-audio}", "{comment}", "{pitch-accent-positions}", "", "{frequency-harmonic-rank}", "{screenshot}",
             ),
             settings.cardFormat.fields.values.toList(),
@@ -116,6 +130,12 @@ class YomitoriCardsTest {
         settings.cardFormat = settings.cardFormat.copy(fields = settings.cardFormat.fields + ("Notes" to "{hint}"))
         YomitoriCards.useOwn(settings, "Other", "Kaishi 1.5k", kaishi)
         assertEquals("{hint}", settings.cardFormat.fields["Notes"])
+        // Filled by its names before there was the short meaning, it gets it; changed by hand, it stays
+        val before = CardFormat.guessTemplates(kaishi).mapValues { (_, v) -> if (v == "{short-meaning}") "{glossary}" else v }
+        assertEquals("{short-meaning}", YomitoriCards.ownFields(CardFormat(model = "K", fields = before), "K", kaishi)["Word Meaning"])
+        assertEquals("{glossary}", YomitoriCards.ownFields(CardFormat(model = "K", fields = before + ("Notes" to "")), "K", kaishi)["Word Meaning"])
+        // Anki's Basic has all of it on its back
+        assertTrue("{short-meaning}" in YomitoriCards.ownFields(CardFormat(), "Basic", listOf("Front", "Back")).getValue("Back"))
         // A first field that says nothing gets the word
         YomitoriCards.useOwn(settings, "Other", "Mine", listOf("Id", "Meaning"))
         assertEquals("{expression}", settings.cardFormat.fields["Id"])
