@@ -56,11 +56,16 @@ class HomePanel(private val activity: Activity) {
     val view: LinearLayout = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         addView(notices)
-        addView(LinearLayout(activity).apply {
+        val language = ActiveLanguage.current
+        val first = buildList<LinearLayout.() -> Unit> {
             // Only Japanese and Chinese have the lists it's made of
-            if (ActiveLanguage.current.hasKanji) tile(R.drawable.ic_kanji, if (ActiveLanguage.current.isJapanese) R.string.kanji_title else R.string.hanzi_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
-            tile(R.drawable.ic_translate, R.string.translate_title, R.color.look_tile_teal) { TranslateActivity.intent(activity) }
-        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            if (language.hasKanji) add { tile(R.drawable.ic_kanji, if (language.isJapanese) R.string.kanji_title else R.string.hanzi_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) } }
+            if (GrammarActivity.has(language)) add { tile(R.drawable.ic_grammar, R.string.grammar_title, R.color.look_tile_peach) { GrammarActivity.intent(activity) } }
+            add { tile(R.drawable.ic_translate, R.string.translate_title, R.color.look_tile_teal) { TranslateActivity.intent(activity) } }
+        }
+        for ((i, row) in first.chunked(2).withIndex()) {
+            addView(LinearLayout(activity).apply { row.forEach { it() } }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = activity.dp(8f) })
+        }
         addView(LinearLayout(activity).apply {
             tile(R.drawable.ic_saved_screens, R.string.home_saved, R.color.look_tile_mint) { Intent(activity, SavedScreensActivity::class.java) }
             tile(R.drawable.ic_lookups, R.string.stats_title, R.color.look_tile_cream) { Intent(activity, StatsActivity::class.java) }

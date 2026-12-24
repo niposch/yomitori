@@ -9,6 +9,17 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.9.0
+
+- **A grammar guide**: **Grammar** on the home screen has every Japanese construction Yomitori knows, almost 550, from N5 to N1. Tap one for how it's formed and an example with its English, and tap a word of the example to look it up. Search in Japanese, romaji or English (*tai*, *want to*). It needs no download.
+- **The guide for the other languages**: Chinese constructions by HSK level, Korean endings, and what each tense, mood and case of the others is for.
+- **Got it in the guide** ticks a construction off, and the results don't point it out any more; the same tap brings it back. The bar at the top shows how many of a level you have.
+- **Every grammar hint's example has its English now**, where 228 had none.
+- **Grammar hints for Chinese and Korean**: results point out the construction a word is in, such as 虽然…但是…, with its HSK level, and what a Korean ending means. They need no download.
+- **Chinese characters**: **Characters** on the home screen lists them by HSK level, coloured by your words in Anki, or finds them by their parts. Write one with your finger there or in the search. A character's card shows its strokes in order, its parts and the characters built with it, simplified and traditional.
+- **Example sentences on the phone for every language**, with their translation: *Settings → Anki → More options*, or *Downloads for offline use*. Up to 45 MB to download for a language, so they come only if you ask for them.
+- **For Kikitori's *Get ready***: the words and grammar of a video's lines in every language.
+
 ## 6.8.0
 
 Yomitori isn't only for Japanese any more: it looks words up in 18 languages, explained in your main one. Anki is set up in the app, without a computer, and cards are short and clean. Scanning is faster and finds out the language by itself.

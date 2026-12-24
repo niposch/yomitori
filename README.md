@@ -22,14 +22,14 @@ Yomitori reads the text on your screen, in apps, web pages, games, videos and ma
 
 Yomitori looks words up in 18 languages: Japanese, English, Spanish, French, German, Italian, Korean, Chinese, Portuguese, Russian, Dutch, Swedish, Turkish, Polish, Greek, Ukrainian, Czech and Indonesian. Learn one or several, each with its own dictionaries, voice and Anki deck. Words are explained in your main language where there's a dictionary for it, and in English otherwise.
 
-It began with Japanese, which still has the most: handwriting, kanji, hints for grammar patterns, and words to look at before a video in Kikitori.
+It began with Japanese, which still has the most. Chinese has handwriting, character pages and hints for grammar patterns too, and Korean hints for its endings.
 
 ## What it does
 
 - **Looks words up in place.** Tap a word, or swipe across exactly the characters you want. Conjugated forms work too: 食べさせられなかった finds 食べる, and *allons* finds *aller*.
 - **Reads pictures.** Text in games, videos, manga and photos is recognised on the phone, vertical Japanese as well.
 - **Uses your dictionaries.** It takes the same zip files as [Yomitan](https://github.com/yomidevs/yomitan), and downloads a good set for you with one button.
-- **Explains grammar.** In Japanese it names the pattern a word is in, such as ～わけじゃない. In most other languages it shows a word's gender, plural and conjugation.
+- **Explains grammar.** In Japanese and Chinese it names the pattern a word is in, such as ～わけじゃない or 虽然…但是…, and has a guide to all of them to browse. In most other languages it shows a word's gender, plural and conjugation.
 - **Translates** a sentence or the whole screen, on the phone.
 - **Makes Anki cards** with the word, its sentence, audio and a screenshot, through AnkiDroid or AnkiConnect. The app sets it up with you, and it's optional.
 - **Works offline** once the dictionaries and extras are downloaded.

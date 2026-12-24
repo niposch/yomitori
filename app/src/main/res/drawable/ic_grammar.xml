@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grammar: a piece of a puzzle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="?android:attr/textColorPrimary"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4,8H8.5C7.5,5 8.5,3.5 10.5,3.5S13.5,5 12.5,8H17V12.5C20,11.5 21.5,12.5 21.5,14.5S20,17.5 17,16.5V21H4V16.5C7,17.5 8.5,16.5 8.5,14.5S7,11.5 4,12.5Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
