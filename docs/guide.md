@@ -5,7 +5,7 @@ Everything Yomitori does, in detail. For a short introduction, see the [README](
 
 ## Languages
 
-Yomitori reads one language at a time: Japanese, English, Spanish, French, German, Italian, Korean, Chinese, Portuguese, Russian, Dutch, Swedish, Turkish, Polish, Greek, Ukrainian, Czech or Indonesian. You choose it when you set Yomitori up, and change it with *Reading …* on the home screen.
+Yomitori looks words up in 18 languages: Japanese, English, Spanish, French, German, Italian, Korean, Chinese, Portuguese, Russian, Dutch, Swedish, Turkish, Polish, Greek, Ukrainian, Czech and Indonesian. You choose one or several when you set Yomitori up, and change them in the settings.
 
 Each language has a [profile](#profiles) of its own, with its dictionaries, Anki deck, known words, voice and translation. To read an app in one language and everything else in another, put the app in that language's profile. Kikitori says itself which language a video is in.
 
