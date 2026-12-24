@@ -34,7 +34,7 @@ Yomitori reads the Japanese on your screen, in apps, web pages, games, videos an
 
 ## What leaves your phone
 
-Your screen is read on the phone, and screenshots never leave it by themselves. Two things ask the internet about single words: example sentences under a result (Immersion Kit, Tatoeba) and the speaker button (JapanesePod101). You can turn both off under *Anki → Cards* and *Audio*. Once a day Yomitori asks GitHub whether there's a newer version, which you can turn off under *App update*. Sharing text, online translation services such as DeepL, and an Anki on another computer only get text when you set them up or use them.
+Your screen is read on the phone, and screenshots never leave it by themselves. Two things ask the internet about single words: example sentences under a result (Immersion Kit, Tatoeba) and the speaker button (JapanesePod101). You can turn both off under *Anki → Cards* and *Audio*. When you open it, at most once an hour, Yomitori asks GitHub whether there's a newer version, which you can turn off under *App update*. Sharing text, online translation services such as DeepL, and an Anki on another computer only get text when you set them up or use them.
 
 ## Get started
 

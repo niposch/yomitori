@@ -22,6 +22,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **`{short-meaning}`** is that meaning for your own card types: no dictionary name, tags, notes or links. Fields called Meaning, Definition or Back get it from now on; for the whole entry, there's still `{glossary}`.
 - **From Kikitori**, cards have the video's frame, the line said aloud and a link to the moment.
 - Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself*.
+- **You hear of an update sooner**: Yomitori looks for one when you open it, at most once an hour, where it was once a day. The home screen has the card for it, as before.
 
 ## 6.7.0
 

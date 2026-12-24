@@ -933,7 +933,7 @@
     <string name="update_debug">This is a debug build. It isn\'t updated from the releases.</string>
     <string name="update_not_installed">Android didn\'t install it</string>
     <string name="update_other_key">this Yomitori was signed with another key. Export your data, uninstall it and install the release.</string>
-    <string name="update_auto">Look for updates once a day</string>
+    <string name="update_auto">Look for updates when Yomitori opens</string>
     <string name="update_check">Look now</string>
     <string name="update_install">Install (%1$s)</string>
     <string name="update_releases">All releases on GitHub</string>
