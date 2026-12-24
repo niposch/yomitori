@@ -16,8 +16,8 @@ import java.net.UnknownHostException
 import java.util.concurrent.Executors
 
 /**
- * Yomitori's own updates, from its releases on GitHub ([AppUpdate]): looked for once a day while
- * its home screen shows, if that's on, and downloaded and installed only when asked for
+ * Yomitori's own updates, from its releases on GitHub ([AppUpdate]): looked for when its
+ * home screen opens, at most once an hour, if that's on, and downloaded and installed only when asked for
  * ([UpdateActivity]). Android installs an update only if it's signed with the same key. A debug
  * build doesn't look for any: the releases aren't updates to it. Its state is read and changed on
  * the main thread only.
@@ -43,7 +43,9 @@ object AppUpdates {
     private const val KEY_AUTO = "auto"
     private const val KEY_CHECKED = "checked"
     private const val KEY_FOUND = "found"
-    private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+    /** A day was too long: whoever opened Yomitori shortly before a release heard of it a day later */
+    private const val AGAIN_MS = 60 * 60 * 1000L
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
@@ -74,10 +76,10 @@ object AppUpdates {
         return runCatching { AppUpdate.parse(json, BuildConfig.RELEASES) }.getOrNull()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
     }
 
-    /** Looks for an update if that's on and it's been a day; one that fails says nothing and is tried again later */
-    fun checkDaily(context: Context) {
+    /** Looks for an update if that's on and it's been an hour; one that fails says nothing and is tried again later */
+    fun checkIfDue(context: Context) {
         if (!possible || !auto(context) || state != State.Idle) return
-        if (System.currentTimeMillis() - checkedAt(context) in 0 until DAY_MS) return
+        if (System.currentTimeMillis() - checkedAt(context) in 0 until AGAIN_MS) return
         check(context, quiet = true)
     }
 

@@ -544,7 +544,7 @@ class SearchActivity : Activity() {
         resumedAt = System.currentTimeMillis()
         Downloads.listeners += home.downloadsChanged
         AppUpdates.listeners += home.updateChanged
-        AppUpdates.checkDaily(this)
+        AppUpdates.checkIfDue(this)
         home.show()
         home.checkDuplicates()
         if (hint.visibility == View.VISIBLE) showHistory()
