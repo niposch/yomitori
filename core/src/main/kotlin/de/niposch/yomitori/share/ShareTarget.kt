@@ -33,11 +33,14 @@ data class ShareTarget(
     fun link(text: String, targetCode: String, language: String, source: Language = ActiveLanguage.current): String =
         fill(url.trim(), mapOf("text" to message(text, language, source), "source" to source.code, "target" to targetCode).mapValues { encode(it.value) })
 
-    /** The preset it was made from, as it was, if it has been changed since */
-    val original: ShareTarget? get() = PRESETS.firstOrNull { it.name == name && it.type == type }?.takeIf { it != this }
+    /** The preset it was made from, as it was, if it has been changed since; for an AI's app, with the prompt it came with */
+    val original: ShareTarget? get() {
+        val preset = if (type == "app") copy(template = promptFor(name, url)) else PRESETS.firstOrNull { it.name == name && it.type == type }
+        return preset?.takeIf { it != this && (type == "url" || it.template != TEXT) }
+    }
 
     /** Whether it's asked something about the text (ChatGPT, Claude), rather than only sent it */
-    val asks: Boolean get() = "grammar" in template
+    val asks: Boolean get() = "grammar" in template || template.trim() != TEXT && aiService(name, url) != null
 
     companion object {
         const val TEXT = "{text}"
@@ -74,12 +77,27 @@ data class ShareTarget(
         val COPY = ShareTarget("copy", "")
         val SHEET = ShareTarget("share", "")
 
+        /** AI services as they're called in the names of their apps, packages and links, by what to call them */
+        private val AI_SERVICES = linkedMapOf(
+            "chatgpt" to "ChatGPT", "openai" to "ChatGPT", "claude" to "Claude", "anthropic" to "Claude", "gemini" to "Gemini", "apps.bard" to "Gemini",
+            "perplexity" to "Perplexity", "copilot" to "Copilot", "grok" to "Grok", "deepseek" to "DeepSeek", "mistral" to "Mistral", "qwen" to "Qwen", "kimi" to "Kimi",
+        )
+
+        /** The AI service an app or link is, by its [name], else its [address] (a package or URL); null if it's none known */
+        fun aiService(name: String, address: String): String? = listOf(name, address).firstNotNullOfOrNull { said ->
+            AI_SERVICES.entries.firstOrNull { it.key in said.lowercase(Locale.ROOT) }?.value
+        }
+
+        /** What an app is sent at first: an AI is asked to explain the text, any other gets only the text */
+        fun promptFor(name: String, address: String): String = if (aiService(name, address) != null) EXPLAIN else TEXT
+
         /** Ready-made targets to add (the user can change any of them). */
         val PRESETS = listOf(
             ShareTarget("url", "DeepL", "https://www.deepl.com/translator#{source}/{target}/{text}"),
             ShareTarget("url", "Google Translate", "https://translate.google.com/?sl={source}&tl={target}&text={text}&op=translate"),
             ShareTarget("url", "ChatGPT", "https://chatgpt.com/?q={text}", EXPLAIN),
             ShareTarget("url", "Claude", "https://claude.ai/new?q={text}", EXPLAIN),
+            ShareTarget("url", "Perplexity", "https://www.perplexity.ai/search?q={text}", EXPLAIN),
             ShareTarget("url", "Jisho", "https://jisho.org/search/{text}"),
             ShareTarget("url", "Google", "https://www.google.com/search?q={text}"),
         )

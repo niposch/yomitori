@@ -32,7 +32,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **`{short-meaning}`** is that meaning for your own card types: no dictionary name, tags, notes or links. Fields called Meaning, Definition or Back get it from now on; for the whole entry, there's still `{glossary}`.
 - **From Kikitori**, cards have the video's frame, the line said aloud and a link to the video that opens right at the line, with its time on the card. *Video links open at the line*, in *Settings → Anki*, turns that off.
 - Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself* or *More options*.
-- **A better Share menu**: it starts with the sentence, everything in it fits in portrait and landscape, and *Customize…* sets which text it starts with, the order of the places (drag them) and what ChatGPT and the others are asked. Prompts and links say the text's own language now, not always Japanese.
+- **A better Share menu**: it starts with the sentence, everything in it fits in portrait and landscape, and *Customize…* sets which text it starts with, the order of the places (drag them) and what ChatGPT, Claude, Perplexity, Gemini and other AIs are asked, each with a prompt of its own. Prompts and links say the text's own language now, not always Japanese.
 - **You hear of an update sooner**: Yomitori looks for one when you open it, at most once an hour, where it was once a day. The home screen has the card for it, as before.
 
 ## 6.7.0

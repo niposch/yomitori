@@ -363,7 +363,7 @@ It starts with your selection, otherwise the sentence, or whichever you choose u
 - *Selected first*: the word, the sentence, the box or the translation.
 - The order: drag a place by its handle, or tap the handle to move it up or down. Buttons for targets on the sheet follow the same order.
 - What's sent: tap a target, such as ChatGPT, to change its prompt (or long-press it in the menu). `{text}` is the text you share, `{source}` its language and `{language}` the one you translate into; ChatGPT's and Claude's preset prompt is *"Explain this {source} text in {language}: its meaning, vocabulary and grammar."* *Reset* brings a preset's own back.
-- *Add a target*: one of the presets (DeepL, Google Translate, ChatGPT, Claude, Google, and Jisho for Japanese), an app, sent the text directly (anything that takes shared or selected text), or a custom URL with `{text}`, and `{source}` and `{target}` for the languages' codes.
+- *Add a target*: one of the presets (DeepL, Google Translate, ChatGPT, Claude, Perplexity, Google, and Jisho for Japanese), an AI whose app is on the phone and takes shared text (Gemini, Copilot, Grok, …), sent there with a prompt too, an app, sent the text directly (anything that takes shared or selected text), or a custom URL with `{text}`, and `{source}` and `{target}` for the languages' codes.
 
 A link opens in the app that handles it (DeepL's, ChatGPT's), or in the browser.
 

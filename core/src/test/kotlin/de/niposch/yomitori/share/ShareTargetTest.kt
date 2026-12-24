@@ -3,7 +3,9 @@ package de.niposch.yomitori.share
 import de.niposch.yomitori.language.Language
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShareTargetTest {
@@ -61,6 +63,24 @@ class ShareTargetTest {
         assertNull(chatGpt.original)
         assertEquals(chatGpt, chatGpt.copy(template = "Mine: {text}").original)
         assertNull(ShareTarget("url", "Mine", "https://x/{text}").original)
+    }
+
+    @Test
+    fun anAisAppGetsAPromptToo() {
+        val gemini = "com.google.android.apps.bard/.Share"
+        assertEquals("Gemini", ShareTarget.aiService("Gemini", gemini))
+        assertEquals("Claude", ShareTarget.aiService("Ask", "com.anthropic.claude/.Share"))
+        assertNull(ShareTarget.aiService("Keep notes", "com.google.android.keep/.Share"))
+        assertEquals(ShareTarget.TEXT, ShareTarget.promptFor("Keep notes", "com.google.android.keep/.Share"))
+        val target = ShareTarget("app", "Gemini", gemini, ShareTarget.promptFor("Gemini", gemini))
+        assertNull(target.original)
+        assertTrue(target.asks)
+        // A prompt of one's own is still a question, and goes back to the one it came with
+        val mine = target.copy(template = "What's this? {text}")
+        assertTrue(mine.asks)
+        assertEquals(target, mine.original)
+        assertFalse(ShareTarget("app", "Keep notes", "com.google.android.keep/.Share", "Read: {text}").asks)
+        assertNull(ShareTarget("app", "Keep notes", "com.google.android.keep/.Share", "Read: {text}").original)
     }
 
     @Test
