@@ -1,5 +1,7 @@
 package de.niposch.yomitori.anki
 
+import java.security.MessageDigest
+
 /**
  * The cards Yomitori sets up by itself: a note type of its own, for every language, and a deck for
  * each, so that cards work without choosing either or knowing what a field is.
@@ -25,9 +27,10 @@ object YomitoriCards {
         WORD to "{expression}",
         "Reading" to "{reading}",
         "Furigana" to "{furigana-plain}",
-        // Called as in Yomitan, so the marks find the other spellings in it (MarkSettings.FORMS_SCRIPT)
+        // The whole entry, folded away on the card. Called as in Yomitan, so the marks find the other spellings in it (MarkSettings.FORMS_SCRIPT)
         "Glossary" to "{glossary-first-brief}",
-        "MarkedGlossary" to "{marked-glossary-brief}",
+        // What the card shows: the meanings marked, else the main ones
+        "MarkedGlossary" to "{short-meaning}",
         "Sentence" to "{cloze-prefix}<b>{cloze-body}</b>{cloze-suffix}",
         "SentenceTranslation" to "{sentence-translation}",
         "WordAudio" to "{audio}",
@@ -52,38 +55,61 @@ object YomitoriCards {
         {{#Hint}}<div class="hint">{{Hint}}</div>{{/Hint}}
     """.trimIndent()
 
-    /** Without Anki's id="answer", which it scrolls to: past the reading and the sounds */
+    /**
+     * The word and what it means, then the sentence; the whole entry only if it's opened. Without
+     * Anki's id="answer", which it scrolls to: past the reading and the sounds.
+     */
     val BACK = """
         <div class="word" lang="{{Language}}">{{furigana:Furigana}}</div>
-        {{#PitchAccent}}<div class="pitch" lang="{{Language}}">{{PitchAccent}}</div>{{/PitchAccent}}
-        <div class="audio">{{WordAudio}} {{SentenceAudio}}</div>
-        <hr>
-        {{#Sentence}}<div class="sentence" lang="{{Language}}">{{Sentence}}</div>{{/Sentence}}
-        {{#SentenceTranslation}}<div class="translation">{{SentenceTranslation}}</div>{{/SentenceTranslation}}
+        <div class="said">{{#PitchAccent}}<span class="pitch" lang="{{Language}}">{{PitchAccent}}</span> {{/PitchAccent}}{{WordAudio}}</div>
         <div class="meaning">{{#MarkedGlossary}}{{MarkedGlossary}}{{/MarkedGlossary}}{{^MarkedGlossary}}{{Glossary}}{{/MarkedGlossary}}</div>
+        {{#Sentence}}<div class="context">
+        <div class="sentence" lang="{{Language}}">{{Sentence}} {{SentenceAudio}}</div>
+        {{#SentenceTranslation}}<div class="translation">{{SentenceTranslation}}</div>{{/SentenceTranslation}}
+        </div>{{/Sentence}}
         {{#Picture}}<div class="picture">{{Picture}}</div>{{/Picture}}
         {{#Note}}<div class="note">{{Note}}</div>{{/Note}}
         {{#Source}}<div class="source">{{#Link}}<a href="{{Link}}">{{Source}}</a>{{/Link}}{{^Link}}{{Source}}{{/Link}}</div>{{/Source}}
+        {{#MarkedGlossary}}{{#Glossary}}<details class="entry"><summary>Full entry</summary><div>{{Glossary}}</div></details>{{/Glossary}}{{/MarkedGlossary}}
     """.trimIndent()
 
     val CSS = """
-        .card { font-family: sans-serif; font-size: 18px; line-height: 1.5; text-align: center; max-width: 640px; margin: 0 auto; padding: 12px; color: #2b2622; background: #fbf7f0; }
-        .nightMode.card, .night_mode .card { color: #ece5da; background: #1d1a17; }
-        .word { font-size: 40px; line-height: 1.4; margin-top: 12px; }
-        .word rt { font-size: 15px; }
-        .sentence { font-size: 21px; margin: 14px 0 4px; }
-        .sentence b { color: #b5482f; }
-        .nightMode .sentence b, .night_mode .sentence b { color: #f09a80; }
-        .hint, .translation, .source, .pitch { opacity: 0.75; }
-        .meaning, .note { text-align: left; }
-        .meaning { margin-top: 14px; }
-        .meaning img { max-width: 100%; }
-        .picture img { max-width: 100%; max-height: 50vh; border-radius: 10px; margin-top: 12px; }
-        .note { margin-top: 12px; }
-        .source { font-size: 14px; margin-top: 12px; }
-        .source a { color: inherit; }
-        hr { border: 0; border-top: 1px solid currentColor; opacity: 0.2; margin: 14px 0; }
+        .card { font-family: sans-serif; font-size: 18px; line-height: 1.5; text-align: center; max-width: 560px; margin: 0 auto; padding: 16px; color: #2b2118; background: #fffdf6; }
+        .nightMode.card, .night_mode .card { color: #fff3d6; background: #1c1510; }
+        .word { font-size: 42px; line-height: 1.5; margin-top: 16px; }
+        .word rt { font-size: 15px; opacity: 0.7; }
+        .said { min-height: 8px; }
+        .pitch { opacity: 0.7; }
+        .meaning { font-size: 21px; margin: 8px 0 0; }
+        .meaning li { margin: 2px 0; }
+        .sentence { font-size: 20px; margin-top: 20px; }
+        .sentence b { color: #c8321f; font-weight: 600; }
+        .nightMode .sentence b, .night_mode .sentence b { color: #ffc43d; }
+        .context { margin-top: 20px; padding-top: 4px; border-top: 1px solid rgba(128, 128, 128, 0.25); }
+        .context .sentence { margin-top: 14px; }
+        .translation, .hint { font-size: 16px; opacity: 0.7; margin-top: 4px; }
+        .picture img { max-width: 100%; max-height: 40vh; border-radius: 12px; margin-top: 16px; }
+        .note { font-size: 16px; margin-top: 14px; }
+        .source, .entry { font-size: 13px; margin-top: 14px; opacity: 0.6; }
+        .source a { color: inherit; text-decoration: none; }
+        .entry[open] { opacity: 1; }
+        .entry > div { font-size: 16px; text-align: left; overflow-wrap: anywhere; margin-top: 8px; }
+        .entry img { max-width: 100%; }
+        .replay-button { margin: 0 2px; vertical-align: middle; }
+        .replay-button svg { width: 26px; height: 26px; }
     """.trimIndent()
+
+    /** The card of a note type before any is made ([CardPreview]) */
+    val TEMPLATE = CardPreview.Template(FRONT, BACK, CSS)
+
+    /** Templates and styling earlier versions made ([hash]): a note type still with them gets today's; one changed by hand is its owner's */
+    private val EARLIER = setOf("147c86d956d5ef8468875f407f9dbf425f741087e2ee144ad2e9ab4523dd4578")
+
+    private fun hash(vararg parts: String) =
+        MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\u0000").toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Whether [template] is as an earlier version of Yomitori made it */
+    fun outdated(template: CardPreview.Template) = hash(template.front, template.back, template.css) in EARLIER
 
     /** The deck for cards of [language], its name in English */
     fun deck(language: String = "Japanese") = "Yomitori $language"
@@ -115,14 +141,31 @@ object YomitoriCards {
     )
 
     /**
+     * What fills the [fields] of note type [model]: as their names suggest, but as in [now] if that's
+     * for the same note type and somebody chose what's in it.
+     */
+    fun ownFields(now: CardFormat, model: String, fields: List<String>): MutableMap<String, String> {
+        val filled = CardFormat.guessTemplates(fields).toMutableMap()
+        // Just a front and a back, as Anki's Basic: the back has room for the rest
+        if (fields.size == 2 && fields[1].equals("Back", ignoreCase = true)) filled[fields[1]] = "{furigana}<br>{short-meaning}<br><br>{sentence}"
+        // Without its first field Anki takes no note, and the word is what it's nearly always for
+        fields.firstOrNull()?.let { if (filled[it].isNullOrBlank()) filled[it] = "{expression}" }
+        if (now.model != model) return filled
+        // Filled by its names before the short meaning was there, and never looked at since
+        val untouched = fields.all { now.fields[it] == filled[it] || now.fields[it] == "{glossary}" && "{short-meaning}" in filled.getValue(it) }
+        return if (untouched) filled else filled.mapValuesTo(LinkedHashMap()) { (name, guess) -> now.fields[name] ?: guess }
+    }
+
+    /** Whether a note type with [fields] says more about its cards than Yomitori's do: not Anki's Basic and its like */
+    fun worthKeeping(fields: List<String>) = fields.size > 3
+
+    /**
      * Points [settings] at a [deck] and note type [model] the user has already, whose [fields] are
-     * filled as their names suggest; one filled by hand before for the same note type stays so.
+     * filled as [ownFields] has them.
      */
     fun useOwn(settings: AnkiSettings, deck: String, model: String, fields: List<String>) {
         val old = settings.cardFormat
-        val filled = CardFormat.guessTemplates(fields).mapValuesTo(LinkedHashMap()) { (name, guess) -> old.fields[name].takeIf { old.model == model } ?: guess }
-        // Without its first field Anki takes no note, and the word is what it's nearly always for
-        fields.firstOrNull()?.let { if (filled[it].isNullOrBlank()) filled[it] = "{expression}" }
+        val filled = ownFields(old, model, fields)
         settings.cardFormat = old.copy(
             deck = deck, model = model, fields = filled,
             // The field of another note type
@@ -137,17 +180,17 @@ object YomitoriCards {
      * Makes the deck and the note type in [anki], those that aren't there yet, and points
      * [settings] at them. A deck chosen before for looking up which words have a note stays, if
      * [anki] has it. Can be run again: what's there is used, and a note type left half made is finished.
-     * [language] is the code cards have, [languageName] its name in English.
+     * [language] is the code cards have, [languageName] its name in English; [into] is the deck, else one for that language.
      */
-    fun setUp(anki: AnkiBackend, settings: AnkiSettings, kind: Kind = Kind.WORD, language: String = "ja", languageName: String = "Japanese") {
+    fun setUp(anki: AnkiBackend, settings: AnkiSettings, kind: Kind = Kind.WORD, language: String = "ja", languageName: String = "Japanese", into: String = deck(languageName)) {
         val decks = anki.deckNames()
-        val deck = decks.firstOrNull { it.equals(deck(languageName), ignoreCase = true) } ?: deck(languageName).also(anki::createDeck)
+        val deck = decks.firstOrNull { it.equals(into, ignoreCase = true) } ?: into.also(anki::createDeck)
         val fields = fields(language, kind)
         val types = anki.modelNames()
         // One of that name with other fields is someone else's: it's left alone
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) NOTE_TYPE else "$NOTE_TYPE $it" }
             .first { it !in types || anki.modelFieldNames(it).let { has -> has.firstOrNull() == WORD && has.containsAll(fields.keys) } }
-        anki.ensureNoteType(name, fields.keys.toList(), FRONT, BACK, CSS)
+        anki.ensureNoteType(name, fields.keys.toList(), TEMPLATE, ::outdated)
         val old = settings.cardFormat
         settings.cardFormat = CardFormat(
             deck = deck,

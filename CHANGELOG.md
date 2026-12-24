@@ -13,12 +13,14 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 
 - **More languages than Japanese**: Yomitori looks words up in 18 languages now, English, Spanish, French, German and Korean among them. Choose one or several at the first start or in the settings; each has its own dictionaries, voice and Anki deck. With several, tap text in any of them.
 - **For Kikitori's *Get ready***: Yomitori says which words and grammar in a video's lines you may not know yet.
-- **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and what cards you'd like: word cards or sentence cards, which Yomitori sets up for you, or your own card type and deck, with its fields filled by their names for you to check. No AnkiConnect and no computer.
-- **Your decks are noticed**: the setup names the cards you have and offers them first, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.
+- **Anki in one step**: *Settings → Anki → Connect AnkiDroid* is a page of its own with three short questions: new to Anki or not, which deck, and how the cards should look, shown as they'll be. Back goes one question back. No AnkiConnect and no computer.
+- **Your decks are noticed**: new cards can go into a deck you have and look like the others in it, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.
 - **Sync AnkiDroid** from *Settings → Anki*, for when you review on another device too.
 - **＋ Anki in the short result**, at the foot of the screen, is there for new words too, not only for those in Anki already.
 - **It's optional, and says so.** With AnkiDroid on the phone, results have **＋ Anki** before anything is set up: the first tap connects it, then adds that card. Without AnkiDroid, nothing asks for it.
-- **The new cards** ask with the word or the sentence, and answer with the reading, sound, meaning, translation and picture. From Kikitori, they have the video's frame, the line said aloud and a link to the moment.
+- **Clean cards**: they ask with the word or the sentence, and answer with the reading, what it means in a few lines, the sentence with its translation, sound and picture. The dictionary's whole entry is folded away at the bottom.
+- **`{short-meaning}`** is that meaning for your own card types: no dictionary name, tags, notes or links. Fields called Meaning, Definition or Back get it from now on; for the whole entry, there's still `{glossary}`.
+- **From Kikitori**, cards have the video's frame, the line said aloud and a link to the moment.
 - Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself*.
 
 ## 6.7.0

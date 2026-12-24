@@ -273,12 +273,12 @@
             android:exported="false"
             android:label="@string/kanji_writing_title" />
 
-        <!-- Connects AnkiDroid, over the results or the settings -->
+        <!-- Sets cards up in AnkiDroid, from the results or the settings -->
         <activity
             android:name=".anki.ConnectAnkiActivity"
             android:exported="false"
             android:label="@string/page_anki"
-            android:theme="@style/Theme.Yomitori.Overlay" />
+            android:theme="@style/Theme.Yomitori.Over" />
 
         <activity
             android:name=".TemplatesActivity"

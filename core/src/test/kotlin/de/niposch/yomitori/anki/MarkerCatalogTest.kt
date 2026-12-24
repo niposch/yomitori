@@ -26,7 +26,7 @@ class MarkerCatalogTest {
     @Test
     fun fieldNamesSuggestMarkers() {
         // The guess comes first, then the others like it
-        assertEquals(listOf("glossary", "glossary-brief", "glossary-first", "glossary-no-dictionary", "single-glossary-jitendex"),
+        assertEquals(listOf("glossary", "short-meaning", "glossary-brief", "glossary-first", "glossary-no-dictionary", "single-glossary-jitendex"),
             MarkerCatalog.suggestions("Glossary", available))
         assertEquals("expression", MarkerCatalog.suggestions("Expression", available).first())
         assertEquals("furigana-plain", MarkerCatalog.suggestions("ExpressionFurigana", available).first())
@@ -44,6 +44,7 @@ class MarkerCatalogTest {
         assertTrue("conjugations" in MarkerCatalog.suggestions("Conjugation", available))
         // The hint written for the card, and the comment on the word, which is like it
         assertEquals(listOf("hint", "comment"), MarkerCatalog.suggestions("Hint", available))
+        assertEquals("short-meaning", MarkerCatalog.suggestions("Meaning", available).first())
         // Only markers that can be used
         assertEquals(listOf("glossary"), MarkerCatalog.suggestions("Meaning", listOf("glossary", "expression")))
     }

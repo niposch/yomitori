@@ -189,38 +189,42 @@ class AnkiDroidApi(context: Context) : AnkiBackend {
         call { resolver.update(Uri.withAppendedPath(MODELS, model(model).id.toString()), values, null, null) }
     }
 
-    /** The decks of (a sample of) note type [model]'s notes, the latest ones, with how many of those each has */
-    fun decksWith(model: String): Map<String, Int> {
-        val names = decks.entries.associate { it.value to it.key }
-        return findNotes("\"note:${AnkiBackend.escape(model)}\"").takeLast(DECK_SAMPLE)
-            .mapNotNull { id -> query(Uri.withAppendedPath(NOTES, "$id/cards"), arrayOf(CARD_DECK_ID)) { it.getLong(0) }.firstOrNull()?.let(names::get) }
-            .groupingBy { it }.eachCount()
-    }
-
     override fun createDeck(name: String) {
         call { resolver.insert(DECKS, ContentValues().apply { put(DECK_NAME, name) }) } ?: throw AnkiException("AnkiDroid didn't make the deck")
     }
 
     /** AnkiDroid makes a note type with templates of its own, which are then replaced: still there, they weren't. */
-    override fun ensureNoteType(name: String, fields: List<String>, front: String, back: String, css: String) {
-        val id = models.firstOrNull { it.name == name }?.id ?: run {
+    override fun ensureNoteType(name: String, fields: List<String>, template: CardPreview.Template, outdated: (CardPreview.Template) -> Boolean) {
+        val there = models.firstOrNull { it.name == name }
+        val id = there?.id ?: run {
             val values = ContentValues().apply {
                 put(MODEL_NAME, name)
                 put(MODEL_FIELD_NAMES, joinFields(fields))
                 put(MODEL_CARDS, 1)
-                put(MODEL_CSS, css)
+                put(MODEL_CSS, template.css)
             }
             call { resolver.insert(MODELS, values) }?.lastPathSegment?.toLongOrNull() ?: throw AnkiException("AnkiDroid didn't make the note type")
         }
-        val template = Uri.withAppendedPath(MODELS, "$id/templates/0")
-        val now = query(template, arrayOf(TEMPLATE_FRONT)) { it.getString(0).orEmpty() }.firstOrNull()
-        if (now != "{{${fields.first()}}}") return
+        val place = Uri.withAppendedPath(MODELS, "$id/templates/0")
+        val now = query(place, arrayOf(TEMPLATE_FRONT, TEMPLATE_BACK)) { it.getString(0).orEmpty() to it.getString(1).orEmpty() }.firstOrNull()
+        val old = there != null && now != null && outdated(CardPreview.Template(now.first, now.second, modelStyling(name)))
+        if (!old && now?.first != "{{${fields.first()}}}") return
         val values = ContentValues().apply {
-            put(TEMPLATE_FRONT, front)
-            put(TEMPLATE_BACK, back)
+            put(TEMPLATE_FRONT, template.front)
+            put(TEMPLATE_BACK, template.back)
         }
-        call { resolver.update(template, values, null, null) }
+        call { resolver.update(place, values, null, null) }
+        if (old) updateModelStyling(name, template.css)
     }
+
+    /** Note type [model]'s first card */
+    fun template(model: String): CardPreview.Template =
+        query(Uri.withAppendedPath(MODELS, "${model(model).id}/templates/0"), arrayOf(TEMPLATE_FRONT, TEMPLATE_BACK)) { it.getString(0).orEmpty() to it.getString(1).orEmpty() }
+            .firstOrNull()?.let { (front, back) -> CardPreview.Template(front, back, modelStyling(model)) } ?: throw AnkiException("model was not found: $model")
+
+    /** The note type most of [deck]'s latest notes have, but for Yomitori's own; null without any */
+    fun modelIn(deck: String): String? = notesInfo(findNotes(AnkiBackend.deckQuery(deck)).takeLast(DECK_SAMPLE))
+        .map { it.modelName }.filter { it.isNotEmpty() && !it.startsWith(YomitoriCards.NOTE_TYPE) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
     /** Each row of a query as [row] reads it; none for a search without hits (AnkiDroid's null). */
     private fun <T> query(uri: Uri, projection: Array<String>?, selection: String? = null, row: (Cursor) -> T): List<T> = call {

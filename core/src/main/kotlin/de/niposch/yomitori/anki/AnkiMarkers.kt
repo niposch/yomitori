@@ -38,7 +38,7 @@ object AnkiMarkers {
     const val SENTENCE_AUDIO = "{sentence-audio}"
 
     /**
-     * Yomitori's own markers, besides Yomitan's ([yomitoriMarkers] fills them): the sentence translated;
+     * Yomitori's own markers, besides Yomitan's ([yomitoriMarkers] fills them): the word's meaning in short; the sentence translated;
      * each kanji of the word with its meanings, with its readings, with its parts, and with all
      * of these as the results show them (every kanji dictionary's, and the kanji built with it),
      * and drawn: its strokes in order, and its tree of parts; the
@@ -51,7 +51,7 @@ object AnkiMarkers {
      */
     val YOMITORI_MARKERS by lazy {
         listOf(
-            "sentence-translation", "sentence-audio", "kanji-meanings", "kanji-readings", "kanji-parts", "kanji-glossary", "kanji-strokes", "kanji-tree", "conjugation-description", "conjugations", "text-block",
+            ShortMeaning.MARKER, "sentence-translation", "sentence-audio", "kanji-meanings", "kanji-readings", "kanji-parts", "kanji-glossary", "kanji-strokes", "kanji-tree", "conjugation-description", "conjugations", "text-block",
             "text-block-prefix", "text-block-suffix", "frequency-sort-rank", "screenshot-region", "screenshot-picture", "screenshot-box", "screenshot-picture-box", "playback-time",
             "section-url", "section-url-plain", "link-url", "link-url-plain", "local-time", "yomitori-version", "comment", "hint", "word-link",
         ) + EXAMPLE_MARKERS + EXAMPLE_LIST_MARKERS

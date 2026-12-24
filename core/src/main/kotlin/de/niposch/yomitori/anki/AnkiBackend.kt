@@ -86,10 +86,10 @@ interface AnkiBackend {
     fun createDeck(name: String): Unit = throw AnkiException("Can't make a deck here")
 
     /**
-     * Makes note type [name] with one card, [front] and [back], and [css] as its Styling, unless
-     * it's there; one there that never got its card (it was interrupted) gets it.
+     * Makes note type [name] with one card, [template], unless it's there; one there that never got
+     * its card (it was interrupted) gets it, and so does one whose card is [outdated].
      */
-    fun ensureNoteType(name: String, fields: List<String>, front: String, back: String, css: String): Unit = throw AnkiException("Can't make a note type here")
+    fun ensureNoteType(name: String, fields: List<String>, template: CardPreview.Template, outdated: (CardPreview.Template) -> Boolean = { false }): Unit = throw AnkiException("Can't make a note type here")
 
     /** Field names of (a sample of) the notes in [deck], in the order they appear. */
     fun fieldNames(deck: String): List<String> =

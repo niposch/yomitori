@@ -53,7 +53,7 @@ object MarkerCatalog {
             has("kanji") -> listOf("kanji-glossary", "kanji-meanings", "kanji-readings", "kanji-parts", "kanji-strokes", "kanji-tree")
             has("marked", "selection", "selected", "chosen", "picked") -> listOf("marked-glossary", "marked-glossary-brief", "marked-glossary-no-dictionary", "popup-selection-text")
             has("glossary", "meaning", "definition") || n == "back" ->
-                listOf("glossary", "glossary-brief", "glossary-first", "glossary-no-dictionary") + dictionaryGlossaries
+                listOf(ShortMeaning.MARKER, "glossary", "glossary-brief", "glossary-first", "glossary-no-dictionary") + dictionaryGlossaries
             has("hint") -> listOf("hint", "comment")
             has("comment", "note", "memo", "personal", "mnemonic") -> listOf("comment", "hint")
             has("section") -> listOf("section-url", "section-url-plain")
@@ -100,6 +100,7 @@ object MarkerCatalog {
         "cloze-suffix" to (Group.SENTENCE to "The sentence after the word"),
         "dictionary" to (Group.MEANING to "The dictionary the first meanings are from"),
         "dictionary-alias" to (Group.MEANING to "That dictionary's alias"),
+        ShortMeaning.MARKER to (Group.MEANING to "Just what it means, short: what you marked, else the first dictionary's main meanings"),
         "glossary" to (Group.MEANING to "All the meanings, from every dictionary"),
         "glossary-brief" to (Group.MEANING to "All the meanings, without the tags"),
         "glossary-no-dictionary" to (Group.MEANING to "All the meanings, without the dictionaries' names"),

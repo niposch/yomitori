@@ -73,6 +73,12 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- A page like the others, but what's under it goes on: a lookup it was opened from closes when it's covered -->
+    <style name="Theme.Yomitori.Over">
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
+
     <!-- The camera: its picture fills the screen, under the system bars -->
     <style name="Theme.Yomitori.Camera" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>

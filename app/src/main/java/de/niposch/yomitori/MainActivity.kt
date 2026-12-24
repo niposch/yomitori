@@ -1078,7 +1078,7 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
     }
 
-    private fun chooseCards() = ConnectAnkiActivity.open(this) { change ->
+    private fun chooseCards(others: Boolean = false) = ConnectAnkiActivity.open(this, others) { change ->
         if (isDestroyed) return@open
         showAnkiChoices()
         if (change) editFieldTemplates()
@@ -1091,7 +1091,7 @@ class MainActivity : Activity() {
             if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else chooseCards()
         }
         findViewById<View>(R.id.anki_sync).setOnClickListener { AnkiDroidApi.sync(this) }
-        findViewById<View>(R.id.anki_change).setOnClickListener { chooseCards() }
+        findViewById<View>(R.id.anki_change).setOnClickListener { chooseCards(others = true) }
         findViewById<View>(R.id.anki_by_hand).setOnClickListener {
             val details = findViewById<View>(R.id.anki_details)
             val open = details.visibility != View.VISIBLE
