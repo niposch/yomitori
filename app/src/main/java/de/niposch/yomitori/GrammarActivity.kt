@@ -16,6 +16,7 @@ import android.widget.Toast
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.GrammarFiles
 import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.settings.ActiveProfile
 import de.niposch.yomitori.settings.activeProfile
@@ -23,7 +24,7 @@ import org.json.JSONObject
 
 /**
  * The grammar guide ([GrammarPage]): every construction the results can point out, by level, to
- * browse and search. It needs no download. "Got it" is the results' own, so what's ticked here
+ * browse and search. It needs no download, but takes newer texts by itself ([GrammarUpdates]). "Got it" is the results' own, so what's ticked here
  * isn't pointed out there any more. A tap on an example looks the word up, over the guide.
  */
 class GrammarActivity : Activity() {
@@ -65,6 +66,7 @@ class GrammarActivity : Activity() {
             addView(guide, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(detail, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         })
+        val note = if (GrammarFiles.needsNewerApp(language.code)) getString(R.string.grammar_needs_update) else ""
         val look = GrammarPage.Look(
             ResultsHtml.Colors(
                 css(themeColorOf(android.R.attr.textColorPrimary)), css(themeColorOf(android.R.attr.textColorSecondary)),
@@ -73,7 +75,7 @@ class GrammarActivity : Activity() {
             css(getColor(R.color.look_card)),
             LEVEL_COLORS.map { css(getColor(it)) },
         )
-        guide.loadDataWithBaseURL(null, page.html(settings.knownGrammar, state().getString(LEVEL + language.code, null), look, webFonts(this)), "text/html", "utf-8", null)
+        guide.loadDataWithBaseURL(null, page.html(settings.knownGrammar, state().getString(LEVEL + language.code, null), look, webFonts(this), note), "text/html", "utf-8", null)
     }
 
     /** The results' column; the page stays through a turn of the screen, so its width is set anew */

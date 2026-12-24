@@ -9,7 +9,7 @@ import java.text.Normalizer
 
 /**
  * The grammar guide's page, as HTML: every construction Yomitori can point out in a sentence
- * ([Grammar.pointsOf]), a level at a time (a language without levels: its verbs' forms, its cases…), each a card with its name and meaning, which a tap opens for how
+ * ([Grammar.pointsOf]), a level at a time (or a kind of form: its verbs', its cases…), each a card with its name and meaning, which a tap opens for how
  * it's formed and an example. Those "Got it" was tapped on come last in their level. What's
  * tapped goes to Yomitori as yomitori({type…}): "known" (Got it, or not any more), "level" (the
  * one shown), "search" ([search] says what's found, setFound() shows it), "word" (look up the
@@ -19,19 +19,25 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
     /** A card: a construction, with the [ids] of all the rules that find it (two are called 〜ものの) */
     class Entry(val point: Grammar.Point, val ids: List<String>) {
         val id get() = point.id
-        val level = levelOf(point)
+        val level get() = point.tab
     }
 
     /** The page's colours: the results', behind a card ([card]), and one for each level in turn ([levels]) */
     class Look(val colors: ResultsHtml.Colors, val card: String, val levels: List<String>)
 
+    /** Whether its constructions are the forms words have, called what English calls them (Past, Genitive) */
+    private val hasForms = language.code !in setOf("ja", "zh", "ko")
+
     val entries: List<Entry> = points.groupBy { it.name to it.level }.values.map { same -> Entry(same.first(), same.map { it.id }) }
 
-    /** The levels' names, in the order they come in; empty for what has none */
+    /** The levels' names, in the order they come in */
     val levels: List<String> = entries.map { it.level }.distinct()
 
-    /** The page, opened on [level] (the first if there's no such), with the constructions [known] ticked; [fonts]: the styles with the app's font */
-    fun html(known: Set<String>, level: String?, look: Look, fonts: String = ""): String = buildString {
+    /**
+     * The page, opened on [level] (the first if there's no such), with the constructions [known]
+     * ticked; [fonts]: the styles with the app's font; [note]: a line below them all, if there's something to say
+     */
+    fun html(known: Set<String>, level: String?, look: Look, fonts: String = "", note: String = ""): String = buildString {
         val shown = level?.takeIf { it in levels } ?: levels.first()
         append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>")
         append(fonts).append(style(look))
@@ -41,7 +47,7 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
             append("<nav>")
             for ((i, name) in levels.withIndex()) {
                 append("<button data-level=\"").append(Html.escape(name)).append("\" style=\"--level: ").append(color(look, i)).append("\">")
-                    .append(Html.escape(label(name))).append("</button>")
+                    .append(Html.escape(name)).append("</button>")
             }
             append("</nav>")
         }
@@ -50,7 +56,9 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
             val (done, open) = entries.filter { it.level == name }.partition { it.isKnown(known) }
             for (entry in open + done) card(entry, entry in done, color(look, i))
         }
-        append("</main><p id=\"none\" hidden>Nothing found</p><script>").append(SCRIPT)
+        append("</main><p id=\"none\" hidden>Nothing found</p>")
+        if (note.isNotEmpty()) append("<p id=\"note\">").append(Html.escape(note)).append("</p>")
+        append("<script>").append(SCRIPT)
         append("showLevel(").append(quote(shown)).append(");</script></body></html>")
     }
 
@@ -89,14 +97,14 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         val point = entry.point
         val code = language.code
         append("<details class=\"").append(if (known) "known" else "").append("\" data-id=\"").append(Html.escape(entry.id))
-            .append("\" data-in=\"").append(Html.escape(entry.level)).append("\" style=\"--level: ").append(color).append("\"><summary><span class=\"name\"").append(if (isForm(point)) "" else " lang=\"$code\"").append(">")
+            .append("\" data-in=\"").append(Html.escape(entry.level)).append("\" style=\"--level: ").append(color).append("\"><summary><span class=\"name\"").append(if (hasForms) "" else " lang=\"$code\"").append(">")
             .append(Html.escape(point.name)).append("</span><span class=\"tick\" aria-label=\"Got it\">✓</span>")
-        if (entry.level.isNotEmpty()) append("<span class=\"level\">").append(Html.escape(entry.level)).append("</span>")
+        if (levels.size > 1) append("<span class=\"level\">").append(Html.escape(entry.level)).append("</span>")
         val gloss = gloss(point)
         // Opened, the whole explanation takes the short one's place
         append("<span class=\"short").append(if (gloss != point.short) " cut" else "").append("\">").append(Html.escape(gloss)).append("</span></summary>")
         if (gloss != point.short) append("<p class=\"whole\">").append(Html.escape(point.short)).append("</p>")
-        if (point.formation.isNotEmpty() && !isForm(point)) append("<p class=\"formation\">").append(Html.escape(point.formation)).append("</p>")
+        if (point.formation.isNotEmpty()) append("<p class=\"formation\">").append(Html.escape(point.formation)).append("</p>")
         if (point.example.isNotEmpty()) {
             append("<p class=\"example\" lang=\"").append(code).append("\">")
             var at = 0
@@ -113,8 +121,9 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
     /** What [point] means as English would say it ("let's ~"), where its meaning has that after an explanation; else [Grammar.Point.brief] */
     private fun gloss(point: Grammar.Point) = GLOSS.find(point.short)?.groupValues?.get(1) ?: point.brief
 
-    /** Where [point]'s example has what it's called: the parts of the first of its names that's all in it, else those there are */
+    /** Where [point]'s example has it: where its file says, or what it's called: the parts of the first of its names that's all in it, else those there are */
     private fun marked(point: Grammar.Point): List<IntRange> {
+        if (point.marked.isNotEmpty() || hasForms) return point.marked
         val names = point.name.replace(ASIDE, "").split('／', '/').map { name ->
             var at = 0
             name.split('〜', '～', '~', '＋', ' ', '…').map { it.removeSuffix("する") }.filter { it.length > 1 }.map { part ->
@@ -124,8 +133,6 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         }
         return (names.firstOrNull { it.isNotEmpty() && null !in it } ?: names.maxBy { it.count { part -> part != null } }).filterNotNull()
     }
-
-    private fun label(level: String) = level.ifEmpty { if (language.isJapanese) "Speech" else "More" }
 
     private fun color(look: Look, level: Int) = look.levels[level % look.levels.size]
 
@@ -167,7 +174,7 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         .translation { color: $secondary; }
         .got { min-height: 44px; margin: 0 16px 12px; padding: 0 18px; border-radius: 22px; background: var(--level); font-weight: bold; }
         .known .got::before { content: "✓ "; }
-        #none { text-align: center; color: $secondary; padding: 24px; }
+        #none, #note { text-align: center; color: $secondary; padding: 24px; }
     """.trimIndent() }
 
     private companion object {
@@ -176,11 +183,6 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         private val WORD = Regex("[\\p{L}\\p{N}']+")
         private val NOT_NAME = Regex("[\\s〜～~+＋…()・、。]")
         private val ACCENTS = Regex("[\\u0300-\\u036f]")
-
-        /** Its level, or what it's a form of (Verbs, Cases): the tenses and cases of a language have that instead of an example */
-        fun levelOf(point: Grammar.Point): String = point.levelName ?: if (isForm(point)) point.formation else ""
-
-        fun isForm(point: Grammar.Point) = point.level == null && point.example.isEmpty() && point.formation.isNotEmpty()
 
         /** In lower case without accents (kana keep their marks) */
         fun fold(text: String): String = Normalizer.normalize(ACCENTS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), ""), Normalizer.Form.NFC).lowercase()

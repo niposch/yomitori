@@ -14,6 +14,8 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **A grammar guide**: **Grammar** on the home screen has every Japanese construction Yomitori knows, almost 550, from N5 to N1. Tap one for how it's formed and an example with its English, and tap a word of the example to look it up. Search in Japanese, romaji or English (*tai*, *want to*). It needs no download.
 - **The guide for the other languages**: Chinese constructions by HSK level, Korean endings, and what each tense, mood and case of the others is for.
 - **Got it in the guide** ticks a construction off, and the results don't point it out any more; the same tap brings it back. The bar at the top shows how many of a level you have.
+- **Grammar texts are plain files anyone can correct**: they're in the repository's [grammar folder](grammar), one Markdown file for each language. The app has a copy and picks up newer ones by itself, about once a day, so a correction needs no new version of the app.
+- **Every tense and case has an example** in the grammar guide, from Tatoeba.
 - **Every grammar hint's example has its English now**, where 228 had none.
 - **Grammar hints for Chinese and Korean**: results point out the construction a word is in, such as 虽然…但是…, with its HSK level, and what a Korean ending means. They need no download.
 - **Chinese characters**: **Characters** on the home screen lists them by HSK level, coloured by your words in Anki, or finds them by their parts. Write one with your finger there or in the search. A character's card shows its strokes in order, its parts and the characters built with it, simplified and traditional.

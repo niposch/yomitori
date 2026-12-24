@@ -15,8 +15,7 @@ class GrammarPageTest {
 
     @Test
     fun hasEveryConstructionByLevel() {
-        assertEquals(listOf("N5", "N4", "N3", "N2", "N1", ""), page.levels.sortedByDescending { it })
-        assertEquals("N5", page.levels.first())
+        assertEquals(listOf("N5", "N4", "N3", "N2", "N1", "Speech"), page.levels)
         assertEquals(Grammar.points.map { it.id }.toSet(), page.entries.flatMap { it.ids }.toSet())
         // Two rules for one construction are one card
         assertEquals(listOf("monono", "monono-na"), page.entries.single { "monono" in it.ids }.ids)
@@ -33,7 +32,7 @@ class GrammarPageTest {
         assertEquals("HSK 1", page("zh").levels.first())
         assertTrue("Cases" in page("de").levels)
         // Without levels, there's nothing to choose
-        assertEquals(listOf(""), page("ko").levels)
+        assertEquals(listOf("Endings"), page("ko").levels)
         assertFalse("<nav>" in page("ko").html(emptySet(), null, look))
         for (language in Language.ALL) {
             val html = page(language.code).html(emptySet(), null, look)
@@ -52,6 +51,18 @@ class GrammarPageTest {
         assertTrue("富士山に登っ<b>たことがある</b>。" in html)
         // だり isn't what it's called, but たり is
         assertTrue("休みの日は本を読んだり映画を見<b>たり</b>します。" in html)
+    }
+
+    @Test
+    fun marksAFormWhereItsFileSays() {
+        val french = Language.of("fr")
+        assertTrue("Il <b>pleuvait</b> à verse." in GrammarPage(french, Grammar.pointsOf(french)).html(emptySet(), null, look))
+    }
+
+    @Test
+    fun hasANoteBelowIfThereIsOne() {
+        assertFalse("id=\"note\"" in page.html(emptySet(), null, look))
+        assertTrue("<p id=\"note\">Update &amp; see</p>" in page.html(emptySet(), null, look, note = "Update & see"))
     }
 
     @Test

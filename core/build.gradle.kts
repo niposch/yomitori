@@ -40,6 +40,15 @@ dependencies {
     "toolsImplementation"("org.json:json:20240303")
 }
 
+// What's said of each language's grammar, which GrammarFiles reads
+tasks.processResources {
+    from(rootProject.layout.projectDirectory.dir("grammar")) {
+        include("*.md")
+        exclude("README.md")
+        into("de/niposch/yomitori/grammar")
+    }
+}
+
 // Imports dictionaries as the app would, for the emulator (scripts/emulator.sh):
 // -Pout=<empty folder> -Pdictionaries=<file listing the zips, a path a line, in their order>
 tasks.register<JavaExec>("importDictionaries") {
