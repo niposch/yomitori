@@ -211,6 +211,32 @@ object Yomitan {
         return Forms(if (rest.length() == 0) null else rest.toString(), forms)
     }
 
+    /** The words [glossary]'s forms are of: [forms] without what they say, read faster */
+    fun formsOf(glossary: String): List<String> {
+        if ('\\' in glossary || '{' in glossary) return forms(glossary).forms.map { it.term }.distinct()
+        // [["parler",["first-person singular present"]],…]: the string after each second [
+        val out = ArrayList<String>(1)
+        var depth = 0
+        var i = 0
+        while (i < glossary.length) {
+            when (glossary[i]) {
+                '[' -> {
+                    depth++
+                    if (depth == 2 && glossary.getOrNull(i + 1) == '"') {
+                        val end = glossary.indexOf('"', i + 2).takeIf { it > 0 } ?: break
+                        val word = glossary.substring(i + 2, end)
+                        if (word.isNotEmpty() && word !in out) out += word
+                        i = end
+                    }
+                }
+                ']' -> depth--
+                '"' -> i = glossary.indexOf('"', i + 1).takeIf { it > 0 } ?: break
+            }
+            i++
+        }
+        return out
+    }
+
     /** Whether [glossary] has an item that's an array (a form of another word), without reading the rest of it */
     fun hasForms(glossary: String): Boolean {
         var depth = 0

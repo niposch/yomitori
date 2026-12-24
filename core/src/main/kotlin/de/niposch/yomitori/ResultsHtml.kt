@@ -28,6 +28,8 @@ import de.niposch.yomitori.dictionary.TermGroup
 import de.niposch.yomitori.dictionary.WordsWith
 import de.niposch.yomitori.dictionary.Yomitan
 import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.WordForm
+import de.niposch.yomitori.language.WordForms
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.KanjiLevels
 import de.niposch.yomitori.japanese.KanjiParts
@@ -91,6 +93,8 @@ class ResultsHtml(
     private val wordRule: (String) -> WordRule? = { null },
     /** Words the commonest first ([de.niposch.yomitori.dictionary.Translator.commonestFirst]), for a kanji card's "Words" */
     private val commonestFirst: (List<String>) -> List<String> = { it },
+    /** The forms of a word ([de.niposch.yomitori.dictionary.DictionaryStore.wordForms]); null while they aren't ready: they come later (setWordForms()) */
+    private val wordForms: (String) -> List<WordForm>? = { emptyList() },
 ) {
     /** The names of the page being made ([Page]) */
     @Volatile
@@ -516,6 +520,7 @@ class ResultsHtml(
             append("</ol><button class=\"long-toggle\" aria-expanded=\"false\" onclick=\"toggleLong(this)\"></button>")
             if (whole && term.more.isNotEmpty()) more(index, term)
             conjugationsRow(term)
+            wordGrammar("word-forms", term) { it.tables }
             wordsWithRow(term)
             if (examplesShown) examplesRow(term)
             if (calm) append("<button class=\"details-toggle\" aria-expanded=\"false\" onclick=\"toggleDetails(this)\"></button>")
@@ -569,6 +574,20 @@ class ResultsHtml(
             append("</summary>")
             append(ConjugationTable.html(tables, listOfNotNull(found?.text), card = false, pairs = ConjugationTable.pairs(term, tables))).append("</details>")
         }
+
+        /** The grammar of [term]'s word that [part] is ([WordFormsHtml]), in a place that setWordForms() finds if its forms aren't ready */
+        private fun StringBuilder.wordGrammar(name: String, term: TermGroup, part: (WordFormsHtml) -> String) {
+            val language = ActiveLanguage.current
+            if (!WordForms.has(language)) return
+            if (term.expression !in formsOf) formsOf[term.expression] = wordForms(term.expression)
+            val forms = formsOf[term.expression]
+            val html = WordFormsHtml.of(language, term, forms.orEmpty())?.let(part).orEmpty()
+            if (html.isEmpty() && forms != null) return
+            append("<div class=\"").append(name).append("\" data-word=\"").append(Html.escape(term.expression)).append("\">").append(html).append("</div>")
+        }
+
+        /** The forms asked for already, by their words; null for those that weren't ready */
+        private val formsOf = HashMap<String, List<WordForm>?>()
 
         /**
          * A line for each construction in the word's sentence, its name and what it means: opened,
@@ -695,6 +714,7 @@ class ResultsHtml(
             append(FOLD_BUTTON).append("</div></div>")
             headwordTags(term)
             if (term.inflections.isNotEmpty()) inflections(index, term.inflections)
+            wordGrammar("word-line", term) { it.line }
 
             val tags = StringBuilder()
             val rule = wordRule(term.expression)
@@ -1273,6 +1293,13 @@ class ResultsHtml(
         "<span class=\"grammar-step\"><span lang=\"${ActiveLanguage.current.code}\">${Html.escape(step.form)}</span>$inflection</span>"
     }
 
+    /** What puts [term]'s forms in its result, made before they were ready; null if there are none */
+    fun laterForms(term: TermGroup): String? {
+        val forms = wordForms(term.expression).orEmpty().ifEmpty { return null }
+        val html = WordFormsHtml.of(ActiveLanguage.current, term, forms) ?: return null
+        return "setWordForms(${JSONObject.quote(term.expression)}, ${JSONObject.quote(html.line)}, ${JSONObject.quote(html.tables)})"
+    }
+
     /**
      * What opening [word]'s "Words with" shows ([wordsWithRow]), as HTML: the [words] that start
      * with it (勉強…), end with it (…勉強) and have it inside (…勉強…), in a line each, those
@@ -1626,7 +1653,7 @@ class ResultsHtml(
             }
             function useTab(tab) {
               var bar = document.getElementById('tabs');
-              if (!bar) { if (window.tabPicker) yomitori({type: 'tabs', selected: '', tabs: []}); return; }
+              if (!bar) { applyTab(); if (window.tabPicker) yomitori({type: 'tabs', selected: '', tabs: []}); return; }
               var b = Array.prototype.find.call(bar.querySelectorAll('.tab'), function (b) { return b.dataset.tab === tab; });
               bar.dataset.selected = b ? tab : '';
               applyTab();
@@ -2053,6 +2080,7 @@ class ResultsHtml(
             append(STROKES)
             append(EXAMPLES)
             append(CONJUGATIONS)
+            append(WordFormsHtml.SCRIPT)
             append(WORDS_WITH)
             append(GRAMMAR)
         }
@@ -2160,6 +2188,23 @@ class ResultsHtml(
         .kanji-tree .tree-node.chosen text { fill: ${colors.background.takeIf { it != "transparent" } ?: "white"}; }
         .kanji-tree .tree-node.chosen .tree-strokes { stroke: ${colors.background.takeIf { it != "transparent" } ?: "white"}; }
         .strokes-hint { flex-basis: 100%; color: ${colors.secondary}; font-size: 0.8em; }
+        /* What a word is and the forms to learn with it, and all of them (WordFormsHtml) */
+        .word-line { margin-top: 4px; color: ${colors.secondary}; font-size: 0.9em; }
+        .word-line [lang] { color: ${colors.text}; }
+        .word-forms { font-size: 0.9em; }
+        .form-tables { margin-top: 8px; }
+        .form-tables > summary { padding: 4px 0; cursor: pointer; list-style: none; color: ${colors.accent}; }
+        .form-tables > summary::after { content: " ▸"; }
+        .form-tables[open] > summary::after { content: " ▾"; }
+        .form-block, .form-grid { margin-top: 8px; }
+        .form-grid { overflow-x: auto; }
+        .form-tables .form-name { color: ${colors.secondary}; font-size: 0.9em; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+        .form-tables .form-name[aria-expanded="true"] { color: ${colors.accent}; text-decoration-style: solid; }
+        .form-line .form-name { margin-right: 6px; }
+        .block-info { padding: 2px 0 4px; color: ${colors.secondary}; font-size: 0.9em; }
+        .form-tables .looked-up { color: ${colors.accent}; }
+        .persons { width: 100%; table-layout: fixed; }
+        .persons .pronoun { color: ${colors.secondary}; font-size: 0.85em; }
         .conjugations { margin-top: 8px; font-size: 0.9em; }
         .conjugations > summary { display: inline; cursor: pointer; list-style: none; }
         .conjugations > summary .kanji-label { color: ${colors.secondary}; font-size: 0.85em; }

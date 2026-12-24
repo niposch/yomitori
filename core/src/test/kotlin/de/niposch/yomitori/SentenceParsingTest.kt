@@ -56,4 +56,13 @@ class SentenceParsingTest {
         assertEquals(SentenceParsing(), SentenceParsing.fromJson("not json"))
         assertEquals(SentenceParsing(), SentenceParsing.fromJson(SentenceParsing().toJson()))
     }
+
+    @Test
+    fun aFullStopIsNotAlwaysTheEnd() {
+        fun of(text: String, word: String) = text.indexOf(word).let { at -> SentenceParsing().sentence(text, at, at + word.length).let { (a, b) -> text.substring(a, b) } }
+        assertEquals("M. Dupont est là.", of("Il part. M. Dupont est là. Voilà.", "là"))
+        assertEquals("Am 24. Dezember kommt er.", of("Gut. Am 24. Dezember kommt er. Ja.", "kommt"))
+        assertEquals("Mais pas une semaine ne se passe, tirent la sonnette d’alarme.", of("Futile. Mais pas une semaine ne se passe, tirent la sonnette d’alarme. Technologie", "alarme"))
+        assertEquals("C'était en 2026.", of("C'était en 2026. Le chat dort.", "était"))
+    }
 }

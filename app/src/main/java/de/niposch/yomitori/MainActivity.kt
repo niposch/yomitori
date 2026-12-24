@@ -44,6 +44,7 @@ import android.text.InputType
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.method.LinkMovementMethod
 import android.text.style.ForegroundColorSpan
@@ -52,6 +53,7 @@ import android.text.style.StyleSpan
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -67,6 +69,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -294,6 +297,20 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) importFrom(intent)
     }
 
+    /** Which language screens are read in: found out by itself, or one of those learned, if there are several */
+    private fun setUpScannerLanguage() {
+        val learned = Languages.learned(this)
+        findViewById<View>(R.id.scanner_language_part).visibility = if (learned.size > 1) View.VISIBLE else View.GONE
+        val profiles = Profiles(this)
+        val group = findViewById<RadioGroup>(R.id.scanner_language)
+        for (language in listOf(null) + learned) group.addView(RadioButton(this).apply {
+            id = View.generateViewId()
+            text = if (language == null) getString(R.string.language_auto) else Languages.label(language)
+            isChecked = language?.code == profiles.scannerLanguage
+            setOnClickListener { profiles.scannerLanguage = language?.code }
+        }, RadioGroup.LayoutParams(RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT))
+    }
+
     /** The scanner's page: how it works, what holding text does, the line under what was found, and which icons are beside the round button */
     private fun setUpScanner() {
         val settings = ScannerSettings(this)
@@ -303,6 +320,7 @@ class MainActivity : Activity() {
             isChecked = settings.underline
             setOnCheckedChangeListener { _, on -> settings.underline = on }
         }
+        setUpScannerLanguage()
         findViewById<RadioGroup>(R.id.scanner_hold).apply {
             check(if (settings.holdTranslates) R.id.scanner_hold_translate else R.id.scanner_hold_select)
             setOnCheckedChangeListener { _, id -> settings.holdTranslates = id == R.id.scanner_hold_translate }
@@ -686,9 +704,8 @@ class MainActivity : Activity() {
         for (p in Page.entries) findViewById<View>(p.view).visibility = if (p == shown || beside && p == Page.SETTINGS) View.VISIBLE else View.GONE
         setTitle(if (beside) R.string.settings_title else shown.title)
         actionBar?.setDisplayHomeAsUpEnabled(true)
-        // With more than one profile, which one's settings these are
-        val profiles = Profiles(this)
-        actionBar?.subtitle = profiles.list().takeIf { it.size > 1 }?.let { getString(R.string.profile_subtitle, profiles.get(profile.profile)?.name) }
+        // The profile's button (onCreateOptionsMenu), as there may be another profile or another name by now
+        invalidateOptionsMenu()
         if (shown == Page.SETTINGS || beside) showSettings()
         if (shown == Page.MORE) showMore()
         // A database copied there by hand meanwhile
@@ -934,6 +951,47 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         val list = back
         if (list != null && !closesOnBack()) showPage(list) else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    /** With more than one profile, whose settings these are, at the bar's end on every page: a tap switches to another's */
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        val profiles = Profiles(this).list()
+        val shown = profiles.firstOrNull { it.id == profile.profile }
+        if (profiles.size < 2 || shown == null) return super.onCreateOptionsMenu(menu)
+        val button = Button(this, null, 0, R.style.Yomitori_Button).apply {
+            text = getString(R.string.profile_switch, shown.name)
+            contentDescription = getString(R.string.profile_subtitle, shown.name)
+            setSingleLine()
+            ellipsize = TextUtils.TruncateAt.MIDDLE
+            maxWidth = dp(PROFILE_BUTTON_DP)
+            minimumWidth = 0
+            minWidth = 0
+            setOnClickListener { switchProfile(this) }
+        }
+        val holder = FrameLayout(this).apply {
+            setPadding(0, 0, dp(10f), 0)
+            addView(button, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER_VERTICAL))
+        }
+        menu.add(getString(R.string.profile_subtitle, shown.name)).setActionView(holder).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        return true
+    }
+
+    /** The profiles to choose from, under their button: the page showing comes again with the chosen one's settings */
+    private fun switchProfile(anchor: View) {
+        val profiles = Profiles(this)
+        PopupMenu(this, anchor, Gravity.END).apply {
+            profiles.list().forEachIndexed { i, p -> menu.add(1, p.id, i, p.name).isChecked = p.id == profile.profile }
+            menu.setGroupCheckable(1, true, true)
+            val manage = if (page == Page.PROFILES) null else menu.add(2, Menu.NONE, menu.size(), R.string.profile_manage)
+            setOnMenuItemClickListener { item ->
+                if (item === manage) showPage(Page.PROFILES, back = page)
+                else if (item.itemId != profile.profile) {
+                    profiles.edited = item.itemId
+                    restart(page)
+                }
+                true
+            }
+        }.show()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -2124,7 +2182,7 @@ class MainActivity : Activity() {
      */
     private fun restart(page: Page) {
         finish()
-        startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_PAGE, page.name))
+        startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_PAGE, page.name).putExtra(EXTRA_CLOSE, page == this.page && closesOnBack()))
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
     }
@@ -3677,6 +3735,9 @@ class MainActivity : Activity() {
 
         /** How wide the list is with a page beside it, in dp */
         const val LIST_DP = 380
+
+        /** The widest the profile's button gets, a long name shortened */
+        const val PROFILE_BUTTON_DP = 180f
         const val REQUEST_IMPORT = 1
         const val REQUEST_YOMITAN_SETTINGS = 2
         const val REQUEST_EXPORT_COLLECTION = 3

@@ -206,6 +206,12 @@ object CaptureStore {
         profileByHand = byHand
     }
 
+    /** What's shown is in whatever language it's found to be in again */
+    fun forgetProfile() {
+        profile = null
+        profileByHand = false
+    }
+
     /** Called once when [LookupActivity] goes away, so an assistant session can end itself. */
     @Volatile
     var onClosed: (() -> Unit)? = null

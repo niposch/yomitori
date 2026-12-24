@@ -26,6 +26,30 @@
             android:layout_marginTop="8dp"
             android:orientation="vertical" />
 
+        <LinearLayout
+            android:id="@+id/scanner_language_part"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Yomitori.Text.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/scanner_language" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/scanner_language_hint" />
+
+            <RadioGroup
+                android:id="@+id/scanner_language"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
         <TextView
             style="@style/Yomitori.Text.Medium"
             android:layout_width="match_parent"

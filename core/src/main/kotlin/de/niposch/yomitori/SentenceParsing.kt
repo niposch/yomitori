@@ -74,7 +74,7 @@ data class SentenceParsing(
         val closings = if (!custom) emptyMap() else characters.filter { it.enabled && it.isQuote }.associateBy { it.character2!! }
 
         // An apostrophe in a word (don't, l'homme) is no quote mark, and a full stop in a number or an address no end
-        fun inWord(i: Int) = text[i] in "'’." && text.getOrNull(i - 1)?.isLetterOrDigit() == true && text.getOrNull(i + 1)?.isLetterOrDigit() == true
+        fun inWord(i: Int) = text[i] in "'’." && text.getOrNull(i - 1)?.isLetterOrDigit() == true && (text.getOrNull(i + 1)?.isLetterOrDigit() == true || abbreviates(text, i))
 
         // The quotes being passed over, innermost first: the mark each ends at, in the direction of the scan
         val quotes = ArrayDeque<Char>()
@@ -145,6 +145,16 @@ data class SentenceParsing(
         return start to end
     }
 
+    /** Whether the full stop at [i] of [text] is an abbreviation's or an ordinal's (M. Dupont, am 24. Dezember), with the sentence going on after it */
+    private fun abbreviates(text: String, i: Int): Boolean {
+        if (text[i] != '.' || text.getOrNull(i + 1) != ' ') return false
+        val next = text.getOrNull(i + 2) ?: return false
+        var from = i
+        while (from > 0 && text[from - 1].isLetterOrDigit()) from--
+        val word = text.substring(from, i)
+        return next.isLowerCase() || word.length <= 2 && word.all(Char::isDigit) || word.length == 1 && word[0].isUpperCase() && word != "I" || word in ABBREVIATIONS
+    }
+
     /** As Yomitan's settings have it (sentenceParsing), so its settings files can be read */
     fun toJson(): JSONObject = JSONObject()
         .put("scanExtent", scanExtent)
@@ -154,6 +164,9 @@ data class SentenceParsing(
     companion object {
         /** Yomitan's: how far around the word a sentence is looked for */
         const val DEFAULT_EXTENT = 200
+
+        /** Titles and the like that a name follows, in the languages there are */
+        private val ABBREVIATIONS = setOf("Mr", "Mrs", "Ms", "Dr", "Prof", "St", "Sr", "Sra", "Srta", "Dra", "Mme", "Mlle", "MM", "Me", "Mgr", "Hr", "Fr", "Nr", "Bd", "vs", "bzw", "ca", "Sig", "Dott", "Avv", "Ing", "dr", "prof", "ul", "św")
 
         /** Yomitan's modes of what ends a sentence */
         val MODES = listOf("custom", "custom-no-newlines", "newlines", "none")
