@@ -22,6 +22,8 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.marks.KnownWords
+import de.niposch.yomitori.anki.YomitoriCards
+import de.niposch.yomitori.anki.VideoLink
 import de.niposch.yomitori.anki.AnkiDroidApi
 import de.niposch.yomitori.anki.AnkiSettings
 import de.niposch.yomitori.anki.CardCreator
@@ -277,11 +279,17 @@ class DictionaryLookup(
             if (error == null) Log.d(TAG, message) else Log.w(TAG, message, error)
         }
 
-        override fun documentTitle() = this@DictionaryLookup.documentTitle()
+        /** On Yomitori's cards the title is the link: it says the time the link opens at ([AnkiSettings.videoTime]) */
+        override fun documentTitle(): String {
+            val title = this@DictionaryLookup.documentTitle()
+            val time = playbackTime()
+            val settings = AnkiSettings(activity)
+            return if (time.isEmpty() || title.isEmpty() || !settings.videoTime || YomitoriCards.kind(settings.cardFormat) == null) title else "$title · $time"
+        }
 
         override fun selection() = this@DictionaryLookup.selection()
 
-        override fun pageUrl() = source().url.orEmpty()
+        override fun pageUrl() = VideoLink.of(source().url.orEmpty(), playbackTime(), AnkiSettings(activity).videoTime)
 
         override fun playbackTime() = source().playbackTime.orEmpty()
 

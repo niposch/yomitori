@@ -19,6 +19,7 @@ class NoteMemoryTest {
         val learn: Boolean = false,
         val r: Double? = null,
         val d: Double? = null,
+        val recent: Boolean = false,
     )
 
     private var notes: Map<Long, List<Card>> = emptyMap()
@@ -41,7 +42,7 @@ class NoteMemoryTest {
                 val value = when (prop) { "s" -> s; "r" -> r; "d" -> d; else -> ivl.toDouble() } ?: return false
                 return when (op) { ">=" -> value >= number.toDouble(); "<" -> value < number.toDouble(); else -> value > number.toDouble() }
             }
-            return when (term) { "-is:new" -> !new; "is:due" -> due; "is:learn" -> learn; else -> error("unknown search $term") }
+            return when (term) { "-is:new" -> !new; "is:due" -> due; "is:learn" -> learn; "introduced:30" -> recent; else -> error("unknown search $term") }
         }
         val found = notes.filter { (_, cards) -> cards.any { card -> terms.all { card.matches(it) } } }.keys
         JSONObject().put("result", JSONArray(found.toList())).put("error", JSONObject.NULL).toString()
@@ -73,14 +74,14 @@ class NoteMemoryTest {
     fun saysWhatElseTheSearchesFound() {
         notes = mapOf(
             1L to listOf(Card(s = 30.0, due = true, r = 0.82, d = 0.8)),
-            2L to listOf(Card(s = 2.0, learn = true, r = 0.6)),
+            2L to listOf(Card(s = 2.0, learn = true, r = 0.6, recent = true)),
             3L to listOf(Card(s = 200.0, r = 0.97, d = 0.3)),
         )
         val memory = search()
         assertEquals(NoteMemory(2, due = true, recallLow = true, hard = true), memory.getValue(1))
-        assertEquals(NoteMemory(0, learning = true, recallLow = true, recallVeryLow = true), memory.getValue(2))
+        assertEquals(NoteMemory(0, learning = true, recallLow = true, recallVeryLow = true, recent = true), memory.getValue(2))
         assertEquals(NoteMemory(4), memory.getValue(3))
-        assertEquals(11, searches.size)
+        assertEquals(12, searches.size)
     }
 
     @Test
@@ -95,17 +96,17 @@ class NoteMemoryTest {
         assertEquals(NoteMemory(3, byInterval = true), memory.getValue(2))
         assertNull(memory[3])
         assertTrue(searches.none { "prop:r" in it || "prop:d" in it })
-        assertEquals(14, searches.size)
+        assertEquals(15, searches.size)
         // Anki without FSRS's searches: theirs fail, so by interval too
         oldAnki = true
         searches.clear()
         assertEquals(memory, search())
-        assertEquals(14, searches.size)
+        assertEquals(15, searches.size)
     }
 
     @Test
     fun keepsAsJson() {
-        for (memory in listOf(NoteMemory(3, due = true, hard = true), NoteMemory(null, byInterval = true, learning = true), NoteMemory(5, recallLow = true, recallVeryLow = true))) {
+        for (memory in listOf(NoteMemory(3, due = true, hard = true, recent = true), NoteMemory(null, byInterval = true, learning = true), NoteMemory(5, recallLow = true, recallVeryLow = true))) {
             assertEquals(memory, NoteMemory.fromJson(JSONArray(memory.toJson().toString())))
         }
     }

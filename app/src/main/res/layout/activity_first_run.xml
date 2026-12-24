@@ -349,6 +349,48 @@
                 android:text="@string/first_skip" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/first_step_anki"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Yomitori.Text.Large"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/first_anki" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/first_anki_text"
+                android:textSize="18sp" />
+
+            <Button
+                android:id="@+id/first_anki_set_up"
+                style="@style/Yomitori.Button.Main"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/first_anki_set_up" />
+
+            <Button
+                android:id="@+id/first_skip_anki"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/first_skip" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/first_anki_later" />
+        </LinearLayout>
+
         <!-- The dictionaries on their way, under the steps after the first -->
         <LinearLayout
             android:id="@+id/first_downloads"

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How well a word is known (KnownWordsView): the marks' colours, green for known -->
+<resources>
+    <color name="known_well">#138A5E</color>
+    <color name="known_known">#28C85A</color>
+    <color name="known_learning">#FFA600</color>
+    <color name="known_new">#408CFF</color>
+</resources>

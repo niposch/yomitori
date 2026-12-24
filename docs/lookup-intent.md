@@ -119,7 +119,7 @@ Back, ✕, a swipe down or a tap beside the sheet closes the whole overlay, not 
 | `{sentence-audio}` | The line said aloud. Its file is stored in Anki only if a field has the marker |
 | `{screenshot}` and the other picture markers | The frame |
 | `{sentence}` | The text |
-| `{url}`, `{document-title}`, `{playback-time}` and what has them in it | The link, title and time |
+| `{url}`, `{document-title}`, `{playback-time}` and what has them in it | The link, title and time. A YouTube link opens the video from its start, unless *Settings → Anki → Video links open at the line* is on |
 
 ## In the code
 
