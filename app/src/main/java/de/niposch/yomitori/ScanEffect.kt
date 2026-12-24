@@ -1,31 +1,28 @@
 package de.niposch.yomitori
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.BlendMode
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.Shader
 import java.util.Random
+import kotlin.math.PI
+import kotlin.math.floor
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * What the screen does as the overlay opens, inside [ScanFrame]'s glow. There are several to try
- * out for now, chosen on the Scanner page; one is to stay.
+ * What the screen does as the overlay opens, inside [ScanFrame]'s glow: dots like a manga's
+ * screentone, in the glow's colours. There are several to try out for now, chosen on the Scanner
+ * page; one is to stay.
  */
 enum class ScanEffect(val label: Int) {
-    DOTS(R.string.scan_effect_dots),
-    PAPER(R.string.scan_effect_paper),
-    WAVES(R.string.scan_effect_waves),
-    PAUSE(R.string.scan_effect_pause),
-    LINE(R.string.scan_effect_line);
+    CLOUDS(R.string.scan_effect_clouds),
+    MIST(R.string.scan_effect_mist),
+    BREATH(R.string.scan_effect_breath),
+    SPARKLE(R.string.scan_effect_sparkle),
+    EVEN(R.string.scan_effect_even);
 
     companion object {
         private const val PREFS = "scan_effect"
@@ -34,7 +31,7 @@ enum class ScanEffect(val label: Int) {
         /** The one chosen, for every profile */
         fun chosen(context: Context): ScanEffect {
             val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-            return entries.firstOrNull { it.name == name } ?: DOTS
+            return entries.firstOrNull { it.name == name } ?: CLOUDS
         }
 
         fun choose(context: Context, effect: ScanEffect) =
@@ -44,65 +41,159 @@ enum class ScanEffect(val label: Int) {
 
 /** A texture over the whole screen, [draw]n as strongly as said: 0 is not at all, 1 is all of it */
 abstract class ScanTexture {
+    /** How strong it stays while OCR still reads */
+    abstract val trace: Float
+
+    /** How much longer than usual it takes to come and go */
+    abstract val pace: Float
+
+    /** Whether it moves by itself, as [draw]'s seconds go by, and not only as it comes and goes */
+    abstract val moves: Boolean
+
     /** The screen is this big now */
     abstract fun size(w: Float, h: Float)
-    abstract fun draw(canvas: Canvas, strength: Float)
+    abstract fun draw(canvas: Canvas, strength: Float, seconds: Float)
 }
 
-/** Washi laid over the screen: a warm sheet with long fibres in it, that the text shows through */
-class PaperTexture(private val dp: Float, private val cream: Int, private val ink: Int) : ScanTexture() {
-    private val area = RectF()
-    private val sheet = Paint().apply { color = cream }
-    private val fibres = Paint().apply { shader = BitmapShader(tile(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
+/**
+ * Dots only where a cloud of noise is thick enough, bigger the thicker it is. The clouds grow and
+ * shrink with the effect, and drift and change shape meanwhile; they're others at every scan.
+ */
+class CloudsTexture(private val dp: Float, private val from: Int, private val to: Int, private val effect: ScanEffect) : ScanTexture() {
+    override val trace = 0.55f
+    override val pace = 1.5f
+    override val moves = true
 
-    override fun size(w: Float, h: Float) = area.set(0f, 0f, w, h)
+    private val random = Random()
+    private val noise = Noise(random)
+    private var width = 0f
+    private var height = 0f
+    private val fine = effect == ScanEffect.SPARKLE
 
-    override fun draw(canvas: Canvas, strength: Float) {
-        sheet.alpha = (0x4D * strength).toInt()
-        canvas.drawRect(area, sheet)
-        fibres.alpha = (0xFF * strength).toInt()
-        canvas.drawRect(area, fibres)
+    // For each dot: where it is, how far from the edge (0) to the middle (1), and a number of its own
+    private var xs = FloatArray(0)
+    private var ys = FloatArray(0)
+    private var depths = FloatArray(0)
+    private var own = FloatArray(0)
+    private var cell = 0f
+
+    /** The dots by size, as x, y, x, y…, to draw each size at once */
+    private var bySize = emptyArray<FloatArray>()
+    private val counts = IntArray(SIZES)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+
+    override fun size(w: Float, h: Float) {
+        // The same dots as before, not others in the middle of it
+        if (w == width && h == height) return
+        width = w
+        height = h
+        // No more dots on a tablet than are drawn in time
+        cell = maxOf((if (fine) 12f else 15f) * dp, sqrt(w * h * 2 / MOST))
+        val dots = ArrayList<FloatArray>()
+        val deepest = min(w, h) / 2
+        var row = 0
+        var y = 0f
+        while (y <= h) {
+            var x = if (row % 2 == 0) 0f else cell / 2
+            while (x <= w) {
+                val number = random.nextFloat()
+                // Sparkling ones stand further apart, and not in rows
+                if (!fine || number < 0.45f) {
+                    val off = if (fine) cell * 0.3f else 0f
+                    dots += floatArrayOf(x + (random.nextFloat() - 0.5f) * off, y + (random.nextFloat() - 0.5f) * off, minOf(x, y, w - x, h - y).coerceAtLeast(0f) / deepest, random.nextFloat())
+                }
+                x += cell
+            }
+            y += cell / 2
+            row++
+        }
+        xs = FloatArray(dots.size) { dots[it][0] }
+        ys = FloatArray(dots.size) { dots[it][1] }
+        depths = FloatArray(dots.size) { dots[it][2] }
+        own = FloatArray(dots.size) { dots[it][3] }
+        bySize = Array(SIZES) { FloatArray(dots.size * 2) }
+        paint.shader = LinearGradient(0f, 0f, w, h, from, to, Shader.TileMode.CLAMP)
+        paint.alpha = if (fine) 0xB0 else 0x80
     }
 
-    /** Light and dark fibres, so they show on light and dark apps; those over an edge go on at the other side */
-    private fun tile(): Bitmap {
-        val size = (TILE * dp).toInt()
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val random = Random(7) // the same sheet every time
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
+    override fun draw(canvas: Canvas, strength: Float, seconds: Float) {
+        counts.fill(0)
+        val wide = 1 / ((if (effect == ScanEffect.BREATH) 170f else 130f) * dp)
+        // Two breaths while it's there, the clouds much bigger and smaller
+        val swell = if (effect == ScanEffect.BREATH) 0.84f - 0.16f * sin((seconds / BREATH_SECONDS + 0.25f) * 2 * PI.toFloat()) else 1f
+        val thin = 1 - COVER * sqrt(strength) * swell
+        val drift = seconds * 0.22f
+        val change = seconds * (if (fine) 0.7f else 0.5f)
+        for (i in xs.indices) {
+            var thick = noise.at(xs[i] * wide + drift, ys[i] * wide - drift * 0.6f, change)
+            if (effect == ScanEffect.MIST) thick += 0.20f - 0.75f * depths[i]
+            var size = ((thick - thin) / SOFT).coerceIn(0f, 1f)
+            if (size == 0f) continue
+            if (fine) size *= 0.15f + 0.85f * twinkle(seconds * 1.3f + own[i])
+            val level = (size * SIZES).toInt().coerceAtMost(SIZES - 1)
+            val at = counts[level]
+            bySize[level][at] = xs[i]
+            bySize[level][at + 1] = ys[i]
+            counts[level] = at + 2
         }
-        val path = Path()
-        repeat(FIBRES) { i ->
-            // Every fourth is long; each bends a little to one side
-            val length = (if (i % 4 == 0) 34 + random.nextFloat() * 30 else 5 + random.nextFloat() * 9) * dp
-            val bend = (random.nextFloat() - 0.5f) * length * 0.7f
-            val x = random.nextFloat() * size
-            val y = random.nextFloat() * size
-            val angle = random.nextFloat() * 360
-            path.rewind()
-            path.moveTo(-length / 2, 0f)
-            path.cubicTo(-length / 6, bend, length / 6, bend, length / 2, bend * 0.2f)
-            val light = i % 8 < 4
-            paint.color = if (light) cream else ink
-            paint.alpha = if (light) 0x70 else 0x30
-            paint.strokeWidth = (0.6f + random.nextFloat() * 0.5f) * dp
-            for (dx in -1..1) for (dy in -1..1) {
-                canvas.save()
-                canvas.translate(x + dx * size, y + dy * size)
-                canvas.rotate(angle)
-                canvas.drawPath(path, paint)
-                canvas.restore()
-            }
+        val biggest = cell * (if (fine) 0.42f else 0.56f)
+        for (level in 0 until SIZES) if (counts[level] > 0) {
+            paint.strokeWidth = biggest * (level + 1) / SIZES
+            canvas.drawPoints(bySize[level], 0, counts[level], paint)
         }
-        return bitmap
+    }
+
+    /** A light that comes on briefly and goes, once in every whole [turn] */
+    private fun twinkle(turn: Float): Float {
+        val wave = sin(turn * PI.toFloat())
+        return wave * wave * wave * wave
     }
 
     private companion object {
-        const val TILE = 160f
-        const val FIBRES = 120
+        const val MOST = 5000f
+        const val SIZES = 16
+
+        /** How far into the noise the clouds reach at their biggest: about half of the screen has dots then, most of them tiny */
+        const val COVER = 0.54f
+
+        /** From a cloud's rim, where dots are tiny, to where they're biggest */
+        const val SOFT = 0.36f
+        const val BREATH_SECONDS = 0.9f
+    }
+}
+
+/** Smooth noise from 0 to 1, mostly around a half, in two sizes; [at] changes slowly along all three */
+private class Noise(random: Random) {
+    private val values = FloatArray(SIZE * SIZE * SIZE) { random.nextFloat() }
+
+    fun at(x: Float, y: Float, z: Float): Float {
+        val both = 0.7f * smooth(x, y, z) + 0.3f * smooth(x * 2.3f + 5.2f, y * 2.3f + 1.7f, z * 1.6f + 3.1f)
+        // Averaging pulls it to the middle: out again, or there'd be hardly a cloud
+        return (0.5f + (both - 0.5f) * 1.5f).coerceIn(0f, 1f)
+    }
+
+    private fun smooth(x: Float, y: Float, z: Float): Float {
+        val x0 = floor(x).toInt()
+        val y0 = floor(y).toInt()
+        val z0 = floor(z).toInt()
+        val fx = ease(x - x0)
+        val fy = ease(y - y0)
+        val fz = ease(z - z0)
+        fun plane(zi: Int) = mix(
+            mix(value(x0, y0, zi), value(x0 + 1, y0, zi), fx),
+            mix(value(x0, y0 + 1, zi), value(x0 + 1, y0 + 1, zi), fx),
+            fy,
+        )
+        return mix(plane(z0), plane(z0 + 1), fz)
+    }
+
+    private fun value(x: Int, y: Int, z: Int) = values[((x and MASK) * SIZE + (y and MASK)) * SIZE + (z and MASK)]
+    private fun ease(t: Float) = t * t * (3 - 2 * t)
+    private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+    private companion object {
+        const val SIZE = 16 // a power of two, for MASK
+        const val MASK = SIZE - 1
     }
 }
 
@@ -110,7 +201,11 @@ class PaperTexture(private val dp: Float, private val cream: Int, private val in
  * A manga's screentone: dots that grow out of the glow at the edges inwards, smaller the further
  * in, and shrink back into it
  */
-class DotsTexture(private val dp: Float, private val from: Int, private val to: Int) : ScanTexture() {
+class EvenDotsTexture(private val dp: Float, private val from: Int, private val to: Int) : ScanTexture() {
+    override val trace = 0.4f
+    override val pace = 1f
+    override val moves = false
+
     /** The dots as far from the edge as each other, as x, y, x, y…; the first are at the edge */
     private var rows: List<FloatArray> = emptyList()
     private var cell = 0f
@@ -138,7 +233,7 @@ class DotsTexture(private val dp: Float, private val from: Int, private val to: 
         paint.alpha = 0x73
     }
 
-    override fun draw(canvas: Canvas, strength: Float) {
+    override fun draw(canvas: Canvas, strength: Float, seconds: Float) {
         for ((i, dots) in rows.withIndex()) {
             val depth = i / (ROWS - 1f)
             val grown = ((strength * (1 + LAG) - depth * LAG)).coerceIn(0f, 1f)
@@ -156,79 +251,5 @@ class DotsTexture(private val dp: Float, private val from: Int, private val to: 
 
         /** How much later the middle's dots grow than the edge's */
         const val LAG = 0.8f
-    }
-}
-
-/** Seigaiha, the waves on Japanese cloth and pottery, in the glow's colours: they come up a little and sink again */
-class WavesTexture(private val dp: Float, private val from: Int, private val to: Int) : ScanTexture() {
-    private val area = RectF()
-    private val paint = Paint()
-    private val tile = BitmapShader(tile(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-
-    override fun size(w: Float, h: Float) {
-        area.set(0f, 0f, w, h + RISE * dp)
-        paint.shader = ComposeShader(LinearGradient(0f, 0f, w, h, from, to, Shader.TileMode.CLAMP), tile, BlendMode.DST_IN)
-    }
-
-    override fun draw(canvas: Canvas, strength: Float) {
-        paint.alpha = (0x80 * strength).toInt()
-        canvas.save()
-        canvas.translate(0f, (1 - strength) * RISE * dp - RISE * dp)
-        canvas.drawRect(area, paint)
-        canvas.restore()
-    }
-
-    /** One fan and the halves beside it, each row over the one above, drawn as opaque lines on nothing */
-    private fun tile(): Bitmap {
-        val r = (RADIUS * dp).toInt().toFloat()
-        val bitmap = Bitmap.createBitmap((2 * r).toInt(), r.toInt(), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.CLEAR }
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1.6f * dp
-            color = Color.WHITE
-        }
-        // Rows are half a radius apart, and every other one half a fan to the side
-        for (row in 0..4) {
-            val y = row * r / 2
-            for (i in -1..2) {
-                val x = i * 2 * r + if (row % 2 == 0) 0f else r
-                canvas.drawCircle(x, y, r, clear)
-                for (ring in 1..3) canvas.drawCircle(x, y, r * ring / 3 - line.strokeWidth / 2, line)
-            }
-        }
-        return bitmap
-    }
-
-    private companion object {
-        const val RADIUS = 26f
-        const val RISE = 10f
-    }
-}
-
-/**
- * The screen held for a moment: its colours go, but not how light or dark they are, so text stays
- * as readable, and come back. Over the live app instead of its picture there are no colours to
- * take in this window, so a thin grey goes over it ([overPicture]).
- */
-class PauseTexture(private val overPicture: () -> Boolean) : ScanTexture() {
-    private val area = RectF()
-    private val grey = Paint().apply {
-        color = Color.GRAY
-        blendMode = BlendMode.SATURATION
-    }
-    private val veil = Paint().apply { color = Color.GRAY }
-
-    override fun size(w: Float, h: Float) = area.set(0f, 0f, w, h)
-
-    override fun draw(canvas: Canvas, strength: Float) {
-        if (overPicture()) {
-            grey.alpha = (0xFF * strength).toInt()
-            canvas.drawRect(area, grey)
-        }
-        // A little of it over the picture too, for one that's black and white already
-        veil.alpha = ((if (overPicture()) 0x2E else 0x59) * strength).toInt()
-        canvas.drawRect(area, veil)
     }
 }
