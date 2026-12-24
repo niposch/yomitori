@@ -61,7 +61,7 @@ abstract class ScanTexture {
  */
 class CloudsTexture(private val dp: Float, private val from: Int, private val to: Int, private val effect: ScanEffect) : ScanTexture() {
     override val trace = 0.55f
-    override val pace = 1.5f
+    override val pace = if (effect == ScanEffect.BREATH) 2f else 1.5f // time for two breaths
     override val moves = true
 
     private val random = Random()
@@ -158,7 +158,7 @@ class CloudsTexture(private val dp: Float, private val from: Int, private val to
 
         /** From a cloud's rim, where dots are tiny, to where they're biggest */
         const val SOFT = 0.36f
-        const val BREATH_SECONDS = 0.9f
+        const val BREATH_SECONDS = 0.85f
     }
 }
 
