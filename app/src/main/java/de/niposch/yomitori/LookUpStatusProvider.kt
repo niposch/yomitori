@@ -9,8 +9,10 @@ import android.util.Log
 import de.niposch.yomitori.dictionary.DictionaryDb
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.downloads.Downloads
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.settings.Profiles
+import de.niposch.yomitori.settings.withProfile
 import de.niposch.yomitori.translation.OnDeviceTranslation
-import de.niposch.yomitori.translation.TargetLanguage
 
 /**
  * For an app that sends its text ([LookUpTextActivity]): whether a lookup would find anything, so it
@@ -24,13 +26,19 @@ class LookUpStatusProvider : ContentProvider() {
         val context = context ?: return null
         return when (method) {
             "status" -> Bundle().apply {
-                putStringArray("READY", if (DictionaryDb.get(context).hasWords()) arrayOf("ja") else emptyArray())
+                val dictionaries = DictionaryDb.get(context)
+                val ready = Profiles(context).list().filter { dictionaries.hasWords(profile = it.id) }.map { it.language }
+                putStringArray("READY", ready.distinct().toTypedArray())
                 putBoolean("COMING", Downloads.wordsComing)
             }
             "translate" -> translate(context, arg ?: return null, extras ?: return null)
-            "words" -> if (!fromKikitori()) null else texts(extras)?.let { VideoWords.words(context, it) }
-            "meanings" -> VideoWords.meanings(context, extras?.getStringArray("WORDS") ?: return null, extras.getStringArray("READINGS") ?: return null)
-            "grammar" -> if (!fromKikitori()) null else texts(extras)?.let { VideoWords.grammar(context, it) }
+            "words" -> if (!fromKikitori()) null else texts(extras)?.let { inJapanese(context) { VideoWords.words(context, it) } }
+            "meanings" -> {
+                val words = extras?.getStringArray("WORDS") ?: return null
+                val readings = extras.getStringArray("READINGS") ?: return null
+                inJapanese(context) { VideoWords.meanings(context, words, readings) }
+            }
+            "grammar" -> if (!fromKikitori()) null else texts(extras)?.let { inJapanese(context) { VideoWords.grammar(context, it) } }
             else -> null
         }
     }
@@ -38,17 +46,22 @@ class LookUpStatusProvider : ContentProvider() {
     /** What someone knows is personal: only for Kikitori. Android vouches for the name being the caller's */
     private fun fromKikitori() = callingPackage in KIKITORI
 
+    /** [answer] by the dictionaries, settings and cards of the profile for Japanese, whichever is in use; null if none is for it */
+    private fun inJapanese(context: Context, answer: () -> Bundle?): Bundle? =
+        Profiles(context).forLanguage(Language.JAPANESE.code, callingPackage)?.let { withProfile(it, answer) }
+
     /** The TEXTS of [extras], if they're Japanese and not too many */
     private fun texts(extras: Bundle?): List<String>? {
-        if (extras?.getString("LANGUAGE") != TargetLanguage.JAPANESE) return null
+        if (extras?.getString("LANGUAGE") != Language.JAPANESE.code) return null
         return extras.getStringArray("TEXTS")?.takeIf { it.size <= MOST_TEXTS }?.map { it.take(MOST_CHARACTERS) }
     }
 
     /** The TEXTS in [target], by the models that are on the phone already; null if they aren't */
     private fun translate(context: Context, target: String, extras: Bundle): Bundle? {
         val texts = extras.getStringArray("TEXTS")?.takeIf { it.size <= MOST_TEXTS } ?: return null
-        if (extras.getString("LANGUAGE") != TargetLanguage.JAPANESE || target == TargetLanguage.JAPANESE) return null
-        return runCatching { OnDeviceTranslation.translateAll(context, texts.map { it.take(MOST_CHARACTERS) }, target, allowDownload = false) }
+        val source = Language.find(extras.getString("LANGUAGE")) ?: return null
+        val into = Language.find(target)?.takeIf { it != source } ?: return null
+        return runCatching { OnDeviceTranslation.translateAll(context, texts.map { it.take(MOST_CHARACTERS) }, into.code, allowDownload = false, source = source.code) }
             .onFailure { Log.i("YomitoriStatus", "Not translated: ${it.message}") }.getOrNull()
             ?.let { Bundle().apply { putStringArray("TEXTS", it.toTypedArray()) } }
     }
@@ -60,7 +73,7 @@ class LookUpStatusProvider : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
 
     private companion object {
-        val KIKITORI = setOf("de.niposch.kikitori", "de.niposch.kikitori.debug", "de.niposch.kikitori.languages", "de.niposch.kikitori.ready")
+        val KIKITORI = setOf("de.niposch.kikitori", "de.niposch.kikitori.debug")
         const val MOST_TEXTS = 100
         const val MOST_CHARACTERS = 500
     }

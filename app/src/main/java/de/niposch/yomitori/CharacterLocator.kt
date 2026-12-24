@@ -7,10 +7,11 @@ package de.niposch.yomitori
  * the word in the panel instead.
  */
 object CharacterLocator {
-    /** Index into [block]'s text of the character at screen point ([x], [y]) ([CharacterHit]). */
+    /** Index into [block]'s text of the character at screen point ([x], [y]) ([CharacterHit]): never a space, a tap on one is meant for the word beside it. */
     fun characterAt(block: TextBlock, x: Int, y: Int): Int? {
         val characters = block.characters ?: return null
-        val best = CharacterHit.at(characters.map { it?.boxF() }, x.toFloat(), y.toFloat()) ?: return null
+        val boxes = characters.mapIndexed { i, box -> box?.takeUnless { block.text.getOrNull(i - block.textOffset)?.isWhitespace() == true }?.boxF() }
+        val best = CharacterHit.at(boxes, x.toFloat(), y.toFloat()) ?: return null
         val offset = best - block.textOffset
         return offset.takeIf { it in block.text.indices }
     }

@@ -1,5 +1,6 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.language.ActiveLanguage
 import android.accessibilityservice.AccessibilityService
 import android.app.assist.AssistStructure
 import android.graphics.Rect
@@ -15,7 +16,6 @@ import android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTE
 import android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX
 import android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
 import android.view.accessibility.AccessibilityWindowInfo
-import de.niposch.yomitori.japanese.Japanese
 
 /**
  * The text on screen, and what the app it's from showed about where it's from (for cards).
@@ -257,7 +257,7 @@ object AccessibilityCapture {
     /**
      * Where each character of [text] is on screen, so a tap on a box can look up the word under it
      * (CharacterLocator). Asked for now, while the app is visible: once the overlay covers it,
-     * Android no longer lets the service query its window. Only for Japanese text, to keep the
+     * Android no longer lets the service query its window. Only for text in a language read, to keep the
      * capture quick; null if the app doesn't report positions.
      *
      * Apps built on AndroidX's accessibility classes, Chrome and its WebView among them, offer
@@ -266,7 +266,7 @@ object AccessibilityCapture {
      */
     private fun characterBounds(node: AccessibilityNodeInfo, text: String): List<BoxF?>? {
         val keys = listOf(FRAMEWORK_KEYS, COMPAT_KEYS).firstOrNull { it.key in node.availableExtraData } ?: return null
-        if (text.none(Japanese::isJapanese)) return null
+        if (ActiveLanguage.learned().none { it.hasText(text) }) return null
         val args = Bundle().apply {
             putInt(keys.start, 0)
             putInt(keys.length, minOf(text.length, MAX_CHARACTERS))

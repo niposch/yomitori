@@ -1,5 +1,7 @@
 package de.niposch.yomitori.assist
 
+import de.niposch.yomitori.settings.withProfile
+import de.niposch.yomitori.settings.Profiles
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -104,7 +106,9 @@ class YomitoriSession(context: Context) : VoiceInteractionSession(context) {
         if (launched || !state.isFocused) return
         launched = true
         val capture = state.assistStructure?.let(AssistStructureCapture::capture)
-        CaptureStore.update(capture?.blocks.orEmpty(), via = CaptureStore.VIA_ASSISTANT)
+        withProfile(Profiles(context).forApp(state.assistStructure?.activityComponent?.packageName)) {
+            CaptureStore.update(capture?.blocks.orEmpty(), via = CaptureStore.VIA_ASSISTANT)
+        }
         CaptureStore.source = capture?.source ?: ScreenSource()
         CaptureStore.sourcePackage = state.assistStructure?.activityComponent?.packageName
         launch()

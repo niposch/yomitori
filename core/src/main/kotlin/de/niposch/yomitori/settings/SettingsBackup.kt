@@ -33,6 +33,7 @@ object SettingsBackup {
         val apps: Set<String>,
         val preferences: Map<String, Map<String, Any?>>,
         val dictionaries: List<DictionaryState>,
+        val language: String = "ja",
     )
 
     /** A settings file read: the default profile's [preferences] and [dictionaries], and all [profiles] (none in a file of one profile's settings) */
@@ -57,7 +58,7 @@ object SettingsBackup {
             .put("preferences", filesJson(default.preferences, includeKeys))
             .put("dictionaries", dictionariesJson(default.dictionaries))
             .put("profiles", JSONArray(profiles.mapIndexed { i, profile ->
-                JSONObject().put("name", profile.name).put("apps", JSONArray(profile.apps.sorted())).also {
+                JSONObject().put("name", profile.name).put("apps", JSONArray(profile.apps.sorted())).put("language", profile.language).also {
                     if (i > 0) it.put("preferences", filesJson(profile.preferences, includeKeys)).put("dictionaries", dictionariesJson(profile.dictionaries))
                 }
             }))
@@ -94,6 +95,7 @@ object SettingsBackup {
                 List(apps.length()) { apps.getString(it) }.toSet(),
                 if (i == 0) preferences else parseFiles(o),
                 if (i == 0) dictionaries else parseDictionaries(o),
+                o.optString("language").ifEmpty { "ja" },
             )
         }
         return Backup(preferences, dictionaries, json.optBoolean("includesKeys"), json.optString("app"), json.optString("exported"), profiles)

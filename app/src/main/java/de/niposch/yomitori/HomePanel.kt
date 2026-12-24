@@ -1,5 +1,7 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.settings.Languages
+import de.niposch.yomitori.language.ActiveLanguage
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.AlertDialog
@@ -56,7 +58,8 @@ class HomePanel(private val activity: Activity) {
         orientation = LinearLayout.VERTICAL
         addView(notices)
         addView(LinearLayout(activity).apply {
-            tile(R.drawable.ic_kanji, R.string.kanji_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
+            // Only Japanese has the lists it's made of
+            if (ActiveLanguage.current.isJapanese) tile(R.drawable.ic_kanji, R.string.kanji_title, R.color.look_tile_yellow) { KanjiActivity.intent(activity) }
             tile(R.drawable.ic_translate, R.string.translate_title, R.color.look_tile_teal) { TranslateActivity.intent(activity) }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         addView(LinearLayout(activity).apply {
@@ -271,6 +274,15 @@ class HomePanel(private val activity: Activity) {
         duplicatesPrefs().getStringSet(hiddenKey(), null).orEmpty().mapNotNullTo(HashSet(), String::toLongOrNull)
 
     companion object {
+        /** Asks which languages are learned, and shows [activity] anew with them; new ones are set up */
+        fun changeLanguages(activity: Activity) = Languages.choose(activity) { new ->
+            // The first of the new ones is what's read, to try it
+            new.firstOrNull()?.let { Languages.learn(activity, it) }
+            // Home once more, with that language's settings
+            activity.startActivity(Intent(activity, SearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            if (new.isNotEmpty()) activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_DICTIONARIES, new))
+        }
+
         private const val TAG = "YomitoriHome"
 
         /** Dictionaries were downloaded since Yomitori was opened: the home screen offers to try it */

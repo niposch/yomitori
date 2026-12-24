@@ -35,6 +35,7 @@ import de.niposch.yomitori.dictionary.Wildcard
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.KanjiParts
 import de.niposch.yomitori.japanese.KanjiStrokes
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.stats.LookupHistory
 import de.niposch.yomitori.stats.WordComments
 import org.json.JSONArray
@@ -382,7 +383,7 @@ class LookupSession(
 
     // The HTML itself is made on the lookup thread.
     val html = ResultsHtml(
-        colors, { settings.aliases }, { kanjiParts }, { kanjiStrokes }, dictionaries::summaries, settings::look, exampleSources = { anki.exampleSources },
+        colors, { settings.aliases }, { kanjiParts.takeIf { ActiveLanguage.current.isJapanese } }, { kanjiStrokes.takeIf { ActiveLanguage.current.isJapanese } }, dictionaries::summaries, settings::look, exampleSources = { anki.exampleSources },
         collapsible = { settings.definitionsCollapsible }, kanjiByDictionary = { settings.kanjiByDictionary }, deckWords = host::deckWords, kanjiRule = host::kanjiRule, wordRule = host::wordRule,
         headwordMarks = { settings.headwordMarks(dictionaries.enabledDictionaries().map { it.title }) },
         existingForms = dictionaries::existingForms, commonestFirst = translator::commonestFirst,
@@ -443,7 +444,7 @@ class LookupSession(
 
     private fun waitsForWords() = host.wordsComing() && !dictionaries.hasWords()
 
-    private val splitter = WordSplitter(translator) { host.grammar()?.split }
+    private val splitter = WordSplitter(translator, morphemes = { host.grammar()?.split })
 
     /** [text] in words with their readings, on the lookup thread */
     private fun words(text: String): List<List<Furigana.Segment>> = splitter.split(text)
@@ -589,7 +590,7 @@ class LookupSession(
 
     /** The constructions of the sentence [result]'s word is in, in [text]; null if there are none to point out */
     private fun grammarOf(text: String, result: LookupResult): ResultsHtml.GrammarNotes? {
-        if (!settings.grammar || result.terms.isEmpty() || result.start !in text.indices || result.end > text.length) return null
+        if (!settings.grammar || !ActiveLanguage.current.isJapanese || result.terms.isEmpty() || result.start !in text.indices || result.end > text.length) return null
         val (from, to) = settings.sentenceParsing.sentence(text, result.start, result.end)
         val sentence = text.substring(from, to)
         val found = (host.grammar() ?: return null).near(sentence, result.start - from, result.end - from, settings.knownGrammar).ifEmpty { return null }
@@ -1446,9 +1447,9 @@ class LookupSession(
      * word, or switched, before it.
      */
     private fun showExamples(word: String, reading: String) {
-        val corpus = ExampleCorpus.installed?.takeIf { ExampleSentences.TATOEBA in anki.exampleSources }
+        val corpus = ExampleCorpus.installed?.takeIf { ActiveLanguage.current.isJapanese && ExampleSentences.TATOEBA in anki.exampleSources }
         val sources = anki.exampleSources
-        val key = sources.joinToString(",") + "\n" + word + "\n" + reading + "\n" + (corpus != null)
+        val key = listOf(ActiveLanguage.current.code, sources.joinToString(","), word, reading, "").joinToString("\n") + (corpus != null)
         fun show(examples: String) = host.onMain { host.runScript("setExamples(${JSONObject.quote(word)}, ${JSONObject.quote(examples)})") }
         synchronized(examplesShown) { examplesShown[key] }?.let { show(it); return }
         if (!examplesAsked.add(key)) return

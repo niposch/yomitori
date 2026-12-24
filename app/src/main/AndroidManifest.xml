@@ -74,6 +74,7 @@
     </queries>
 
     <application
+        android:name=".YomitoriApp"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -226,7 +227,7 @@
             <meta-data android:name="de.niposch.yomitori.lookup.VERSION" android:value="${lookUpVersion}" />
             <meta-data android:name="de.niposch.yomitori.lookup.MIN_VERSION" android:value="${lookUpMinVersion}" />
             <!-- The languages it looks words up in, with commas between them -->
-            <meta-data android:name="de.niposch.yomitori.lookup.LANGUAGES" android:value="ja" />
+            <meta-data android:name="de.niposch.yomitori.lookup.LANGUAGES" android:value="ja,en,es,fr,de,it,ko,zh,pt,ru,nl,sv,tr,pl,el,uk,cs,id" />
             <intent-filter>
                 <action android:name="de.niposch.yomitori.action.LOOK_UP" />
                 <category android:name="android.intent.category.DEFAULT" />

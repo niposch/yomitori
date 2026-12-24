@@ -1,5 +1,12 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.settings.Profiles
+import de.niposch.yomitori.translation.TranslationSettings
+import de.niposch.yomitori.translation.TargetLanguage
+import de.niposch.yomitori.settings.languageName
+import de.niposch.yomitori.dictionary.WordsWith
+import de.niposch.yomitori.language.Words
+import de.niposch.yomitori.language.ActiveLanguage
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -56,6 +63,9 @@ import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.marks.MarkStyle
 import de.niposch.yomitori.marks.MarkedTextView
 import de.niposch.yomitori.settings.ActiveProfile
+import de.niposch.yomitori.settings.Languages
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.LanguageGuess
 import de.niposch.yomitori.settings.SearchHistory
 import de.niposch.yomitori.settings.activeProfile
 import de.niposch.yomitori.settings.profilePreferences
@@ -96,6 +106,7 @@ class SearchActivity : Activity() {
     private lateinit var padPlace: FrameLayout
     private lateinit var scopeRow: LinearLayout
     private lateinit var scopeLabel: TextView
+    private lateinit var chips: LanguageChips
 
     /** On a tablet on its side, home stays at the left, with the results beside it */
     private val beside by lazy { sideBySide }
@@ -142,6 +153,27 @@ class SearchActivity : Activity() {
 
     /** The profile in use when the search was opened (the overlay's, the settings pages'), for as long as it's open */
     private lateinit var profile: ActiveProfile.Use
+
+    /** The default profile and its language as the page was made, and whether the page is that one's */
+    private var madeFor: Pair<Int, String>? = null
+    private var madeForDefault = false
+
+    /** The profile the page is to have once it's made again: another language was chosen, or is that of the text searched */
+    private var next: Int? = null
+
+    /** The profile of the language [text] is in, if it's another one learned than the one read here */
+    private fun profileFor(text: String): Int? {
+        val guess = LanguageGuess.of(text, ActiveLanguage.learned(), ActiveLanguage.current)
+        return if (guess == ActiveLanguage.current) null else Profiles(this).forLanguage(guess.code, null)
+    }
+
+    /** Reads [language] from now on, with what's searched searched in it */
+    private fun read(language: Language) {
+        next = Languages.learn(this, language)
+        recreate()
+    }
+
+    private fun home() = Profiles(this).let { it.default to it.language(it.default) }
 
     /** New text on the clipboard is searched when the page comes to the front ([pasteClipboard]) */
     private var autoPaste: Boolean
@@ -198,13 +230,20 @@ class SearchActivity : Activity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        profile = ActiveProfile.use(activeProfile())
+        profile = ActiveProfile.use(savedInstanceState?.getInt(STATE_PROFILE, -1)?.takeIf { it >= 0 && Profiles(this).get(it) != null } ?: activeProfile())
+        // Text handed over is searched in the language it's in
+        if (savedInstanceState == null) handedText(intent)?.let(::profileFor)?.let {
+            profile.release()
+            profile = ActiveProfile.use(it)
+        }
+        madeFor = home()
+        madeForDefault = profile.profile == Profiles(this).default
         lookup = DictionaryLookup(this, { source }, { null })
         lookup.onTileSearch = { word, reading -> searchWord(word, reading) }
         val pad = dp(16f)
 
         input = EditText(this).apply {
-            setHint(R.string.search_hint)
+            hint = if (ActiveLanguage.current.isJapanese) getString(R.string.search_hint) else getString(R.string.search_hint_other, languageName(), TargetLanguage.of(TranslationSettings(this@SearchActivity).target).name)
             textSize = 17f
             isSingleLine = true
             background = null
@@ -265,7 +304,8 @@ class SearchActivity : Activity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { marginStart = pad })
             addView(input, LinearLayout.LayoutParams(0, dp(54f), 1f))
-            addView(draw)
+            // Kanji and kana are what it knows
+            if (ActiveLanguage.current.isJapanese) addView(draw)
             addView(clear)
             addView(camera)
         }
@@ -291,6 +331,8 @@ class SearchActivity : Activity() {
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(iconButton(R.drawable.ic_settings, getString(R.string.settings_title)) { startActivity(MainActivity.Pages.settings(this@SearchActivity)) })
         }
+
+        chips = LanguageChips(this, ::read)
 
         // "Only in Jitendex, 大辞林" while dictionaries are chosen, with All to search them all again
         scopeLabel = TextView(this).apply {
@@ -381,7 +423,7 @@ class SearchActivity : Activity() {
         queryScroll.addView(queryView)
         queryScroll.visibility = View.GONE
         // Translates what was searched
-        translation = TranslationStrip(this) { queryView.text.toString().trim().takeIf { it.any(Japanese::isJapanese) } }
+        translation = TranslationStrip(this) { queryView.text.toString().trim().takeIf(ActiveLanguage.current::hasText) }
 
         message = TextView(this).apply {
             textSize = 16f
@@ -411,6 +453,7 @@ class SearchActivity : Activity() {
             fun LinearLayout.row(view: View) = addView(view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = pad / 4 })
             addView(searchRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad / 2 })
+            addView(chips, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad / 2 })
             row(scopeRow)
             row(pasted)
             val found = if (!beside) this else LinearLayout(this@SearchActivity).apply {
@@ -483,6 +526,7 @@ class SearchActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         scope?.let { outState.putStringArrayList(STATE_SCOPE, ArrayList(it)) }
+        outState.putInt(STATE_PROFILE, next ?: profile.profile)
         outState.putString(STATE_STEPS, steps.save(lookup.scrollY))
         outState.putBoolean(STATE_DRAWING, drawing)
     }
@@ -540,6 +584,8 @@ class SearchActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Another language was chosen, or set up, since this page was made for the default profile's
+        if (madeForDefault && home() != madeFor) return recreate()
         profile.resume()
         resumedAt = System.currentTimeMillis()
         Downloads.listeners += home.downloadsChanged
@@ -611,6 +657,20 @@ class SearchActivity : Activity() {
         cameWithText = true
         linked = word?.let { it to link?.getQueryParameter("reading").orEmpty().trim() }
         searchFor(text.toString().trim(), handed = true)
+        inItsLanguage(text.toString())
+    }
+
+    /** The page made again in the language of [text], just searched, if it's another one learned */
+    private fun inItsLanguage(text: String) {
+        next = profileFor(text) ?: return
+        main.post(::recreate)
+    }
+
+    /** The text [intent] hands over, if any */
+    private fun handedText(intent: Intent): String? {
+        val link = intent.data?.takeIf { it.scheme == "yomitori" || it.scheme == "hiroi" }
+        return intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() ?: intent.getStringExtra(EXTRA_QUERY)
+            ?: link?.getQueryParameter("q") ?: link?.getQueryParameter("term")
     }
 
     /**
@@ -647,7 +707,7 @@ class SearchActivity : Activity() {
         if (!description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) && !description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)) return
         if (android.os.Build.VERSION.SDK_INT >= 33 && description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true) return
         val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()?.trim() ?: return
-        if (text.isEmpty() || text.length > MAX_PASTED || text.none(Japanese::isJapanese) || text == input.text.toString().trim()) return
+        if (text.isEmpty() || text.length > MAX_PASTED || ActiveLanguage.learned().none { it.hasText(text) } || text == input.text.toString().trim()) return
         beforePaste = input.text.toString()
         linked = null
         searchFor(text, handed = true)
@@ -655,6 +715,7 @@ class SearchActivity : Activity() {
         pasted.visibility = View.VISIBLE
         main.removeCallbacks(hidePasted)
         main.postDelayed(hidePasted, PASTED_SHOWN_MS)
+        inItsLanguage(text)
     }
 
     /** Puts back what the box had before the clipboard's text, and forgets that search */
@@ -685,7 +746,8 @@ class SearchActivity : Activity() {
      */
     private fun search() {
         val typed = Japanese.withoutInvisible(input.text.toString()).trim()
-        val text = if (romaji && Romaji.hasRomaji(typed)) Romaji.toKana(typed) else typed
+        val language = ActiveLanguage.current
+        val text = if (language.isJapanese && romaji && Romaji.hasRomaji(typed)) Romaji.toKana(typed) else typed
         queryView.text = text
         queryView.highlight = null
         queryView.marks = emptyList()
@@ -695,7 +757,7 @@ class SearchActivity : Activity() {
         // The search shown before is kept, unless this is it typed on or back
         if (guessSearched) forgetPending()
         pending?.let { if (text.isEmpty() || !(text.startsWith(it.query) || it.query.startsWith(text))) remember(it) else forgetPending() }
-        val first = text.indexOfFirst(Japanese::isJapanese)
+        val first = text.indexOfFirst(language::isText)
         val wildcard = Wildcard.parse(text, questionMarks = !handed)
         if (linked?.first != text) linked = null
         if (!stepping) {
@@ -716,13 +778,15 @@ class SearchActivity : Activity() {
                 show(Shown.Message, getString(R.string.search_wildcard_empty))
             }
             wildcard != null -> lookUpWildcard(wildcard)
+            // A word of the language, or of its meaning in English, which may look alike; more of them are a sentence
+            language.spaced && linked == null && Words.of(typed).size in 1..FEW_WORDS -> lookUpLatin(typed, kana = text.takeIf { first >= 0 })
             // Latin letters only: English, German… or romaji that's all kana now
-            typed.none(Japanese::isJapanese) && Meanings.words(typed).isNotEmpty() ->
+            !language.hasText(typed) && Meanings.words(typed).isNotEmpty() ->
                 lookUpLatin(typed, kana = text.takeIf { first == 0 && it.none { c -> c in 'a'..'z' || c in 'A'..'Z' } })
             first < 0 -> {
                 lookup.cancel()
                 rememberNow = false
-                show(Shown.Message, getString(R.string.search_not_japanese))
+                show(Shown.Message, getString(R.string.search_not_japanese, languageName()))
             }
             linked != null -> {
                 val (word, reading) = linked!!
@@ -733,7 +797,7 @@ class SearchActivity : Activity() {
             else -> {
                 // From the Latin letters right before it (Tシャツ, ＣＤを), or from it if they're no word with it
                 var start = first
-                while (start > 0 && TextVariants.isLatin(text[start - 1])) start--
+                while (!language.spaced && start > 0 && TextVariants.isLatin(text[start - 1])) start--
                 lookUpAt(start, fallback = first, complete = true)
                 showFurigana(text)
             }
@@ -752,7 +816,7 @@ class SearchActivity : Activity() {
     /** How to search: romaji, the clipboard, which dictionaries; and what else can be typed */
     private fun showOptions(anchor: View) {
         PopupMenu(this, anchor).apply {
-            menu.add(0, 1, 0, R.string.search_romaji).setCheckable(true).isChecked = romaji
+            if (ActiveLanguage.current.isJapanese) menu.add(0, 1, 0, R.string.search_romaji).setCheckable(true).isChecked = romaji
             menu.add(0, 2, 1, R.string.search_auto_paste).setCheckable(true).isChecked = autoPaste
             menu.add(0, 3, 2, R.string.search_scope)
             menu.add(0, 4, 3, R.string.search_tips)
@@ -864,7 +928,7 @@ class SearchActivity : Activity() {
 
     /** "Words containing …" for [word], the word found in what was typed (kana and kanji, not too long), which searches *[word]* */
     private fun showContaining(word: String) {
-        if (word.length !in 1..MAX_CONTAINING || !word.all { Japanese.isKanji(it) || Japanese.isKanaOnly(it.toString()) }) return
+        if (word.length !in 1..MAX_CONTAINING || !WordsWith.searched(word)) return
         containing.tag = word
         containing.text = getString(R.string.search_containing, word)
         containing.visibility = View.VISIBLE
@@ -877,7 +941,7 @@ class SearchActivity : Activity() {
     private fun lookUpLatin(query: String, kana: String?) {
         queryView.text = query
         searching()
-        lookup.lookUpLatin(query, kana, correctRomaji = romaji) { outcome ->
+        lookup.lookUpLatin(query, kana, correctRomaji = romaji && ActiveLanguage.current.isJapanese) { outcome ->
             // The only word it can be shows in full, not as a tile to tap
             val only = (outcome as? Lookup.Found)?.result?.terms?.singleOrNull()
             if (only != null && queryView.text.toString() == query) lookup.lookUpWord(only.expression, only.reading) { full ->
@@ -921,7 +985,7 @@ class SearchActivity : Activity() {
     /** [result] found for [text]: kept in the history now if the search was asked for outright, else once it has shown a while */
     private fun found(text: String, result: LookupResult) {
         val first = result.terms.firstOrNull()
-        val entry = SearchHistory.Entry(text, first?.expression.orEmpty(), first?.reading.orEmpty())
+        val entry = SearchHistory.Entry(text, first?.expression.orEmpty(), first?.reading.orEmpty(), ActiveLanguage.current.code)
         forgetPending()
         if (rememberNow) {
             rememberNow = false
@@ -987,6 +1051,8 @@ class SearchActivity : Activity() {
         setOnClickListener {
             hideKeyboard()
             searchFor(entry.query)
+            val language = Language.find(entry.language)?.takeIf { it != ActiveLanguage.current && it in ActiveLanguage.learned() }
+            if (language != null) read(language)
         }
         addView(LinearLayout(this@SearchActivity).apply {
             orientation = LinearLayout.VERTICAL
@@ -996,6 +1062,13 @@ class SearchActivity : Activity() {
                 textSize = 18f
                 isSingleLine = true
                 ellipsize = TextUtils.TruncateAt.END
+            })
+            // Whose word it is, if there are several
+            val language = Language.find(entry.language)?.takeIf { it != ActiveLanguage.current }
+            if (language != null && chips.several) addView(TextView(this@SearchActivity).apply {
+                text = Languages.english(language)
+                textSize = 13f
+                alpha = 0.7f
             })
             val word = listOf(entry.word, entry.reading).filter { it.isNotEmpty() }.distinct().joinToString("・")
             if (entry.word.isNotEmpty() && entry.word != entry.query) addView(TextView(this@SearchActivity).apply {
@@ -1208,6 +1281,9 @@ class SearchActivity : Activity() {
         runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString() }.getOrDefault(packageName)
 
     companion object {
+        /** What's typed is looked up as a word or phrase, and by its meaning, up to this many words */
+        private const val FEW_WORDS = 3
+
         /** On a tablet on its side: how wide home is, and at most the results beside it, in dp */
         private const val HOME_DP = 420
         private const val RESULTS_DP = 760
@@ -1241,6 +1317,9 @@ class SearchActivity : Activity() {
 
         /** The searches Back goes back through ([steps]), kept while the page is made again */
         private const val STATE_STEPS = "steps"
+
+        /** The profile the page is made with again */
+        private const val STATE_PROFILE = "profile"
 
         /** Whether the pad is open, kept while the page is made again */
         private const val STATE_DRAWING = "drawing"

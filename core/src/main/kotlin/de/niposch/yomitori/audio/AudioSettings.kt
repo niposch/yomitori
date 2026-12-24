@@ -1,6 +1,7 @@
 package de.niposch.yomitori.audio
 
 import de.niposch.yomitori.settings.KeyValueStore
+import de.niposch.yomitori.language.ActiveLanguage
 import org.json.JSONArray
 
 /** Word audio settings, as Yomitan's (settings → Audio). */
@@ -11,10 +12,10 @@ class AudioSettings(private val prefs: KeyValueStore) {
         get() = prefs.getBoolean("enabled", true)
         set(value) = prefs.edit().putBoolean("enabled", value).apply()
 
-    /** Tried in this order; Yomitan's default is JapanesePod101 alone. */
+    /** Tried in this order; by default JapanesePod101 alone, as Yomitan, and for another language its recordings, then the phone's voice. */
     var sources: List<AudioSource>
         get() = prefs.getString("sources", null)?.let { runCatching { JSONArray(it).let { a -> List(a.length()) { i -> AudioSource.fromJson(a.getJSONObject(i)) } } }.getOrNull() }
-            ?: listOf(AudioSource("jpod101"))
+            ?: if (ActiveLanguage.current.isJapanese) listOf(AudioSource("jpod101")) else DEFAULT_SOURCES
         set(value) = prefs.edit().putString("sources", JSONArray(value.map { it.toJson() }).toString()).apply()
 
     /** The order of the local audio database's sources ([LocalAudio]): nhk16, jpod… */
@@ -54,6 +55,9 @@ class AudioSettings(private val prefs: KeyValueStore) {
         set(value) = prefs.edit().putString("fallback", value).apply()
 
     companion object {
+        /** The sources for a language other than Japanese */
+        val DEFAULT_SOURCES = listOf("language-pod-101", "lingua-libre", "wiktionary", "text-to-speech").map { AudioSource(it) }
+
         val FALLBACK_SOUNDS = listOf("none", "click", "bloop")
     }
 }

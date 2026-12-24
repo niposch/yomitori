@@ -10,13 +10,14 @@ import de.niposch.yomitori.dictionary.WordSplitter
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.marks.KnownWords
 import java.util.stream.Collectors
 
 /**
  * What's in a video's lines, for an app that says so before they're watched, as Kikitori does: the
  * words, how common they are and how well they're known, what they mean, and the grammar
- * (docs/lookup-intent.md). Not on the main thread: a whole video's lines take a moment.
+ * (docs/lookup-intent.md). For Japanese only so far, with the settings profile in use. Not on the main thread: a whole video's lines take a moment.
  */
 internal object VideoWords {
     /**
@@ -44,7 +45,7 @@ internal object VideoWords {
     private class Dictionaries(context: Context) {
         val db = DictionaryDb.get(context)
         val settings = DictionarySettings(context)
-        val translator = Translator(db, { settings.frequencySort(db) }, { settings.grouping() }, { settings.kinds(db) }) { settings.options() }
+        val translator = Translator(db, { settings.frequencySort(db) }, { settings.grouping() }, { settings.kinds(db) }, { Language.JAPANESE }) { settings.options() }
     }
 
     /** The words of [lines] that say something, names left out, an entry in each array for one in one line; null without a dictionary of words */
@@ -52,7 +53,7 @@ internal object VideoWords {
         val dictionaries = Dictionaries(context)
         if (!dictionaries.db.hasWords()) return null
         val split = if (lines.isNotEmpty() && GrammarData.isReady(context)) finder(context)?.split else null
-        val splitter = WordSplitter(dictionaries.translator) { split }
+        val splitter = WordSplitter(dictionaries.translator, { Language.JAPANESE }) { split }
         // On all cores: someone waits for it
         val found = lines.indices.toList().parallelStream().map { i -> splitter.words(lines[i]).filter { !it.name }.map { i to it } }.collect(Collectors.toList()).flatten()
         val knowledge = knowledge(context)

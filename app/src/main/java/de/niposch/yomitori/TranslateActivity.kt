@@ -1,5 +1,9 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.settings.languageName
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.LanguageGuess
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
@@ -111,7 +115,7 @@ class TranslateActivity : Activity() {
         }
 
         input = EditText(this).apply {
-            setHint(R.string.translate_hint)
+            hint = getString(R.string.translate_hint, languageName())
             textSize = 20f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             minLines = 3
@@ -251,23 +255,32 @@ class TranslateActivity : Activity() {
     private fun showDirection() {
         val text = input.text.toString().trim()
         val other = TranslationSettings(this).pageLanguage
-        val source = TranslateDirection.sourceOf(text, other)
-        val names = listOf(source, if (source == TargetLanguage.JAPANESE) other else TargetLanguage.JAPANESE).map(::languageName)
+        val source = TranslateDirection.sourceOf(text, other, own)
+        val names = listOf(source, if (source == own) other else own).map(::languageName)
         direction.text = getString(R.string.translate_direction, names[0], names[1])
-        direction.contentDescription = getString(R.string.translate_direction_description, names[0], names[1])
-        val japanese = text.isNotEmpty() && source == TargetLanguage.JAPANESE
-        listen.visibility = if (japanese) View.VISIBLE else View.GONE
+        direction.contentDescription = getString(R.string.translate_direction_description, names[0], names[1], languageName())
+        val japanese = text.isNotEmpty() && source == own
+        listen.visibility = if (japanese && own == ActiveLanguage.current.code) View.VISIBLE else View.GONE
         lookUp.visibility = if (japanese) View.VISIBLE else View.GONE
     }
 
-    private fun languageName(code: String) = if (code == TargetLanguage.JAPANESE) getString(R.string.translate_japanese) else TargetLanguage.of(code).name
+    private fun languageName(code: String) = Language.of(code).name
+
+    /** The language read, which the page translates from and into */
+    private val own: String
+        get() {
+            val read = ActiveLanguage.current
+            // Text in another of the languages learned is translated from that one
+            val guess = LanguageGuess.of(input.text.toString(), ActiveLanguage.learned(), read)
+            return if (guess.code == TranslationSettings(this).pageLanguage) read.code else guess.code
+        }
 
     /** The language Japanese is translated into and from here */
     private fun chooseLanguage() {
         val settings = TranslationSettings(this)
-        val languages = TargetLanguage.ALL
+        val languages = TargetLanguage.ALL.filter { it.code != own }
         AlertDialog.Builder(this)
-            .setTitle(R.string.translate_language)
+            .setTitle(getString(R.string.translate_language, languageName()))
             .setSingleChoiceItems(languages.map { it.name }.toTypedArray(), languages.indexOfFirst { it.code == settings.pageLanguage }) { dialog, which ->
                 settings.pageLanguage = languages[which].code
                 dialog.dismiss()
@@ -304,8 +317,8 @@ class TranslateActivity : Activity() {
         historyView.removeAllViews()
         val settings = TranslationSettings(this)
         val other = settings.pageLanguage
-        val source = TranslateDirection.sourceOf(text, other)
-        val target = if (source == TargetLanguage.JAPANESE) other else TargetLanguage.JAPANESE
+        val source = TranslateDirection.sourceOf(text, other, own)
+        val target = if (source == own) other else own
         val services = settings.services.filter { it.inPlace }.distinct()
         if (services.isEmpty()) {
             results.addView(TextView(this).apply {
@@ -394,7 +407,7 @@ class TranslateActivity : Activity() {
             if (replaceable) buttons.addView(small(getString(R.string.translate_replace)) { replaceWith(translation) })
             buttons.addView(iconButton(R.drawable.ic_copy, R.string.translate_copy) { copy(translation) })
             buttons.addView(iconButton(R.drawable.ic_share, R.string.translate_share) { share(translation) })
-            if (target == TargetLanguage.JAPANESE) {
+            if (target == own) {
                 buttons.addView(iconButton(R.drawable.ic_volume, R.string.translate_listen) { speak(translation) })
                 buttons.addView(iconButton(R.drawable.ic_book, R.string.translate_look_up) { startActivity(SearchActivity.intent(this@TranslateActivity, translation)) })
             }
@@ -415,7 +428,7 @@ class TranslateActivity : Activity() {
         val entries = history.entries()
         if (entries.isEmpty()) {
             historyView.addView(TextView(this).apply {
-                setText(R.string.translate_intro)
+                text = getString(R.string.translate_intro, languageName())
                 textSize = 16f
                 setPadding(0, (16 * dp).toInt(), 0, 0)
             })
@@ -521,7 +534,7 @@ class TranslateActivity : Activity() {
     private fun speak(text: String) {
         if (text.isEmpty()) return
         player.speak(text, AudioSettings(this).volume) {
-            runOnUiThread { Toast.makeText(this, R.string.audio_no_tts, Toast.LENGTH_LONG).show() }
+            runOnUiThread { Toast.makeText(this, getString(R.string.audio_no_tts, languageName()), Toast.LENGTH_LONG).show() }
         }
     }
 

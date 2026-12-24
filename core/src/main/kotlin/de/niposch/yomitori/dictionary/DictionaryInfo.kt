@@ -17,6 +17,8 @@ data class DictionaryInfo(
     val enabled: Boolean = true,
     val images: Int = 0,
     val forms: Int? = null,
+    /** The language of its words, by its code: as its index.json says, or that of the profile it was imported in */
+    val language: String = "ja",
 )
 
 /**

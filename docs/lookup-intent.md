@@ -1,6 +1,6 @@
 # Looking up another app's text
 
-An app that shows Japanese text of its own, such as a video player with subtitles, can hand Yomitori a text with one character tapped in it. Yomitori opens its overlay over that app, with the word looked up, as if it had read the text from the screen itself. A card made from it can have the video's frame, the line said aloud and a link to the moment.
+An app that shows text of its own in a language someone learns, such as a video player with subtitles, can hand Yomitori a text with one character tapped in it. Yomitori opens its overlay over that app, with the word looked up, as if it had read the text from the screen itself. A card made from it can have the video's frame, the line said aloud and a link to the moment.
 
 It's made for Kikitori, a video player for learning a language, but any app may send it. This is version 1; [Versions](#versions) says how the two apps find out whether they fit.
 
@@ -18,7 +18,7 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 
 | Extra | Type | |
 |---|---|---|
-| `Intent.EXTRA_TEXT` | String | The text. The only one that must be there; at most 2,000 characters are used |
+| `Intent.EXTRA_TEXT` | String | The text. The only one that must be there; at most 2,000 characters are used. With only `…extra.LANGUAGE` instead (several languages with commas between them), Yomitori offers to set up those that aren't, or opens if they are |
 | `…extra.OFFSET` | int | The character tapped (a UTF-16 index), 0 if left out. The word it's in is looked up |
 | `…extra.TEXT_BOUNDS` | int[4] | Where the text is on the screen: left, top, right, bottom, in pixels |
 | `…extra.CHARACTER_BOUNDS` | int[4 × length] | The same for each character, for the highlight on the word. Zeros for one with no room, such as a line break. Ignored if the length doesn't match |
@@ -29,7 +29,7 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 | `…extra.PICTURE` | Uri | The video's frame, without the subtitles: any picture Android can decode, up to 10 MB |
 | `…extra.AUDIO` | Uri | The text said aloud: `audio/mp4`, `audio/mpeg`, `audio/ogg` or `audio/wav`, up to 10 MB |
 | `…extra.VERSION` | int | The version of this page the intent is written in, 1 if left out. The other extras are read as that version has them |
-| `…extra.LANGUAGE` | String | The text's language, `ja`. Not looked at yet |
+| `…extra.LANGUAGE` | String | The text's language as a tag, `ja` or `pt-BR`. Yomitori uses the settings profile for it: its dictionaries, voice and Anki deck. If there's none yet it offers to set the language up, and if it doesn't know the language it says so. Left out, it's the profile for your app |
 | `…extra.MORE_BOUNDS` | int[4 × n] | Where you show more text that can be tapped, such as the other lines of a transcript: a rectangle each, in pixels on the screen, at most 100 |
 | `…extra.ON_MORE` | PendingIntent | Told of a tap on one of those (below) |
 
@@ -66,7 +66,7 @@ To change the version: `lookUpVersion` and `lookUpMinVersion` in `app/build.grad
 
 ## Languages, and whether it's ready
 
-The same activity's `<meta-data>` has `de.niposch.yomitori.lookup.LANGUAGES`, the languages Yomitori looks words up in, as ISO 639-1 codes with commas between them, now `ja`. Without it (before 6.7.0) it's `ja` alone. Don't send other languages.
+The same activity's `<meta-data>` has `de.niposch.yomitori.lookup.LANGUAGES`, the languages Yomitori looks words up in, as ISO 639-1 codes with commas between them (core's `Language.ALL`). Without it (before 6.7.0) it's `ja` alone. Don't send other languages.
 
 To say in your setup whether a lookup would find anything, ask the provider `content://<Yomitori's application ID>.status`:
 
@@ -87,7 +87,7 @@ contentResolver.call(uri, "translate", "en", Bundle().apply {
 })?.getStringArray("TEXTS")
 ```
 
-The answer has as many texts, in the same order. It's null if the models aren't there, or for another language than `ja`. Nothing is downloaded for it and nothing leaves the phone. It takes a moment for each line, so call it off the main thread, a few lines at a time.
+The answer has as many texts, in the same order. It's null if the models aren't there, or for a language Yomitori doesn't know. Nothing is downloaded for it and nothing leaves the phone. It takes a moment for each line, so call it off the main thread, a few lines at a time.
 
 ## What's in the lines
 

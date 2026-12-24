@@ -1,5 +1,10 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.dictionary.DictionaryDb
+import de.niposch.yomitori.dictionary.get
+import de.niposch.yomitori.settings.Profiles
+import de.niposch.yomitori.settings.Languages
+import de.niposch.yomitori.language.Language
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.PendingIntent
@@ -33,7 +38,14 @@ class LookUpTextActivity : Activity() {
         if (intent.action != ACTION) return finish()
         val fit = LookUpVersion(BuildConfig.LOOKUP_MIN_VERSION, BuildConfig.LOOKUP_VERSION).fit(intent.getIntExtra(EXTRA_VERSION, 1))
         if (fit != LookUpVersion.Fit.UNDERSTOOD) return askToUpdate(fit)
-        if (text.isNullOrBlank()) return finish()
+        if (text.isNullOrBlank()) return setUp()
+        // The text's language says whose settings to use; without it, or in Japanese before there were others, the app's
+        val sender = referrer?.takeIf { it.scheme == "android-app" }?.host
+        val said = intent.getStringExtra(EXTRA_LANGUAGE)?.take(MAX_TIME)
+        val profile = if (said == null) null else {
+            val language = Language.find(said) ?: return tellUnknown(said)
+            Profiles(this).forLanguage(language.code, sender) ?: return offerLanguages(listOf(language))
+        }
         val offset = intent.getIntExtra(EXTRA_OFFSET, 0).coerceIn(text.indices)
         val block = TextBlock(text, bounds(), characters(text.length), selection = offset..offset)
         val picture = uri(EXTRA_PICTURE)
@@ -41,13 +53,14 @@ class LookUpTextActivity : Activity() {
         val frame = CompletableFuture<Bitmap?>()
         val sound = CompletableFuture<RecordedAudio?>()
         CaptureStore.showMoment(
-            block, referrer?.takeIf { it.scheme == "android-app" }?.host,
+            block, sender,
             ScreenSource(
                 title = intent.getStringExtra(EXTRA_TITLE)?.take(MAX_LINE)?.ifBlank { null },
                 url = intent.getStringExtra(EXTRA_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.take(MAX_LINE),
                 playbackTime = intent.getStringExtra(EXTRA_PLAYBACK_TIME)?.take(MAX_TIME),
             ),
             Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(EXTRA_HIDE_STATUS_BAR, false), more(), onMore()),
+            profile,
         )
         startActivity(LookupActivity.intent(this))
         // This activity's right to read the files ends with it: they're opened first, and read after
@@ -67,6 +80,50 @@ class LookUpTextActivity : Activity() {
         read(audio, opened[1], sound, MAX_AUDIO) { bytes, type -> extension(type)?.let { RecordedAudio(bytes, it) } }
         worker.shutdown()
         CompletableFuture.allOf(*opened.toTypedArray()).thenRun { runOnUiThread { finish() } }
+    }
+
+    /** No text, but a language, or several with commas between them: whether Yomitori can look up their words, and else what it takes for that */
+    private fun setUp() {
+        val languages = intent.getStringExtra(EXTRA_LANGUAGE).orEmpty().take(MAX_LINE).split(',').mapNotNull { Language.find(it.trim()) }.distinct().ifEmpty { return finish() }
+        val missing = languages.filter { language ->
+            val profile = Profiles(this).forLanguage(language.code, null)
+            profile == null || !DictionaryDb.get(this).hasWords(profile = profile)
+        }
+        if (missing.isNotEmpty()) return offerLanguages(missing)
+        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+        finish()
+    }
+
+    /** Languages there's no profile or dictionary for yet: they're made and set up, if they're wanted */
+    private fun offerLanguages(languages: List<Language>) {
+        val name = languages.joinToString(", ", transform = Languages::english)
+        AlertDialog.Builder(this, R.style.Yomitori_Dialog)
+            .setTitle(getString(R.string.lookup_language_title, name))
+            .setMessage(getString(R.string.lookup_language_text, name))
+            .setPositiveButton(R.string.lookup_language_set_up) { _, _ ->
+                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES, languages).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val dictionaries = DictionaryDb.get(this)
+                if (Profiles(this).list().none { dictionaries.hasWords(profile = it.id) }) {
+                    // Nothing is set up yet: they're the languages Yomitori is for
+                    Languages.learnJust(this, languages)
+                } else {
+                    // Beside the one read elsewhere, which stays the default
+                    setup.putExtra(FirstRunActivity.EXTRA_BACK_TO, Profiles(this).default)
+                    for (language in languages) Languages.learn(this, language)
+                }
+                startActivity(setup)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { finish() }
+            .show()
+    }
+
+    private fun tellUnknown(code: String) {
+        AlertDialog.Builder(this, R.style.Yomitori_Dialog)
+            .setMessage(getString(R.string.lookup_language_unknown, java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.ENGLISH)))
+            .setPositiveButton(android.R.string.ok, null)
+            .setOnDismissListener { finish() }
+            .show()
     }
 
     /** The other app's version of the intent isn't one Yomitori understands: says which of the two is too old, and opens its updates */
@@ -143,6 +200,7 @@ class LookUpTextActivity : Activity() {
         private const val EXTRA = "de.niposch.yomitori.extra."
         private const val ACTION_CHECK_UPDATE = "de.niposch.action.CHECK_UPDATE"
         const val EXTRA_VERSION = EXTRA + "VERSION"
+        const val EXTRA_LANGUAGE = EXTRA + "LANGUAGE"
         const val EXTRA_OFFSET = EXTRA + "OFFSET"
         const val EXTRA_TITLE = EXTRA + "TITLE"
         const val EXTRA_URL = EXTRA + "URL"

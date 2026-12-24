@@ -1,5 +1,6 @@
 package de.niposch.yomitori.translation
 
+import de.niposch.yomitori.language.ActiveLanguage
 import android.content.Context
 import java.io.File
 import java.io.IOException
@@ -24,13 +25,13 @@ object OnDeviceTranslation {
 
     private fun installed(context: Context, pair: Pair<String, String>) = File(directory(context, pair), VERSION).isFile
 
-    /** Whether [source] (Japanese by default) → [target] works without downloading. */
-    fun isReady(context: Context, target: String, source: String = TargetLanguage.JAPANESE): Boolean =
+    /** Whether [source] (the language read, by default) → [target] works without downloading. */
+    fun isReady(context: Context, target: String, source: String = ActiveLanguage.current.code): Boolean =
         FirefoxModels.pairs(source, target).all { installed(context, it) }
 
     /** Downloads the models [source] → [target] needs, if they aren't there yet. */
     @Synchronized
-    fun download(context: Context, target: String, source: String = TargetLanguage.JAPANESE) {
+    fun download(context: Context, target: String, source: String = ActiveLanguage.current.code) {
         val missing = FirefoxModels.pairs(source, target).filterNot { installed(context, it) }
         if (missing.isEmpty()) return
         deleteMlKitModels(context)
@@ -70,11 +71,11 @@ object OnDeviceTranslation {
      * [text] from [source] in [target]; downloads the models first if needed (unless not
      * [allowDownload]).
      */
-    fun translate(context: Context, text: String, target: String, allowDownload: Boolean = true, source: String = TargetLanguage.JAPANESE): String =
+    fun translate(context: Context, text: String, target: String, allowDownload: Boolean = true, source: String = ActiveLanguage.current.code): String =
         translateAll(context, listOf(text), target, allowDownload, source).single()
 
     /** Each of [texts] from [source] in [target], in one go, as [translate] does it. */
-    fun translateAll(context: Context, texts: List<String>, target: String, allowDownload: Boolean = true, source: String = TargetLanguage.JAPANESE): List<String> {
+    fun translateAll(context: Context, texts: List<String>, target: String, allowDownload: Boolean = true, source: String = ActiveLanguage.current.code): List<String> {
         if (!isReady(context, target, source)) {
             if (!allowDownload) throw TranslationException("The on-device model isn't downloaded")
             download(context, target, source)

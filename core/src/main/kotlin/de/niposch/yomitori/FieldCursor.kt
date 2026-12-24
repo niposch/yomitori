@@ -1,18 +1,19 @@
 package de.niposch.yomitori
 
-import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
 
 /** The word a place in a text is in: the cursor's, in the field being typed in, or a tap's */
 object FieldCursor {
     /**
      * The character of [text] the [cursor] is at: the one after it, as a cursor put at a word's
-     * start or in it is; at the end of the text, or before what isn't Japanese, the one before it,
-     * as when typing. Null if neither is Japanese.
+     * start or in it is; at the end of the text, or before what isn't the language's text, the one before it,
+     * as when typing. Null if neither is its text.
      */
     fun character(text: String, cursor: Int): Int? {
         if (cursor < 0 || cursor > text.length) return null
-        if (cursor < text.length && Japanese.isJapanese(text[cursor])) return cursor
-        if (cursor > 0 && Japanese.isJapanese(text[cursor - 1])) return cursor - 1
+        val language = ActiveLanguage.current
+        if (cursor < text.length && language.isText(text[cursor])) return cursor
+        if (cursor > 0 && language.isText(text[cursor - 1])) return cursor - 1
         return null
     }
 

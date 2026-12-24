@@ -3,6 +3,9 @@ package de.niposch.yomitori.dictionary
 import de.niposch.yomitori.anki.Furigana
 import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.japanese.Morpheme
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.Words
 import kotlin.math.ln
 
 /**
@@ -12,12 +15,18 @@ import kotlin.math.ln
  * fewest and the most common, by the frequency dictionaries ([cost]). [morphemes]: Sudachi's
  * split, where its dictionary is there, whose edges the words then keep to ([OFF_EDGE]).
  */
-class WordSplitter(private val translator: Translator, private val morphemes: () -> ((String) -> List<Morpheme>)? = { null }) {
+class WordSplitter(
+    private val translator: Translator,
+    private val language: () -> Language = { ActiveLanguage.current },
+    private val morphemes: () -> ((String) -> List<Morpheme>)? = { null },
+) {
     /** A word up to [end], or a character that's in none ([known] false); [found]: false for a [FUNCTION_WORDS] one no dictionary has (でした) */
     private class Word(val end: Int, val cost: Double, val known: Boolean, val found: Boolean = false, val match: Translator.Match? = null)
 
     /** [text] in words with their readings; text no word starts in is one until the next word */
     fun split(text: String): List<List<Furigana.Segment>> {
+        val language = language()
+        if (language.spaced) return spaced(text)
         val out = mutableListOf<List<Furigana.Segment>>()
         val unmatched = StringBuilder()
         fun flush() {
@@ -28,7 +37,7 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
         for (stretch in stretches(text)) {
             val part = text.substring(stretch)
             var at = 0
-            for (word in if (part.any(Japanese::isJapanese)) best(part, edges(part)).second else listOf(Word(part.length, 0.0, known = false))) {
+            for (word in if (language.hasText(part)) best(part, edges(part)).second else listOf(Word(part.length, 0.0, known = false))) {
                 val source = part.substring(at, word.end)
                 if (!word.known) {
                     unmatched.append(source)
@@ -42,6 +51,25 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
             }
         }
         flush()
+        return out
+    }
+
+    /** [text] in the words between its spaces, those with an apostrophe or hyphen in as many as the dictionaries have them (l' | homme, aujourd'hui) */
+    private fun spaced(text: String): List<List<Furigana.Segment>> {
+        val out = mutableListOf<List<Furigana.Segment>>()
+        fun add(from: Int, to: Int) { if (from < to) out += listOf(Furigana.Segment(text.substring(from, to), null)) }
+        var at = 0
+        for (word in Words.of(text)) {
+            add(at, word.first)
+            at = word.first
+            while (at <= word.last) {
+                val joined = (at..word.last).any { !text[it].isLetterOrDigit() }
+                val end = if (!joined) null else translator.lookUp(text, at, definitions = false, until = word.last + 1)?.takeIf { it.terms.isNotEmpty() && it.start == at }?.end
+                add(at, end ?: (word.last + 1))
+                at = end ?: (word.last + 1)
+            }
+        }
+        add(at, text.length)
         return out
     }
 
@@ -71,6 +99,7 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
      * じゃん), where the words fit together much better so. As long as [text].
      */
     fun smallKana(text: String): String {
+        if (!language().isJapanese) return text
         val out = StringBuilder(text)
         for (stretch in stretches(text)) {
             var part = text.substring(stretch)
@@ -118,7 +147,7 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
         return out.filter { !it.isEmpty() }
     }
 
-    private fun inWord(text: String, i: Int) = text[i].isLetterOrDigit() || Japanese.isJapanese(text[i]) || text[i] == '〜' || text[i] == '～'
+    private fun inWord(text: String, i: Int) = text[i].isLetterOrDigit() || language().isText(text[i]) || text[i] == '〜' || text[i] == '～'
 
     /** Where Sudachi's words start in [text], and its end; null without it */
     private fun edges(text: String): Set<Int>? = morphemes()?.let { split ->
@@ -131,6 +160,8 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
         val from = IntArray(text.length + 1)
         val by = arrayOfNulls<Word>(text.length + 1)
         costs[0] = 0.0
+        val language = language()
+        val functionWords = if (language.isJapanese) FUNCTION_WORDS else emptySet()
         for (i in text.indices) {
             if (costs[i] == Double.MAX_VALUE) continue
             fun offer(word: Word) {
@@ -142,10 +173,10 @@ class WordSplitter(private val translator: Translator, private val morphemes: ()
                 }
             }
             offer(Word(i + 1, UNKNOWN, known = false))
-            for (word in FUNCTION_WORDS) if (text.startsWith(word, i)) offer(Word(i + word.length, FUNCTION_COST, known = true))
+            for (word in functionWords) if (text.startsWith(word, i)) offer(Word(i + word.length, FUNCTION_COST, known = true))
             if (onlyFromEdges && edges != null && i !in edges) continue
             for ((source, matches) in translator.matches(text, i).groupBy { it.source }) {
-                if (source.isEmpty() || source.length == 1 && !Japanese.isJapanese(text[i])) continue
+                if (source.isEmpty() || source.length == 1 && !language.isText(text[i])) continue
                 val likeliest = matches.minBy(::cost)
                 offer(Word(i + source.length, cost(likeliest), known = true, found = true, match = likeliest))
             }

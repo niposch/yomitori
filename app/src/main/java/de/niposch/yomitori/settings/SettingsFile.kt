@@ -41,6 +41,7 @@ object SettingsFile {
                 profile.apps,
                 SettingsBackup.FILES.associateWith { name -> context.profilePreferences(name, profile.id).all },
                 db.dictionaries(profile.id).map { SettingsBackup.DictionaryState(it.title, it.enabled) },
+                profile.language,
             )
         }
         val json = SettingsBackup.toJson(settings, includeKeys, version(context), OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
@@ -85,7 +86,7 @@ object SettingsFile {
             missing += applyTo(context, ids[i], if (old.getOrNull(i) != null) ids[i] else defaultBefore, preferences, imported.dictionaries)
         }
         for (gone in old.drop(backup.profiles.size)) Profiles.clear(context, gone.id)
-        profiles.replaceAll(backup.profiles.mapIndexed { i, p -> Profile(ids[i], Profiles.uniqueName(p.name, backup.profiles.take(i).mapIndexed { j, q -> Profile(ids[j], q.name) }), p.apps) })
+        profiles.replaceAll(backup.profiles.mapIndexed { i, p -> Profile(ids[i], Profiles.uniqueName(p.name, backup.profiles.take(i).mapIndexed { j, q -> Profile(ids[j], q.name) }), p.apps, p.language) })
         return missing.toList()
     }
 

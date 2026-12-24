@@ -1,5 +1,8 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.translation.FirefoxModels
+import de.niposch.yomitori.settings.Languages
+import de.niposch.yomitori.language.ActiveLanguage
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.role.RoleManager
@@ -101,7 +104,6 @@ import de.niposch.yomitori.dictionary.FoundUpdates
 import de.niposch.yomitori.dictionary.Grouping
 import de.niposch.yomitori.dictionary.HeadwordMark
 import de.niposch.yomitori.dictionary.YomitoriCollection
-import de.niposch.yomitori.dictionary.StarterDictionaries
 import de.niposch.yomitori.downloads.DictionaryWorker
 import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.downloads.DownloadsActivity
@@ -726,6 +728,7 @@ class MainActivity : Activity() {
         list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary(), chosen = chosen(Page.DICTIONARIES)) { showPage(Page.DICTIONARIES) })
         list.addView(pageRow(getString(R.string.downloads_title), "") { startActivity(Intent(this, DownloadsActivity::class.java)) })
         list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up), chosen = chosen(Page.ANKI)) { showPage(Page.ANKI) })
+        list.addView(pageRow(getString(R.string.settings_reads), Languages.learned(this).joinToString(", ") { Languages.english(it) }) { HomePanel.changeLanguages(this) })
         list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseTargetLanguage(::showSettings) })
         list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
         val prefs = profilePreferences(LookupActivity.PREFS)
@@ -772,7 +775,7 @@ class MainActivity : Activity() {
         val settings = DictionarySettings(this)
         val sizes = DictionarySettings.FONT_SIZES
         val sample = TextView(this).apply {
-            setText(R.string.first_try_sentence)
+            text = TrySentences.of(ActiveLanguage.current)
             textSize = settings.fontSize.toFloat()
         }
         val slider = SeekBar(this).apply {
@@ -2392,7 +2395,7 @@ class MainActivity : Activity() {
                                 }
                             }
                             val started = SystemClock.elapsedRealtime()
-                            val info = dictionaries.import(zip, progress)
+                            val info = dictionaries.import(zip, ActiveLanguage.current.code, progress)
                             Log.i(TAG, "Imported ${info.title} in ${SystemClock.elapsedRealtime() - started} ms: ${info.terms} terms, ${info.meta} meta, ${info.kanji} kanji")
                             getString(R.string.import_done, info.title)
                         } finally {
@@ -2416,11 +2419,12 @@ class MainActivity : Activity() {
     private fun showDictionaries() {
         val list = findViewById<LinearLayout>(R.id.dictionary_list)
         list.removeAllViews()
-        val installed = dictionaries.dictionaries()
+        // Those for the language read; another's are in its own profile
+        val installed = dictionaries.dictionaries().filter { it.enabled || it.language == ActiveLanguage.current.code }
         if (installed.isEmpty()) {
             list.addView(TextView(this).apply { setText(R.string.no_dictionaries_installed) })
         }
-        findViewById<View>(R.id.download_starters).visibility = if (StarterDictionaries.ALL.all { it.isIn(installed) }) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.download_starters).visibility = if (Downloads.starters(this).all { it.isIn(installed) }) View.GONE else View.VISIBLE
         showSorting()
         showGrouping()
         val pending = foundUpdates.pending(installed)
@@ -2983,7 +2987,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed || TranslationSettings(this).target != target) return@runOnUiThread
                 // Japanese → English, and from English into another language
-                val missing = getString(R.string.translation_model_missing, if (target == "en") 70 else 110)
+                val missing = getString(R.string.translation_model_missing, FirefoxModels.pairs(ActiveLanguage.current.code, target).size.let { if (ActiveLanguage.current.isJapanese) 30 + 40 * it else 45 * it })
                 status.text = getString(R.string.translation_model_status, language, if (ready) getString(R.string.translation_model_ready) else missing)
                 findViewById<Button>(R.id.translation_model_download).isEnabled = !ready
                 findViewById<Button>(R.id.translation_model_delete).isEnabled = ready

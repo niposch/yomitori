@@ -7,6 +7,11 @@ import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.japanese.Mazegaki
 import de.niposch.yomitori.japanese.Romaji
 import de.niposch.yomitori.japanese.TextVariants
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.Script
+import de.niposch.yomitori.language.Words
+import kotlin.math.ln
 
 interface DictionaryStore {
     /** Entries whose expression or reading is one of [forms]; their glossaries may be left out ([withGlossaries]). */
@@ -276,10 +281,18 @@ data class ResultSection(
 /** The words with a word in them ([Translator.wordsWith]): those [starting] with it, [ending] with it, and with it [inside] */
 data class WordsWith(val starting: List<Headword>, val ending: List<Headword>, val inside: List<Headword>) {
     companion object {
-        /** Whether other words are searched for with [word] in them: kanji and kana, more than one kana (too many words have one) */
-        fun searched(word: String): Boolean =
-            word.isNotEmpty() && word.all { Japanese.isKanji(it) || Japanese.isKanaOnly(it.toString()) } &&
+        /**
+         * Whether other words are searched for with [word] in them: kanji and kana, more than one
+         * kana (too many words have one); in an alphabet, [LETTERS] letters or more
+         */
+        fun searched(word: String, language: Language = ActiveLanguage.current): Boolean = when {
+            language.isJapanese -> word.isNotEmpty() && word.all { Japanese.isKanji(it) || Japanese.isKanaOnly(it.toString()) } &&
                 (word.length > 1 || Japanese.isKanji(word[0]))
+            language.spaced -> word.length >= LETTERS && word.all(language::isText)
+            else -> word.isNotEmpty() && word.all(language::isText)
+        }
+
+        private const val LETTERS = 3
     }
 }
 
@@ -293,6 +306,8 @@ class Translator(
     private val grouping: () -> Grouping = { Grouping() },
     /** Each dictionary's kind, by title ([DictionaryKind]): words if it isn't there */
     private val kinds: () -> Map<String, DictionaryKind> = { emptyMap() },
+    /** The language of the text looked up */
+    private val language: () -> Language = { ActiveLanguage.current },
     /** Lookups' options: "Part of speech filtering" and "Use deinflections" per dictionary, the scan length and the number of results */
     private val options: () -> DictionaryOptions = { DictionaryOptions() },
 ) {
@@ -348,10 +363,12 @@ class Translator(
     }
 
     private fun accepts(candidate: Candidate, entry: TermEntry) =
-        Deinflector.accepts(candidate.conditions, entry.rules, entry.expression, entry.reading, "${entry.termTags} ${entry.definitionTags}")
+        language().accepts(candidate.conditions, entry.rules, entry.expression, entry.reading, "${entry.termTags} ${entry.definitionTags}")
 
     /** [definitions]: read the results' glossaries (not needed for furigana, say). [until]: no word reaches past it (a selection's end). */
     fun lookUp(text: String, start: Int, definitions: Boolean = true, until: Int = text.length): LookupResult? {
+        val language = language()
+        if (language.spaced) return lookUpSpaced(text, start, definitions, until)
         val (end, candidates) = candidates(text, start, until) ?: return null
         val terms = match(candidates, definitions) { longest -> mixed(text.substring(start, end), longest) }
         if (isLatin(text[start]) && terms.isEmpty()) return null
@@ -361,10 +378,103 @@ class Translator(
         return LookupResult(start, start + matched, terms, kanji)
     }
 
+    /**
+     * [lookUp] in a language with spaces: the word a tap at [start] is in, from its start on
+     * ([Words.starts]), or a phrase it begins (look up, por supuesto), as long as it goes past the
+     * tap; else, where words are written together, the part of it the tap is on ([part]).
+     */
+    private fun lookUpSpaced(text: String, start: Int, definitions: Boolean, until: Int): LookupResult? {
+        if (start !in text.indices) return null
+        val word = Words.around(text, start) ?: return null
+        val language = language()
+        if (!language.hasText(text.substring(word))) return null
+        for (from in Words.starts(text, start)) {
+            val ends = Words.ends(text, from, maxOf(until, start + 1), MAX_WORDS, MAX_PHRASE)
+            val terms = match(ends.flatMap { spelled(text.substring(from, it), after = text.substring(it)) }, definitions)
+            val matched = from + (terms.firstOrNull()?.source?.length ?: continue)
+            if (matched > start) return LookupResult(from, matched, terms, emptyList())
+        }
+        part(text, start, word, definitions)?.let { return it }
+        return LookupResult(word.first, word.last + 1, emptyList(), emptyList())
+    }
+
+    /**
+     * [source] as it may be written in a dictionary, and what it may be an inflection of. German
+     * and Dutch put a verb's prefix at the clause's end (Er ruft … an.): a phrase that goes on
+     * [after] is none with its prefix (Er ging nach Hause isn't nachgehen).
+     */
+    private fun spelled(source: String, after: String = ""): List<Candidate> {
+        val language = language()
+        val next = after.trimStart()
+        val goesOn = language.separable && source.any(Char::isWhitespace) && next.firstOrNull()?.isLetterOrDigit() == true &&
+            next.takeWhile(Char::isLetter).lowercase() !in CONJUNCTIONS
+        val fits: ((TermEntry) -> Boolean)? = if (goesOn) { entry -> ' ' in entry.expression } else null
+        return language.variants(source.replace(SPACES, " ")).flatMap { variant ->
+            language.deinflect(variant.text).map { Candidate(it.text, source, it.conditions, it.inflections, variant.text, variant.steps, fits = fits) }
+        }
+    }
+
+    /**
+     * The part of [word] that a tap at [at] is on, for a word no dictionary has all of: a
+     * compound's (the Schlüssel of Haustürschlüssel, where words are written so), taken apart into
+     * the fewest and longest words there are; elsewhere, and in Korean with its particles (학교에서),
+     * the longest word it starts with.
+     */
+    private fun part(text: String, at: Int, word: IntRange, definitions: Boolean): LookupResult? {
+        val language = language()
+        val whole = text.substring(word)
+        val shortest = if (language.script == Script.HANGUL) 1 else SHORTEST_PART
+        if (whole.length > MAX_COMPOUND) return null
+        // Each stretch of it that may be a word, by where it starts and ends
+        val stretches = ArrayList<IntRange>()
+        for (from in if (language.compounds) 0..whole.length - shortest else 0..0) for (to in from + shortest..whole.length) stretches += from until to
+        val forms = stretches.associateWith { s -> whole.substring(s).let { language.variants(it).map(TextVariants.Variant::text) } }
+        val existing = store.existingForms(forms.values.flatten().toSet())
+        val words = stretches.filter { s -> forms.getValue(s).any { it in existing } }
+        val offset = at - word.first
+        val found = if (language.compounds) apart(words, whole).firstOrNull { offset in it } ?: return null else words.lastOrNull() ?: return null
+        val source = whole.substring(found)
+        val terms = match(spelled(source), definitions).ifEmpty { return null }
+        return LookupResult(word.first + found.first, word.first + found.last + 1, terms, emptyList())
+    }
+
+    /** The way through [whole] with the fewest of [words], a linking s, n, en, es or e between two allowed; empty if there's none */
+    private fun apart(words: List<IntRange>, whole: String): List<IntRange> {
+        val best = arrayOfNulls<List<IntRange>>(whole.length + 1)
+        best[0] = emptyList()
+        for (from in 0 until whole.length) {
+            val before = best[from] ?: continue
+            for (word in words) {
+                if (word.first != from) continue
+                val now = before + listOf(word)
+                fun offer(end: Int) { if (best[end].let { it == null || it.size > now.size }) best[end] = now }
+                val end = word.last + 1
+                offer(end)
+                for (link in LINKS) if (whole.startsWith(link, end) && end + link.length < whole.length) offer(end + link.length)
+            }
+        }
+        return best[whole.length].orEmpty()
+    }
+
     private fun isLatin(c: Char) = TextVariants.isLatin(c) || Fuseji.isFuseji(c)
 
     /** What to look up for the words from [start] in [text], and how far they were looked for; null if none starts there */
     private fun candidates(text: String, start: Int, until: Int): Pair<Int, List<Candidate>>? {
+        val language = language()
+        if (language.spaced) {
+            val ends = Words.ends(text, start, until, MAX_WORDS, MAX_PHRASE).ifEmpty { return null }
+            return ends.first() to ends.flatMap { spelled(text.substring(start, it)) }
+        }
+        if (!language.isJapanese) {
+            // Chinese, with a word in it that starts in Latin letters (T恤, 卡拉OK)
+            fun scans(c: Char) = language.isText(c) || TextVariants.isLatin(c)
+            if (start !in text.indices || !scans(text[start])) return null
+            val length = options().scanLength
+            var end = start
+            while (end < minOf(until, text.length) && end - start < length && scans(text[end])) end++
+            if (!language.hasText(text.substring(start, end))) return null
+            return end to (end - start downTo 1).flatMap { spelled(text.substring(start, start + it)) }
+        }
         if (start !in text.indices || !TextVariants.scans(text[start]) && !Fuseji.isFuseji(text[start])) return null
         // From a Latin letter or digit (Ｔシャツ, ＣＤ, １日) or a censored character (○ね), as Yomitan's
         // popup: only with Japanese text near, and only a word
@@ -411,7 +521,13 @@ class Translator(
         val extra = more?.invoke(matched.values.maxOfOrNull { it.source.length } ?: 0).orEmpty()
         if (extra.isNotEmpty()) match(extra, options, matched, viaForms)
         if (viaForms.isNotEmpty()) match(viaForms, options, matched, null)
-        return results(matched, (candidates + extra + viaForms).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions)
+        // Todos is a form of todo, as the dictionary says, though the rules only know plurals of nouns and that's a pronoun
+        val any = if (language().isJapanese) emptyList() else {
+            val words = matched.keys.mapTo(HashSet()) { it.expression }
+            viaForms.filter { it.conditions != 0 && it.form !in words }.map { Candidate(it.form, it.source, 0, it.inflections, it.transformed, it.steps, it.fit, it.fits) }
+        }
+        if (any.isNotEmpty()) match(any, options, matched, null)
+        return results(matched, (candidates + extra + viaForms + any).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions)
     }
 
     /**
@@ -450,7 +566,7 @@ class Translator(
      * readings starting with its kana, whose entries it fits. After the others of the same length.
      */
     private fun mixed(text: String, longest: Int): List<Candidate> {
-        if (text.isEmpty()) return emptyList()
+        if (text.isEmpty() || !language().isJapanese) return emptyList()
         val kanaFirst = Mazegaki.isKana(text[0])
         val lead = text.takeWhile { Mazegaki.isKana(it) == kanaFirst && (kanaFirst || Japanese.isKanji(it)) }
         if (longest > lead.length || lead.length == text.length || kanaFirst && lead.length < 2) return emptyList()
@@ -505,7 +621,7 @@ class Translator(
                 }
                 split.rest?.let { matched.putIfAbsent(entry.copy(glossary = it), candidate) }
                 if (viaForms == null || entry.dictionary in options.deinflectionsOff) continue
-                for (form in split.forms) viaForms += Candidate(form.term, candidate.source, formConditions(candidate.form, form.term), candidate.inflections + form.rules, candidate.transformed, candidate.steps)
+                for (form in split.forms) viaForms += Candidate(form.term, candidate.source, formConditions(candidate.form, form.term), candidate.inflections + form.rules, candidate.transformed, candidate.steps, fits = candidate.fits)
             }
         }
     }
@@ -517,7 +633,7 @@ class Translator(
      * don't take [text] back to [term] (国 for 國), as Yomitan lets any word fit.
      */
     private fun formConditions(text: String, term: String): Int =
-        Deinflector.deinflect(text).filter { it.text == term }.fold(0) { conditions, d -> if (d.conditions == 0) return 0 else conditions or d.conditions }
+        language().deinflect(text).filter { it.text == term }.fold(0) { conditions, d -> if (d.conditions == 0) return 0 else conditions or d.conditions }
 
     /**
      * Of [entries], those of dictionaries with forms of other words ([DictionaryStore.dictionariesWithForms]),
@@ -657,7 +773,7 @@ class Translator(
      * word of one kana, which too many words have ([WordsWith.searched]).
      */
     fun wordsWith(word: String, limit: Int): WordsWith {
-        if (!WordsWith.searched(word)) return WordsWith(emptyList(), emptyList(), emptyList())
+        if (!WordsWith.searched(word, language())) return WordsWith(emptyList(), emptyList(), emptyList())
         val seen = HashSet<String>()
         fun words(terms: List<TermGroup>, fits: (String) -> Boolean): List<Headword> = terms
             .filter { t -> t.expression != word && fits(t.expression) }
@@ -677,7 +793,7 @@ class Translator(
      * Whether [typed] is what a word may be the start of: kanji and kana, not too long (a
      * sentence is no word's start), and more than one kana (too many words start with one).
      */
-    private fun completes(typed: String): Boolean = typed.length <= MAX_COMPLETED && WordsWith.searched(typed)
+    private fun completes(typed: String): Boolean = typed.length <= MAX_COMPLETED && WordsWith.searched(typed, language())
 
     /**
      * Common words written with [kanji], for a kanji's row on the kanji page: those it starts or
@@ -743,7 +859,7 @@ class Translator(
      */
     fun romajiCorrections(romaji: String): List<String> {
         val word = romaji.lowercase()
-        if (word.length < SHORTEST_CORRECTED || word.any { it !in 'a'..'z' }) return emptyList()
+        if (!language().isJapanese || word.length < SHORTEST_CORRECTED || word.any { it !in 'a'..'z' }) return emptyList()
         val kana = Spelling.edits(word).map(Romaji::toKana).filter { k -> k.isNotEmpty() && k.none { it in 'a'..'z' } }
             .flatMap { listOf(it, Japanese.toKatakana(it)) }.distinct()
         val forms = kana.associateWith { k -> Deinflector.deinflect(k).map { it.text } }
@@ -826,6 +942,7 @@ class Translator(
         val expressions = groups.flatMapTo(HashSet()) { entries -> entries.map { it.expression } }
         val meta = if (expressions.isEmpty()) emptyList() else store.findTermMeta(expressions)
         val sort = frequencySort()
+        val japanese = language().isJapanese
         val sorted = groups.mapNotNull { entries ->
             // The best candidate of the entries the text matched (related ones it didn't)
             val candidate = entries.mapNotNull { matched[it] }.minByOrNull { rank.getValue(it) } ?: return@mapNotNull null
@@ -848,7 +965,7 @@ class Translator(
             )
             // Found by meaning, any spelling is as good (食べる and 喰べる)
             val exact = candidate.fit > 0 || candidate.form == first.expression
-            Sortable(term, candidate.steps, exact, frequencyOrder(term, sort), agreed(entries, matched, candidate.fit), candidate.form.codePointCount(0, candidate.form.length))
+            Sortable(term, candidate.steps, exact, frequencyOrder(term, sort), agreed(entries, matched, candidate.fit), candidate.form.codePointCount(0, candidate.form.length), unlikely = if (japanese) 0.0 else unlikely(candidate, frequencyOrder(term, sort), sort))
         }.sortedWith(if (shortestFirst) SHORTEST_FIRST else ORDER)
         val words = sorted.map { it.term }
         val shown = spellingsAfterWords(if (otherSpellings) withOtherSpellings(words) else words).let { terms ->
@@ -865,7 +982,8 @@ class Translator(
             entry to (if (read.dictionary in withForms) Yomitan.forms(read.glossary).rest?.let { read.copy(glossary = it) } else read)
         }
         val kanji = HashMap<Char, List<KanjiEntry>>()
-        fun kanjiOf(word: String) = word.filter(Japanese::isKanji).toSet().flatMap { c ->
+        val hasKanji = language().hasKanji
+        fun kanjiOf(word: String) = if (!hasKanji) emptyList() else word.filter(Japanese::isKanji).toSet().flatMap { c ->
             kanji.getOrPut(c) {
                 val frequencies = store.findKanjiMeta(c.toString()).mapNotNull { m -> Yomitan.frequency(m, null)?.let { m.dictionary to it } }
                 store.findKanji(c.toString()).map { it.copy(frequencies = frequencies) }
@@ -1202,8 +1320,8 @@ class Translator(
         return bySequence.values.toList() + ungrouped.groupBy { it.expression to it.reading }.values
     }
 
-    /** A result with what it's sorted by besides itself; [exact]: the headword is spelled as it was matched. */
-    private class Sortable(val term: TermGroup, val steps: Int, val exact: Boolean, val frequencyOrder: Long, val fit: Int = 0, val length: Int = 0)
+    /** A result with what it's sorted by besides itself; [exact]: the headword is spelled as it was matched; [unlikely]: see [unlikely]. */
+    private class Sortable(val term: TermGroup, val steps: Int, val exact: Boolean, val frequencyOrder: Long, val fit: Int = 0, val length: Int = 0, val unlikely: Double = 0.0)
 
     /**
      * The term's place by the sorting frequency dictionary, as Yomitan computes it: its lowest
@@ -1220,6 +1338,18 @@ class Translator(
         }
     }
 
+    /**
+     * How unlikely it is that the text means a word, about as the logarithm of its [rank], which in
+     * other languages than Japanese says more than how it was matched: Portuguese's foram is a form
+     * of ir, hardly ever a foraminifer. Being an inflection, or written otherwise, makes it a little
+     * less likely. 0 for all without a list of ranks.
+     */
+    private fun unlikely(candidate: Candidate, rank: Long, sort: FrequencySort?): Double {
+        if (sort == null || !sort.ascending) return 0.0
+        val alternative = candidate.inflections.any { it.startsWith("alt") }
+        return ln(minOf(rank, UNRANKED).toDouble() + 8) + candidate.steps * 0.3 + (if (alternative) 3.0 else if (candidate.inflections.isNotEmpty()) 1.2 else 0.0)
+    }
+
     private companion object {
         /** The entries a wildcard search sorts its results from, the shortest that match */
         const val MAX_WILDCARD_ENTRIES = 500
@@ -1230,6 +1360,22 @@ class Translator(
 
         /** The keys searched for a censored or mixed spelling's words, in each dictionary */
         const val MAX_KEYS = 200
+
+        /** How many words a phrase looked up may have (look forward to; rufe … an), and characters */
+        const val MAX_WORDS = 7
+        const val MAX_PHRASE = 80
+        val SPACES = Regex("\\s+")
+
+        /** The rank words the frequency list doesn't have are taken to have */
+        const val UNRANKED = 200_000L
+
+        /** Words that begin another clause, before which a verb's prefix can stand (Er ging weg und …) */
+        val CONJUNCTIONS = setOf("und", "oder", "aber", "denn", "en", "of", "maar", "want")
+
+        /** The shortest part of a compound, the longest compound taken apart, and what may be between two of its parts */
+        const val SHORTEST_PART = 3
+        const val MAX_COMPOUND = 60
+        val LINKS = listOf("s", "n", "en", "es", "e", "er")
 
         /** Particles and the copula, which after a kanji aren't a mixed spelling's kana (本を, 車だ, 変な) */
         const val PARTICLES = "をはがにでともへやかのだなねよ"
@@ -1272,6 +1418,7 @@ class Translator(
 
         /** Yomitan's order (translator.js, _sortTermDictionaryEntries). */
         val ORDER: Comparator<Sortable> = compareByDescending<Sortable> { it.term.source.length }
+            .thenBy { it.unlikely }
             .thenBy { it.steps }
             .thenBy { it.term.inflections.size }
             .thenByDescending { it.exact }

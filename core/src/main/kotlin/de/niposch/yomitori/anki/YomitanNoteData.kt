@@ -7,7 +7,7 @@ import de.niposch.yomitori.dictionary.HeadwordMark
 import de.niposch.yomitori.dictionary.Tags
 import de.niposch.yomitori.dictionary.TermGroup
 import de.niposch.yomitori.dictionary.TermMeta
-import de.niposch.yomitori.japanese.Deinflector
+import de.niposch.yomitori.language.ActiveLanguage
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -89,7 +89,7 @@ class YomitanNoteData(
                 .put("entries", JSONArray(headwordMarks[entry.dictionary]?.fill(entry.glossary, entry.expression, HeadwordMark.inflects(term, entry.expression)) ?: entry.glossary))
         }
         val inflections = JSONArray(
-            term.inflections.map { name -> JSONObject().put("name", name).apply { Deinflector.description(name)?.let { put("description", it) } } },
+            term.inflections.map { name -> JSONObject().put("name", name).apply { ActiveLanguage.current.description(name)?.let { put("description", it) } } },
         )
         return JSONObject()
             .put("type", "term")

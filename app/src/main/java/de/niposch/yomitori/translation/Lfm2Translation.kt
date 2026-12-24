@@ -1,5 +1,6 @@
 package de.niposch.yomitori.translation
 
+import de.niposch.yomitori.language.ActiveLanguage
 import android.content.Context
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -51,6 +52,7 @@ object Lfm2Translation {
 
     /** Why LFM2 can't translate here, to tell when it's asked for: not in this APK, the processor too old, or not downloaded; null if it can. */
     fun unavailable(context: Context): String? = when {
+        !ActiveLanguage.current.isJapanese -> context.getString(R.string.translation_lfm2_japanese)
         !inApk -> context.getString(R.string.translation_lfm2_not_in_apk)
         !supported -> context.getString(R.string.translation_lfm2_unsupported)
         !isReady(context) -> context.getString(R.string.translation_lfm2_missing)
@@ -61,7 +63,7 @@ object Lfm2Translation {
      * [text] from [source] in [target]: by LFM2 between Japanese and English, and on with
      * Firefox's models into or from another language.
      */
-    fun translate(context: Context, text: String, target: String, source: String = TargetLanguage.JAPANESE): String {
+    fun translate(context: Context, text: String, target: String, source: String = ActiveLanguage.current.code): String {
         unavailable(context)?.let { throw TranslationException(it) }
         val steps = Lfm2Model.steps(source, target) ?: throw TranslationException("LFM2 only translates from or into Japanese")
         var current = text

@@ -1,5 +1,6 @@
 package de.niposch.yomitori.translation
 
+import de.niposch.yomitori.language.ActiveLanguage
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
@@ -34,7 +35,7 @@ class Translations(context: Context, private val online: OnlineTranslation = Onl
         text: String,
         services: List<TranslationService> = settings.services,
         target: String = settings.target,
-        source: String = TargetLanguage.JAPANESE,
+        source: String = ActiveLanguage.current.code,
         context: String? = null,
         onDownload: (String) -> Unit = {},
     ): Translated = translateAll(listOf(text), services, target, source, context, onDownload = onDownload).getValue(text).getOrThrow()
@@ -50,11 +51,12 @@ class Translations(context: Context, private val online: OnlineTranslation = Onl
         texts: List<String>,
         services: List<TranslationService> = settings.services,
         target: String = settings.target,
-        source: String = TargetLanguage.JAPANESE,
+        source: String = ActiveLanguage.current.code,
         context: String? = null,
         screen: Boolean = false,
         onDownload: (String) -> Unit = {},
     ): Map<String, Result<Translated>> {
+        if (source == target) return texts.associateWith { Result.failure(TranslationException(appContext.getString(R.string.translation_same_language, TargetLanguage.of(target).name))) }
         val formality = settings.formality
         val done = HashMap<String, Translated>()
         val errors = HashMap<String, MutableList<String>>()
@@ -125,7 +127,7 @@ class Translations(context: Context, private val online: OnlineTranslation = Onl
          * ([ScreenTranslation.source]), as the screen's boxes are translated, so a box's text with
          * its lines apart (the panel's) finds the same.
          */
-        fun cachedLfm2(text: String, target: String, source: String = TargetLanguage.JAPANESE): String? {
+        fun cachedLfm2(text: String, target: String, source: String = ActiveLanguage.current.code): String? {
             val keys = listOf(text, ScreenTranslation.source(text)).distinct().map { listOf(LFM2.type, LFM2.url, source, target, it).joinToString("\u0000") }
             return synchronized(cache) { keys.firstNotNullOfOrNull { cache[it] } }
         }

@@ -410,7 +410,7 @@ class MarksActivity : Activity() {
     private fun checkRules() {
         val base = settings.baseQuery
         val rules = settings.rules
-        askAnki({ MarkSync(it) { _, _ -> emptyList() }.checkRules(base, rules) }) {
+        askAnki({ MarkSync(it, { _, _ -> emptyList() }).checkRules(base, rules) }) {
             ruleResults = it
             renderRules()
         }

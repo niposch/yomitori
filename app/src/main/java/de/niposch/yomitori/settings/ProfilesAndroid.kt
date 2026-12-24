@@ -7,7 +7,7 @@ import de.niposch.yomitori.marks.KnownWords
 
 /** Adds a profile called [name] with a copy of profile [from]'s settings, dictionaries' order and switches, and words from Anki. */
 fun Profiles.Companion.copy(context: Context, from: Int, name: String): Profile {
-    val profile = Profiles(context).add(name)
+    val profile = Profiles(context).add(name, Profiles(context).language(from))
     for (file in SettingsBackup.FILES) {
         context.profilePreferences(file, profile.id).edit().clear().putAll(context.profilePreferences(file, from).all).commit()
     }

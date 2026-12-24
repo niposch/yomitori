@@ -1,6 +1,8 @@
 package de.niposch.yomitori
 
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.LanguageGuess
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -32,7 +34,11 @@ data class ScreenBlock(
     val area: Box? = null,
     val removed: Boolean = false,
 ) {
-    fun hasJapanese() = text.any(Japanese::isJapanese)
+    /** Whether any of it is in the language read ([ActiveLanguage]) */
+    fun hasText() = ActiveLanguage.current.hasText(text)
+
+    /** Whether it can be looked up here: it has text in the language read, or is clearly in another one learned */
+    fun isRead() = isRead(text)
 }
 
 /**
@@ -223,13 +229,13 @@ object ScreenTextReader {
 
     /**
      * The boxes the overlay shows of [raw]: without invisible characters ([visible]), trimmed,
-     * only those with Japanese text, one per text and place, no containers that only repeat
+     * only those with text in a language read ([isRead]), one per text and place, no containers that only repeat
      * a box inside them, and a box per paragraph ([Paragraphs]).
      */
     fun boxes(raw: List<ScreenBlock>): List<ScreenBlock> = raw
         .map(::visible)
         .map { it.copy(text = it.text.trim(), textOffset = it.textOffset + it.text.length - it.text.trimStart().length) }
-        .filter { it.hasJapanese() && !it.bounds.isEmpty }
+        .filter { it.isRead() && !it.bounds.isEmpty }
         .let(::withoutDuplicates)
         .let(::withoutRepeats)
         .flatMap(Paragraphs::split)
@@ -480,7 +486,7 @@ object ScreenTextReader {
                 piece.text.forEach { _ -> joined += null }
                 continue
             }
-            val line = if (piece.characters == null && piece.hasJapanese()) estimated(piece, size) else piece
+            val line = if (piece.characters == null && piece.isRead()) estimated(piece, size) else piece
             val first = line.text.first()
             // A space only between two words in Latin script, never inside Japanese
             if (text.isNotEmpty() && text.last().isLetterOrDigit() && first.isLetterOrDigit() &&
@@ -574,3 +580,6 @@ object ScreenTextReader {
     /** Chrome's roles for what it gives no display: text, a <ruby>'s base and a <br> */
     private val INLINE_ROLES = setOf("staticText", "ruby", "lineBreak")
 }
+
+/** Whether [text] can be looked up on the screen: it has some in the language read, or is clearly in another of those learned ([LanguageGuess]) */
+fun isRead(text: String): Boolean = ActiveLanguage.current.hasText(text) || LanguageGuess.elsewhere(text, ActiveLanguage.learned(), ActiveLanguage.current) != null

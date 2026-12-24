@@ -1,5 +1,6 @@
 package de.niposch.yomitori.anki
 
+import de.niposch.yomitori.language.ActiveLanguage
 import de.niposch.yomitori.ConjugationTable
 import de.niposch.yomitori.settings.KeyValueStore
 
@@ -107,8 +108,10 @@ class AnkiSettings(
 
     /** The sources {example-sentence} takes the first example of, in this order ([ExampleSentences]) */
     var exampleSources: List<String>
-        get() = prefs.getString("example_sources", null)?.split(',')?.filter { it in ExampleSentences.SOURCES }
-            ?: ExampleSentences.SOURCES
+        get() {
+            val available = ExampleSentences.sources(ActiveLanguage.current)
+            return prefs.getString("example_sources", null)?.split(',')?.filter { it in available } ?: available
+        }
         set(value) = prefs.edit().putString("example_sources", value.joinToString(",")).apply()
 
     /** How many examples of each source a list of them has ({tatoeba-sentences}, {example-sentences}), [EXAMPLES_PER_SOURCES] */

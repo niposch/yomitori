@@ -1,5 +1,11 @@
 package de.niposch.yomitori.downloads
 
+import de.niposch.yomitori.translation.FirefoxModels
+import de.niposch.yomitori.settings.Languages
+import de.niposch.yomitori.ocr.RecognizerModel
+import de.niposch.yomitori.ocr.PaddleScreenOcr
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.ActiveLanguage
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -55,7 +61,9 @@ object Downloads {
     enum class Step { WAITING, DOWNLOADING, ADDING }
 
     const val EXAMPLES = "examples"
-    const val TRANSLATION = "translation"
+    /** The translation from a language and the recognizer of a script, whose name follows */
+    private const val TRANSLATION = "translation-"
+    private const val OCR = "ocr-"
     const val GRAMMAR = "grammar"
     const val LFM2 = "lfm2"
 
@@ -91,51 +99,85 @@ object Downloads {
         }.also(OfflineExamples::addListener)
     }
 
-    /** Everything there is to download, by its id, the dictionaries first */
+    /** Everything there is to download for the languages read, by its id, each language's dictionaries first */
     fun items(context: Context): Map<String, Item> {
-        val settings = TranslationSettings(context)
         val out = LinkedHashMap<String, Item>()
-        for (starter in StarterDictionaries.ALL) {
-            out[starter.name] = Item(starter.name, context.getString(about(starter)), starter.bytes, starter)
+        for (reading in Languages.reading(context)) {
+            val language = reading.language
+            for (starter in starters(reading)) {
+                val name = starter.into?.let { context.getString(R.string.starter_into, starter.name, Languages.english(Language.of(it))) } ?: starter.name
+                out[starter.id] = Item(name, context.getString(about(reading, starter)), starter.bytes, starter)
+            }
+            RecognizerModel.of(language)?.let { out[OCR + it.name] = Item(context.getString(R.string.download_ocr), context.getString(R.string.download_ocr_about), it.bytes) }
+            // One of Firefox's models, or two, through English
+            val pairs = FirefoxModels.pairs(language.code, reading.target).size
+            out[translation(language)] = Item(
+                context.getString(R.string.download_translation), context.getString(R.string.download_translation_about),
+                if (language.isJapanese) 30_000_000L + 40_000_000L * pairs else 45_000_000L * pairs,
+            )
+            if (!language.isJapanese) continue
+            out[EXAMPLES] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), 14_000_000)
+            out[GRAMMAR] = Item(context.getString(R.string.download_grammar), context.getString(R.string.download_grammar_about), SudachiWords.DICTIONARY_BYTES)
+            if (LFM2_RUNS) out[LFM2] = Item(context.getString(R.string.download_lfm2), context.getString(R.string.download_lfm2_about), Lfm2Model.BYTES)
         }
-        out[TRANSLATION] = Item(
-            context.getString(R.string.download_translation), context.getString(R.string.download_translation_about),
-            if (settings.target == "en") 70_000_000 else 110_000_000,
-        )
-        out[EXAMPLES] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), 14_000_000)
-        out[GRAMMAR] = Item(context.getString(R.string.download_grammar), context.getString(R.string.download_grammar_about), SudachiWords.DICTIONARY_BYTES)
-        if (LFM2_RUNS) out[LFM2] = Item(context.getString(R.string.download_lfm2), context.getString(R.string.download_lfm2_about), Lfm2Model.BYTES)
         return out
     }
 
     /** What the things to download are for, with those of a kind together ([ids]), of which one is enough */
-    class Group(val title: Int, val about: Int, val ids: List<String>)
+    class Group(val title: Int, val about: Int, val ids: List<String>, val language: Language)
 
-    private fun group(kind: Kind, title: Int, about: Int) = Group(title, about, StarterDictionaries.ALL.filter { it.kind == kind }.map { it.name })
+    /** The dictionaries offered for a language, for who speaks the one it's translated into */
+    private fun starters(reading: Languages.Reading): List<Starter> = StarterDictionaries.of(reading.language.code, reading.target)
 
-    val DICTIONARIES = listOf(
+    /** The language read now */
+    fun current(context: Context): List<Languages.Reading> = Languages.reading(context).filter { it.language == ActiveLanguage.current }
+
+    /** The dictionaries offered for the language read now */
+    fun starters(context: Context): List<Starter> = current(context).flatMap(::starters)
+
+    private fun translation(language: Language) = TRANSLATION + language.code
+
+    /** What's needed to look words up in languages [of] those read: their dictionaries, and what reads their scripts in pictures */
+    fun dictionaries(of: List<Languages.Reading>): List<Group> {
+        val scripts = HashSet<String>()
+        return of.flatMap { reading ->
+            groups(starters(reading), reading.language) + listOfNotNull(
+                // Spanish and German have the same
+                RecognizerModel.of(reading.language)?.takeIf { scripts.add(it.name) }?.let { Group(R.string.download_ocr, R.string.download_ocr_about, listOf(OCR + it.name), reading.language) },
+            )
+        }
+    }
+
+    private fun groups(starters: List<Starter>, language: Language) = listOf(
         group(Kind.WORDS, R.string.group_words, R.string.group_words_about),
         group(Kind.NAMES, R.string.group_names, R.string.group_names_about),
         group(Kind.KANJI, R.string.group_kanji, R.string.group_kanji_about),
         group(Kind.FREQUENCY, R.string.group_frequency, R.string.group_frequency_about),
-    )
+    ).map { (kind, title, about) -> Group(title, about, starters.filter { it.kind == kind }.map { it.id }, language) }.filter { it.ids.isNotEmpty() }
+
+    private fun group(kind: Kind, title: Int, about: Int) = Triple(kind, title, about)
 
     /** Whether LFM2 is any use here */
     private val LFM2_RUNS by lazy { Lfm2Translation.inApk && Lfm2Translation.supported }
 
-    val OTHERS by lazy { listOfNotNull(
-        Group(R.string.download_translation, R.string.download_translation_about, listOf(TRANSLATION)),
-        Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES)),
-        Group(R.string.download_grammar, R.string.download_grammar_about, listOf(GRAMMAR)),
-        Group(R.string.download_lfm2, R.string.download_lfm2_about, listOf(LFM2)).takeIf { LFM2_RUNS },
+    /** What there is besides the dictionaries for languages [of] those read */
+    fun others(of: List<Languages.Reading>): List<Group> = of.map { it.language }.flatMap { language ->
+        listOf(Group(R.string.download_translation, R.string.download_translation_about, listOf(translation(language)), language)) + if (language.isJapanese) japanese else emptyList()
+    }
+
+    private val japanese by lazy { listOfNotNull(
+        Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES), Language.JAPANESE),
+        Group(R.string.download_grammar, R.string.download_grammar_about, listOf(GRAMMAR), Language.JAPANESE),
+        Group(R.string.download_lfm2, R.string.download_lfm2_about, listOf(LFM2), Language.JAPANESE).takeIf { LFM2_RUNS },
     ) }
 
     /** What tells the dictionaries of a kind apart, where there are several */
-    private fun about(starter: Starter) = when (starter.name) {
+    private fun about(reading: Languages.Reading, starter: Starter) = when (starter.id) {
         "JPDB" -> R.string.starter_frequency
         "BCCWJ" -> R.string.starter_frequency_books
         "Jiten" -> R.string.starter_frequency_media
-        else -> DICTIONARIES.first { starter.name in it.ids }.about
+        "KANJIDIC" -> R.string.group_kanji_about
+        else -> groups(starters(reading), reading.language).first { starter.id in it.ids }.about
     }
 
     fun state(context: Context, id: String): State {
@@ -152,26 +194,42 @@ object Downloads {
         EXAMPLES -> OfflineExamples.enabled(context) && OfflineExamples.status(context).sentences > 0
         GRAMMAR -> GrammarData.isReady(context)
         LFM2 -> Lfm2Translation.isReady(context)
-        TRANSLATION -> OnDeviceTranslation.isReady(context, TranslationSettings(context).target)
-        else -> StarterDictionaries.ALL.first { it.name == id }.isIn(DictionaryDb.get(context).dictionaries())
+        else -> when {
+            id.startsWith(TRANSLATION) -> id.removePrefix(TRANSLATION).let { code -> OnDeviceTranslation.isReady(context, target(context, code), code) }
+            id.startsWith(OCR) -> model(id)?.isIn(PaddleScreenOcr.folder(context)) ?: true
+            else -> Languages.reading(context).flatMap(::starters).firstOrNull { it.id == id }?.isIn(DictionaryDb.get(context).dictionaries()) ?: false
+        }
     }
 
-    /** What's ticked to begin with: all but the dictionaries that aren't recommended, or aren't needed with those there are */
-    fun preselected(context: Context): Set<String> {
-        val dictionaries = StarterDictionaries.preselected(DictionaryDb.get(context).dictionaries()).map { it.name }
-        return (dictionaries + listOf(TRANSLATION, EXAMPLES)).filterTo(LinkedHashSet()) { state(context, it).let { s -> s == State.Missing || s is State.Failed } }
-    }
+    /** The language that [code]'s is translated into */
+    private fun target(context: Context, code: String) =
+        Languages.reading(context).firstOrNull { it.language.code == code }?.target ?: TranslationSettings(context).target
+
+    /** The recognizer whose id is [id] */
+    private fun model(id: String): RecognizerModel? = Language.ALL.firstNotNullOfOrNull { language -> RecognizerModel.of(language)?.takeIf { OCR + it.name == id } }
+
+    /** Whether [id] is a dictionary, or what reads a script: what looking words up needs */
+    private fun isDictionary(id: String) = !id.startsWith(TRANSLATION) && id !in listOf(EXAMPLES, GRAMMAR, LFM2)
+
+    /** What's ticked to begin with for languages [of] those read: all but the dictionaries that aren't recommended, or aren't needed with those there are */
+    fun preselected(context: Context, of: List<Languages.Reading>): Set<String> = of.flatMapTo(LinkedHashSet()) { reading ->
+        val language = reading.language
+        // Those for another language are no reason not to need one's own
+        val there = DictionaryDb.get(context).dictionaries().filter { it.language == language.code }
+        val dictionaries = StarterDictionaries.preselected(there, starters(reading)).map { it.id }
+        dictionaries + listOfNotNull(RecognizerModel.of(language)?.let { OCR + it.name }, translation(language), EXAMPLES.takeIf { language.isJapanese })
+    }.filterTo(LinkedHashSet()) { state(context, it).let { s -> s == State.Missing || s is State.Failed } }
 
     val working get() = states.values.any { it is State.Working }
 
     /** Whether a dictionary is on its way */
-    val dictionariesWorking get() = StarterDictionaries.ALL.any { states[it.name] is State.Working }
+    val dictionariesWorking get() = states.any { isDictionary(it.key) && it.value is State.Working }
 
     /** Whether dictionaries were among what was asked for last */
-    val dictionariesAsked get() = StarterDictionaries.ALL.any { it.name in asked }
+    val dictionariesAsked get() = asked.any(::isDictionary)
 
     /** Whether a dictionary asked for last failed */
-    val dictionariesFailed get() = StarterDictionaries.ALL.any { states[it.name] is State.Failed }
+    val dictionariesFailed get() = states.any { isDictionary(it.key) && it.value is State.Failed }
 
     /** The names of what failed, among what was asked for last */
     val failed get() = states.filter { it.value is State.Failed }.keys.toList()
@@ -189,6 +247,9 @@ object Downloads {
         }.toFloat() / total
     }
 
+    /** Downloads what reads the language's script in pictures ([RecognizerModel]) */
+    fun startReading(context: Context) = start(context, listOfNotNull(RecognizerModel.of(ActiveLanguage.current)?.let { OCR + it.name }))
+
     /** Downloads those of [ids] that aren't on the phone or on their way */
     fun start(context: Context, ids: Collection<String>) {
         val app = context.applicationContext
@@ -199,6 +260,8 @@ object Downloads {
             states.clear()
         }
         asked += wanted
+        val starters = Languages.reading(app).flatMap(::starters)
+        starters.filter { it.kind == Kind.WORDS && it.id in wanted }.mapTo(words) { it.id }
         for (id in wanted) states[id] = State.Working(Step.WAITING, null, 0f)
         tell()
         DownloadService.start(app)
@@ -208,11 +271,6 @@ object Downloads {
                     if (!OfflineExamples.enabled(app)) OfflineExamples.setEnabled(app, true)
                     OfflineExamples.download(app)
                     followExamples(app)
-                }
-                TRANSLATION -> work(app, id) {
-                    main.post { set(id, State.Working(Step.DOWNLOADING, null, 0f)) }
-                    OnDeviceTranslation.download(app, TranslationSettings(app).target)
-                    main.post { set(id, null) }
                 }
                 GRAMMAR -> work(app, id) {
                     GrammarData.download(app) { done, total ->
@@ -233,13 +291,30 @@ object Downloads {
                     }
                     main.post { set(id, null) }
                 }
-                else -> dictionary(app, StarterDictionaries.ALL.first { it.name == id })
+                else -> when {
+                    id.startsWith(TRANSLATION) -> work(app, id) {
+                        main.post { set(id, State.Working(Step.DOWNLOADING, null, 0f)) }
+                        val language = id.removePrefix(TRANSLATION)
+                        OnDeviceTranslation.download(app, target(app, language), language)
+                        main.post { set(id, null) }
+                    }
+                    id.startsWith(OCR) -> model(id)?.let { model ->
+                        work(app, id) {
+                            model.download(PaddleScreenOcr.folder(app)) { done, _ ->
+                                val part = (done.toFloat() / model.bytes).coerceIn(0f, 1f)
+                                main.post { set(id, State.Working(Step.DOWNLOADING, part, part)) }
+                            }
+                            main.post { set(id, null) }
+                        }
+                    }
+                    else -> dictionary(app, starters.first { it.id == id })
+                }
             }
         }
     }
 
-    private fun dictionary(app: Context, starter: Starter) = work(app, starter.name) {
-        val id = starter.name
+    private fun dictionary(app: Context, starter: Starter) = work(app, starter.id) {
+        val id = starter.id
         val zip = File(app.cacheDir, "starter-$id.zip")
         var told = 0L
         fun step(step: Step, done: Long, total: Long, from: Float, share: Float) {
@@ -250,9 +325,8 @@ object Downloads {
             main.post { set(id, State.Working(step, part, from + share * (part ?: 0f))) }
         }
         try {
-            DictionaryUpdates.download(starter.url, zip) { done, total ->
-                step(Step.DOWNLOADING, done, if (total > 0) total else starter.bytes, 0f, DOWNLOAD_SHARE)
-            }
+            starter.asset?.let { asset -> app.assets.open(asset).use { from -> zip.outputStream().use(from::copyTo) } }
+                ?: DictionaryUpdates.download(starter.url, zip) { done, total -> step(Step.DOWNLOADING, done, if (total > 0) total else starter.bytes, 0f, DOWNLOAD_SHARE) }
         } catch (e: Exception) {
             zip.delete()
             throw e
@@ -300,19 +374,22 @@ object Downloads {
     var wordsComing = false
         private set
 
+    /** The dictionaries of words asked for, by id: another language's may be on their way */
+    private val words = HashSet<String>()
+
     private fun tell() {
-        wordsComing = StarterDictionaries.ALL.any { it.kind == Kind.WORDS && states[it.name] is State.Working }
+        wordsComing = words.any { states[it] is State.Working }
         listeners.toList().forEach { it() }
     }
 
     /** What there is besides the dictionaries that's neither on the phone nor was ever offered ([offered]): new in an update, or left out in the setup */
     fun new(context: Context): List<String> {
         val seen = prefs(context).getStringSet(KEY_OFFERED, null).orEmpty()
-        return OTHERS.flatMap { it.ids }.filter { it !in seen && state(context, it) == State.Missing }
+        return others(Languages.reading(context)).flatMap { it.ids }.filter { it !in seen && state(context, it) == State.Missing }
     }
 
     /** All there is to download was on the screen: none of it is [new] any more */
-    fun offered(context: Context) = prefs(context).edit().putStringSet(KEY_OFFERED, OTHERS.flatMapTo(HashSet()) { it.ids }).apply()
+    fun offered(context: Context) = prefs(context).edit().putStringSet(KEY_OFFERED, others(Languages.reading(context)).flatMapTo(prefs(context).getStringSet(KEY_OFFERED, null).orEmpty().toHashSet()) { it.ids }).apply()
 
     private fun prefs(context: Context) = context.getSharedPreferences("downloads", Context.MODE_PRIVATE)
     private const val KEY_OFFERED = "offered"

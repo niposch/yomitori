@@ -145,7 +145,7 @@
     <string name="audio_custom_hint">https://example.com/audio?term={term}&amp;reading={reading}</string>
     <string name="audio_custom_json_hint">https://example.com/audio.json?term={term}&amp;reading={reading}</string>
     <string name="audio_custom_help">{term}, {reading} and {language} (ja) are filled in. A Custom URL is the audio itself; a JSON one answers with {\"type\": \"audioSourceList\", \"audioSources\": [{\"url\": …, \"name\": …}]}, as for Yomitan (e.g. a local audio server).</string>
-    <string name="audio_no_tts">No Japanese text-to-speech on this phone. Install a voice (e.g. Google\'s speech services) or use another source.</string>
+    <string name="audio_no_tts">This phone can\'t speak %1$s. Install a voice (e.g. Google\'s speech services) or use another source.</string>
     <string name="audio_menu_title">Audio for %s</string>
     <string name="audio_menu_none">%s (none)</string>
     <string name="lock_screen">Open on the lock screen</string>
@@ -287,11 +287,10 @@
     <string name="translation_deepl_usage_failed">DeepL\'s usage: couldn\'t ask (%1$s)</string>
     <string name="translate_title">Translate</string>
     <string name="translate_label">Yomitori translate</string>
-    <string name="translate_hint">Type or paste text in Japanese, or in the other language</string>
-    <string name="translate_japanese">日本語</string>
+    <string name="translate_hint">Type or paste text in %1$s, or in the other language</string>
     <string name="translate_direction">%1$s → %2$s</string>
-    <string name="translate_direction_description">From %1$s into %2$s. Tap to choose the language other than Japanese.</string>
-    <string name="translate_language">Translate Japanese into and from</string>
+    <string name="translate_direction_description">From %1$s into %2$s. Tap to choose the language other than %3$s.</string>
+    <string name="translate_language">Translate %1$s into and from</string>
     <string name="translate_swap">Translate the translation back</string>
     <string name="translate_compare">Every service\'s translation</string>
     <string name="translate_by">by %1$s</string>
@@ -325,7 +324,7 @@
     <string name="camera_failed">Couldn\'t take the photo: %1$s</string>
     <string name="picture_title">Open a picture</string>
     <string name="picture_short">Picture</string>
-    <string name="translate_intro">Type Japanese, or the language above. Select text in any app and choose Yomitori translate to do it from there.</string>
+    <string name="translate_intro">Type %1$s, or the language above. Select text in any app and choose Yomitori translate to do it from there.</string>
     <string name="updates_check">Check for updates</string>
     <string name="updates_checking">Checking for updates…</string>
     <string name="updates_updating">Updating…</string>
@@ -744,8 +743,8 @@
     <string name="search_auto_paste">Search copied text</string>
     <string name="search_tips">Tips</string>
     <string name="search_tips_text">Type a word, a conjugated form or a whole sentence. Tap a character in the sentence to look up the word there.\n\nEnglish works too: water finds 水.\n\nMissing a part? 食べ* starts with 食べ, *べる ends with べる, and 食?る has one character between.\n\nIn other apps, select text and choose Yomitori search.</string>
-    <string name="search_not_japanese">Type Japanese text to search for.</string>
-    <string name="section_japanese">Japanese: %1$s</string>
+    <string name="search_not_japanese">Type %1$s text to search for.</string>
+    <string name="section_japanese">%1$s: %2$s</string>
     <string name="section_meaning">Meaning</string>
     <string name="section_did_you_mean">Did you mean %1$s?</string>
     <string name="search_meaning_unavailable">No dictionary here can be searched in English or German. One imported long ago may need importing again.</string>
@@ -825,7 +824,7 @@
     <string name="marks_looked_up">Mark words looked up often that aren\'t in Anki</string>
     <string name="marks_looked_up_min">Looked up on at least this many screens</string>
     <string name="marks_fields_title">Fields</string>
-    <string name="marks_fields_hint">Which note fields hold the Japanese word. With none ticked, each note\'s first field is used.</string>
+    <string name="marks_fields_hint">Which note fields hold the word. With none ticked, each note\'s first field is used.</string>
     <string name="marks_fields_none">Tap \"Load fields\" to list the fields of your notes.</string>
     <string name="marks_load_fields">Load fields</string>
     <string name="marks_need_search">Add a base filter or a rule search first.</string>
@@ -954,6 +953,7 @@ Hiroi: copyright © 2026 Kevin Thomas. Changes: copyright © 2026 niposch. Yomit
 From <a href="https://github.com/yomidevs/yomitan">Yomitan</a> (GPL-3.0-or-later, © 2023–2026 Yomitan Authors, 2020–2022 Yomichan Authors): the deinflection rules and the Anki note building, with <a href="https://github.com/yomidevs/yomitan-handlebars">yomitan-handlebars</a> and <a href="https://handlebarsjs.com">Handlebars</a> (MIT) and <a href="https://github.com/WebReflection/linkedom">linkedom</a> (ISC), and the fallback sounds; the bloop is by <a href="https://pixabay.com/sound-effects/error-8-206492/">UNIVERSFIELD</a> (Pixabay Content License).<br><br>
 The よ on the icon is from <a href="https://github.com/notofonts/noto-cjk">Noto Sans JP</a> (SIL Open Font License). The kanji parts come from <a href="https://github.com/cjkvi/cjkvi-ids">cjkvi-ids</a>, based on the <a href="https://www.chise.org/ids/">CHISE IDS Database</a> (GPL-2.0-or-later).<br><br>
 The example sentences on the phone are the <a href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus">Tanaka Corpus</a> as the EDRDG distributes it, from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR), with Tatoeba\'s furigana.<br><br>
+The words of languages other than Japanese come from <a href="https://www.wiktionary.org">Wiktionary</a>, as <a href="https://github.com/yomidevs/wiktionary-to-yomitan">wiktionary-to-yomitan</a>\'s dictionaries, and <a href="https://cc-cedict.org">CC-CEDICT</a>, and how common they are from <a href="https://github.com/rspeer/wordfreq">wordfreq</a> (all CC BY-SA 4.0).<br><br>
 The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s PP-OCRv5 models (Apache-2.0), run with <a href="https://onnxruntime.ai">ONNX Runtime</a> (MIT). The on-device translation is Mozilla\'s <a href="https://github.com/mozilla/translations">Firefox Translations</a> models (MPL-2.0), downloaded from Mozilla, run with <a href="https://github.com/DavidVentura/slimt">slimt</a> (GPL-2.0-or-later), <a href="https://github.com/google/sentencepiece">SentencePiece</a> and <a href="https://github.com/google/ruy">ruy</a> (Apache-2.0). LFM2, if you download it, is Liquid AI\'s <a href="https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT">LFM2-350M-ENJP-MT</a> (LFM Open License v1.0, which isn\'t an open source licence), run with <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT). The grammar hints are found with <a href="https://github.com/charlie-1206/jplens">jplens</a>\'s rules, changed, on words split by <a href="https://github.com/WorksApplications/Sudachi">Sudachi</a> with SudachiDict, which has parts of UniDic (Copyright The UniDic Consortium, BSD); all under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. Kanji written by hand are recognized with PaddleOCR too and with Samuel Marshall\'s <a href="https://github.com/quen/kanjirecog">kanjirecog</a> (GPL-3.0-or-later), whose strokes come from KanjiVG (CC BY-SA 3.0).]]></string>
     <string name="page_usage">Help</string>
     <string name="page_try">Try it</string>
@@ -963,7 +963,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="help_words">Looking up words</string>
     <string name="help_words_text">Tap a word, anywhere on it: looks it up\nSwipe across characters: looks up exactly those\nHold on or near a word, then drag: selects it, and more\nPull the sheet up: everything about the word; again: full screen\nHold the sheet\'s text, then drag its handles: looks up exactly that\nSwipe sideways over the sheet: the next word\nDrag the round handles on the picture: changes what\'s selected</string>
     <string name="help_boxes">Text on the screen</string>
-    <string name="help_boxes_text">Faint line: text Yomitori found\n文A: translates it all; tap it again, or Show Japanese at the top, to go back\nHold away from the text: translates the screen, and again to go back\nCross beside the round button, or the button that opened it: closes Yomitori\nDouble tap outside the text: zooms in or out\nDrag with two fingers: scrolls the app below</string>
+    <string name="help_boxes_text">Faint line: text Yomitori found\n文A: translates it all; tap it again, or Show original at the top, to go back\nHold away from the text: translates the screen, and again to go back\nCross beside the round button, or the button that opened it: closes Yomitori\nDouble tap outside the text: zooms in or out\nDrag with two fingers: scrolls the app below</string>
     <string name="help_round">The round button</string>
     <string name="help_round_text">Tap: all the text on the screen; ⤢ makes it fill the screen\nHold: closes Yomitori\nDrag: moves it\n⋯ beside it: every button, with what it does</string>
     <string name="help_panel">The sheet</string>
@@ -999,7 +999,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="share_template_hint">What to send: {text}</string>
     <string name="share_url_help">{text} is what\'s sent, {target} the translation language\'s code and {language} its name.</string>
     <string name="share_app_help">Words around {text} are sent too. {language} is the translation language.</string>
-    <string name="hint_none">No Japanese text found.</string>
+    <string name="hint_none">No %1$s text found.</string>
     <string name="save_screen">Save</string>
     <string name="furigana_button">Furigana</string>
     <string name="furigana_unknown">Over the words not in Anki</string>
@@ -1107,9 +1107,9 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="chip_translating_lfm2">translating with LFM2…</string>
     <string name="chip_translated_lfm2">translated by LFM2</string>
     <string name="translate_screen">Translate the screen</string>
-    <string name="translate_screen_off">Show the Japanese</string>
+    <string name="translate_screen_off">Show the original</string>
     <string name="translate_screen_failed">Couldn\'t translate some boxes: %1$s</string>
-    <string name="hint_none_scanning">Looking for Japanese text in images…</string>
+    <string name="hint_none_scanning">Looking for %1$s text in images…</string>
     <string name="copy">Copy</string>
     <string name="edit_text">Correct the text</string>
     <string name="capture_again">Scan again</string>
@@ -1158,8 +1158,8 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="stats_from_areas">%d from areas read</string>
     <string name="stats_scanning">looking for more in images…</string>
     <plurals name="stats_characters">
-        <item quantity="one">%d Japanese character</item>
-        <item quantity="other">%d Japanese characters</item>
+        <item quantity="one">%d character</item>
+        <item quantity="other">%d characters</item>
     </plurals>
     <string name="stats_read_both">Read from the app\'s text, and pictures by OCR</string>
     <string name="stats_read_app">Read from the app\'s text (no screenshot for OCR)</string>
@@ -1177,7 +1177,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="no_dictionaries">Yomitori has no dictionaries yet.</string>
     <string name="no_match">No dictionary entry found</string>
     <string name="looking_up">Looking up…</string>
-    <string name="not_japanese">Tap on a Japanese word</string>
+    <string name="not_japanese">Tap on a word in %1$s</string>
     <string name="lookup_failed">Lookup failed: %s</string>
 
     <!-- The first run, one step at a time (FirstRunActivity) -->
@@ -1187,6 +1187,10 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_dictionaries">Get dictionaries</string>
     <string name="first_set_recommended">Recommended set</string>
     <string name="first_set_own">Your choice</string>
+    <string name="first_language">What do you want to read?</string>
+    <string name="first_learn">I\'m learning</string>
+    <string name="first_speak">Translate it into</string>
+    <string name="first_set_about_other">Words, how common they are, and reading them in pictures</string>
     <string name="first_set_about">Words, names, kanji, and how common words are</string>
     <string name="first_choose">Choose yourself</string>
     <string name="first_own_files">Use my own files</string>
@@ -1197,7 +1201,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="first_greyed_out">The switch is greyed out</string>
     <string name="first_greyed_out_text">Tap the greyed-out switch once, even though Android says no. Then, in App info, tap ⋮ and choose \"Allow restricted settings\", and try the switch again.</string>
     <string name="first_try">Try it</string>
-    <string name="first_try_text">Press the Yomitori button, then tap a word, or swipe across a few characters.</string>
+    <string name="first_try_text">Press the Yomitori button, then tap a word, or swipe across more of the text.</string>
     <string name="first_try_sentence">毎日、日本語を勉強しています。</string>
     <string name="first_service_off">Yomitori can\'t read the screen yet. Go back a step to turn it on.</string>
     <string name="first_done">Done</string>
@@ -1205,6 +1209,27 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
 
     <!-- The recommended dictionaries, downloaded with one button -->
     <string name="starter_frequency">Anime, novels and games. The usual pick</string>
+    <string name="starter_into">%1$s, in %2$s</string>
+    <string name="download_ocr">Reading pictures</string>
+    <string name="download_ocr_about">Finds the text in games, videos and photos</string>
+    <string name="ocr_missing">Getting what reads %1$s in pictures. Try again in a moment.</string>
+    <string name="language_choose">Languages you\'re learning</string>
+    <string name="language_give_up">Stop learning %1$s?</string>
+    <string name="language_give_up_text">Its settings go, such as the Anki deck. Its dictionaries stay on the phone until you delete them.</string>
+    <string name="language_give_up_yes">Stop</string>
+    <string name="languages_add">Add a language</string>
+    <string name="languages_edit">Change</string>
+    <string name="settings_reads">Languages you\'re learning</string>
+    <string name="language_button">Language to look up in</string>
+    <string name="about_language">Looks words up in another of the languages you\'re learning</string>
+    <string name="language_now">Looking up in %1$s. Tap for another language</string>
+    <string name="search_hint_other">%1$s or %2$s</string>
+    <string name="translation_same_language">This is %1$s already. Choose another language to translate into.</string>
+    <string name="translation_lfm2_japanese">LFM2 only translates Japanese</string>
+    <string name="lookup_language_title">Look up %1$s?</string>
+    <string name="lookup_language_text">Yomitori can look up words in %1$s too. It needs dictionaries for it first.</string>
+    <string name="lookup_language_set_up">Set it up</string>
+    <string name="lookup_language_unknown">Yomitori doesn\'t know %1$s yet.</string>
     <string name="starter_download">Download (%1$s)</string>
     <string name="starter_failed">That didn\'t work: %1$s</string>
 
@@ -1226,7 +1251,7 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="anki_not_set_up">Optional, for making flashcards</string>
     <string name="power_button_title">Open with the power button</string>
     <string name="power_button_text">Choose Yomitori as the digital assistant app. Holding the power button then opens it.\n\nIf it still opens something else, change what the button does. On OPPO, OnePlus and realme that\'s in Additional settings → Power button.</string>
-    <string name="about_translate">Tap again for the Japanese. Hold for the better, slower model.</string>
+    <string name="about_translate">Tap again for the original. Hold for the better, slower model.</string>
     <string name="about_furigana">Readings above kanji.</string>
     <string name="about_brackets">Where each word starts and ends.</string>
     <string name="about_capture_again">Reads what the app shows now.</string>
@@ -1251,14 +1276,14 @@ The OCR is <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a>\'s 
     <string name="scanner_buttons_hint">Ticked ones are beside the round button. The others are under ⋯ there.</string>
     <string name="scanner_screen">Screen</string>
     <string name="scanner_underline">Faint line under the text that was found</string>
-    <string name="showing_translation">Translated  ·  Show Japanese</string>
+    <string name="showing_translation">Translated  ·  Show original</string>
     <string name="furigana_shown">Furigana on</string>
     <string name="furigana_hidden">Furigana off</string>
     <string name="furigana_none">No kanji here that need readings</string>
     <string name="words_shown">Word brackets on</string>
     <string name="words_hidden">Word brackets off</string>
     <string name="words_none">No words to bracket here</string>
-    <string name="readings_translated">It shows once you\'re back on the Japanese</string>
+    <string name="readings_translated">It shows once you\'re back on the original</string>
     <string name="readings_no_dictionaries">This needs a dictionary</string>
     <string name="starter_frequency_books">Books, news and magazines</string>
     <string name="starter_frequency_media">Media on jiten.moe</string>

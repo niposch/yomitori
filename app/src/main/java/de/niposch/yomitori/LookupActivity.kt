@@ -1,5 +1,12 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.downloads.Downloads
+import de.niposch.yomitori.ocr.PaddleScreenOcr
+import de.niposch.yomitori.settings.languageName
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.LanguageGuess
+import de.niposch.yomitori.settings.Languages
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -60,7 +67,6 @@ import de.niposch.yomitori.dictionary.DictionaryDb
 import de.niposch.yomitori.downloads.DownloadsActivity
 import de.niposch.yomitori.dictionary.DictionarySettings
 import de.niposch.yomitori.dictionary.get
-import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.marks.KnownWords
 import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.marks.MarkStyle
@@ -184,6 +190,8 @@ class LookupActivity : Activity() {
     private lateinit var ocrOnlyButton: ImageButton
     private lateinit var compareButton: ImageButton
     private lateinit var profileButton: ImageButton
+    private lateinit var languageButton: ImageButton
+    private lateinit var languageChip: TextView
     private lateinit var moreButton: ImageButton // ⋯, all of them with their names ([showMoreMenu])
     private lateinit var statsButton: ImageButton
 
@@ -300,6 +308,8 @@ class LookupActivity : Activity() {
 
     // A word looked up often enough, or with a card added now, is marked or no longer marked as looked up
     private val onHistoryChanged: () -> Unit = { runOnUiThread { if (!isDestroyed) refreshMarks() } }
+    /** Where a box was tapped last on this screen */
+    private var lastTap: Pair<Int, Int>? = null
     private var panelMarksFor: String? = null // the panel text the marks in it are for
 
     /** The settings profile for the app the screen is from, while the overlay is open */
@@ -307,7 +317,9 @@ class LookupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        profile = ActiveProfile.use(Profiles(this).forApp(CaptureStore.sourcePackage))
+        val captured = Profiles(this).forApp(CaptureStore.sourcePackage)
+        profile = ActiveProfile.use(profileHere())
+        if (profile.profile != captured) CaptureStore.makeBoxes()
         screenTranslating = keepTranslating
         screenSlowly = keepTranslating && keepSlowly
         keepTranslating = false
@@ -355,11 +367,62 @@ class LookupActivity : Activity() {
         newScreen()
         showScreen()
         startScan()
-        if (!showSelection() && !showCursorWord()) showHint()
+        if (!tapAgain() && !showSelection() && !showCursorWord()) showHint()
         KnownWords.listeners += onKnownWordsChanged
         history.listeners += onHistoryChanged
         refreshMarks()
         KnownWords.syncIfDue(this)
+    }
+
+    /**
+     * The profile for what's shown: the one chosen or said for it, else the app's, if it has one of
+     * its own, else that of the language learned that the screen's text is in ([LanguageGuess]).
+     */
+    private fun profileHere(): Int {
+        CaptureStore.profile?.let { return it }
+        val profiles = Profiles(this)
+        val app = CaptureStore.sourcePackage
+        val usual = profiles.forApp(app)
+        if (app != null && app in profiles.get(usual)?.apps.orEmpty()) return usual
+        val learned = Languages.learned(this)
+        if (learned.size < 2) return usual
+        val text = CaptureStore.blocks.joinToString("\n") { it.text }.take(GUESS_CHARACTERS)
+        return profiles.forLanguage(LanguageGuess.of(text, learned, Language.of(profiles.language(usual)), screen = true).code, app) ?: usual
+    }
+
+    /** Reads the screen in [language] instead, and looks up what was tapped there last ([at]); [byHand]: it's what's read from now on */
+    private fun readIn(language: Language, at: Pair<Int, Int>?, byHand: Boolean) {
+        val profiles = Profiles(this)
+        val id = profiles.forLanguage(language.code, null) ?: return
+        CaptureStore.read(id, byHand)
+        // A video's line is in its own language, which says nothing of what's read elsewhere
+        if (byHand && CaptureStore.moment == null) profiles.default = id
+        keepTap = at
+        recreate()
+    }
+
+    /** The place tapped before the language changed ([readIn]), tapped again */
+    private fun tapAgain(): Boolean {
+        val (x, y) = keepTap ?: return false
+        keepTap = null
+        val block = overlay.blockAt(x, y)
+        if (block != null) showBlock(block, x, y) else if (scanning) pendingTap = x to y
+        return block != null
+    }
+
+    /** Another of the languages learned: the other one of two, else asks which */
+    private fun changeLanguage() {
+        val learned = Languages.learned(this)
+        val others = learned - ActiveLanguage.current
+        if (others.size == 1) return readIn(others.single(), lastTap, byHand = true)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language_button)
+            .setSingleChoiceItems(learned.map(Languages::label).toTypedArray(), learned.indexOf(ActiveLanguage.current)) { dialog, which ->
+                dialog.dismiss()
+                if (learned[which] != ActiveLanguage.current) readIn(learned[which], lastTap, byHand = true)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -368,7 +431,7 @@ class LookupActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_CAME_BACK, false)) return
         setIntent(intent)
         // A screen from an app with another profile: its settings, from the start
-        if (Profiles(this).forApp(CaptureStore.sourcePackage) != profile.profile) return recreate()
+        if (profileHere() != profile.profile) return recreate()
         // The sheet is made for its place
         if (goesAside() != aside) return recreate()
         // Another screen starts in Japanese, unless it's to go on as the one before (scrolled, read
@@ -414,6 +477,7 @@ class LookupActivity : Activity() {
     /** Another screen in the overlay: not saved yet, read as set for its app, with its own OCR */
     private fun newScreen() {
         screenNumber++
+        lastTap = null
         savedFile = null
         pendingShare = false
         undoBar.removeCallbacks(hideUndo)
@@ -643,6 +707,7 @@ class LookupActivity : Activity() {
         }
         compareButton = icon(R.drawable.ic_compare, R.string.compare) { toggleCompare() }
         profileButton = icon(R.drawable.ic_profile, R.string.profile_button) { showProfileMenu() }
+        languageButton = icon(R.drawable.ic_language, R.string.language_button) { changeLanguage() }
         moreButton = icon(R.drawable.ic_more, R.string.more_buttons) { showMoreMenu() }
         statsButton = icon(R.drawable.ic_stats, R.string.stats_button) { toggleStats() }
         // Dragged by any part of it, the round button along with it
@@ -687,15 +752,28 @@ class LookupActivity : Activity() {
         showSheetTools()
         joinDoneButton = icon(R.drawable.ic_done, R.string.join_done) { setJoining(false) }
         sheetMenuButton = icon(R.drawable.ic_more, R.string.more_buttons) { showSheetMenu() }
+        // Which language the word is looked up in, and a tap for another, with more than one learned
+        languageChip = TextView(this).apply {
+            text = ActiveLanguage.current.code.uppercase()
+            contentDescription = getString(R.string.language_now, languageName())
+            tooltipText = contentDescription
+            textSize = 14f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(iconTint)
+            background = themeDrawable(android.R.attr.selectableItemBackgroundBorderless)
+            setOnClickListener { changeLanguage() }
+        }
         actions = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             val size = (44 * dp).toInt()
             addView(sheetTools, LinearLayout.LayoutParams(WRAP_CONTENT, size))
             addView(FrameLayout(context).apply { addView(tabsButton, FrameLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT)) }, LinearLayout.LayoutParams(0, size, 1f))
+            if (ActiveLanguage.learned().size > 1) addView(languageChip, LinearLayout.LayoutParams(size, size))
             for (button in listOf(joinDoneButton, sheetMenuButton, icon(R.drawable.ic_close, R.string.close_sheet) { closeSheet() })) addView(button, LinearLayout.LayoutParams(size, size))
         }
         // Hidden while boxes are joined, but for Done
-        boxActions = listOf(sheetTools, sheetMenuButton)
+        boxActions = listOf(sheetTools, languageChip, sheetMenuButton)
 
         // While the text is corrected: what a character may be instead, OCR thought; Done, which puts it in the box ([applyEdit])
         alternatives = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -1870,7 +1948,10 @@ class LookupActivity : Activity() {
                 ScannerButton.OCR_ONLY -> screenshot
                 ScannerButton.SAVE -> CaptureStore.replay == null
                 ScannerButton.READ_AGAIN -> canCaptureAgain()
-                ScannerButton.PROFILE -> sourceApp() != null
+                ScannerButton.LANGUAGE -> ActiveLanguage.learned().size > 1
+                ScannerButton.PROFILE -> sourceApp() != null && CaptureStore.profile == null
+                // Readings are written over characters that don't say them
+                ScannerButton.FURIGANA -> ActiveLanguage.current.hasKanji
                 else -> true
             }
         }
@@ -1906,6 +1987,7 @@ class LookupActivity : Activity() {
         ScannerButton.MARKS -> marksButton
         ScannerButton.OCR_ONLY -> ocrOnlyButton
         ScannerButton.STATS -> statsButton
+        ScannerButton.LANGUAGE -> languageButton
         ScannerButton.PROFILE -> profileButton
     }
 
@@ -2084,8 +2166,8 @@ class LookupActivity : Activity() {
         val blocks = overlay.blocks
         val count = blocks.size
         val boxes = when {
-            count == 0 && scanning -> getString(R.string.hint_none_scanning)
-            count == 0 -> getString(R.string.hint_none)
+            count == 0 && scanning -> getString(R.string.hint_none_scanning, languageName())
+            count == 0 -> getString(R.string.hint_none, languageName())
             else -> {
                 // Where they're from, those there are
                 val from = listOf(
@@ -2099,7 +2181,7 @@ class LookupActivity : Activity() {
                 ).joinToString(" · ")
             }
         }
-        val characters = blocks.sumOf { block -> block.text.count(Japanese::isJapanese) }
+        val characters = blocks.sumOf { block -> block.text.count(ActiveLanguage.current::isText) }
         val read = getString(
             when {
                 CaptureStore.picture -> R.string.stats_read_picture
@@ -2166,8 +2248,8 @@ class LookupActivity : Activity() {
         val parts = mutableListOf(
             when {
                 count > 0 -> resources.getQuantityString(R.plurals.chip_boxes, count, count) + if (scanning) "…" else ""
-                scanning -> getString(R.string.hint_none_scanning)
-                else -> getString(R.string.hint_none)
+                scanning -> getString(R.string.hint_none_scanning, languageName())
+                else -> getString(R.string.hint_none, languageName())
             },
         )
         val stats = markStats
@@ -2271,7 +2353,7 @@ class LookupActivity : Activity() {
                         if (rule == MarkSettings.LOOKED_UP) {
                             lookedUp += m.word
                         } else {
-                            chars[rule] = (chars[rule] ?: 0) + block.text.substring(m.start, m.end).count(Japanese::isJapanese)
+                            chars[rule] = (chars[rule] ?: 0) + block.text.substring(m.start, m.end).count(ActiveLanguage.current::isText)
                             notes.getOrPut(rule) { HashSet() } += m.entry.noteId
                         }
                         val lines = block.lineRects(m.start, m.end)
@@ -2279,7 +2361,7 @@ class LookupActivity : Activity() {
                     }
                 }
                 stats = MarkStats(
-                    total = blocks.sumOf { block -> block.text.count(Japanese::isJapanese) },
+                    total = blocks.sumOf { block -> block.text.count(ActiveLanguage.current::isText) },
                     unique = notes.values.flatten().toSet().size,
                     rules = rules.filter { (chars[it.id] ?: 0) > 0 }.map { RuleStats(it.name, it.argb, chars.getValue(it.id), notes.getValue(it.id).size) },
                     lookedUp = lookedUp.takeIf { it.isNotEmpty() }?.let { LookedUpStats(colors.getValue(MarkSettings.LOOKED_UP), it.size) },
@@ -2318,7 +2400,7 @@ class LookupActivity : Activity() {
             overlay.words = emptyList()
             return
         }
-        val blocks = overlay.blocks.filter { it.characters != null && it.hasJapanese() }
+        val blocks = overlay.blocks.filter { it.characters != null && it.hasText() }
         val app = CaptureStore.sourcePackage
         fun show(all: Boolean) = marker.execute {
             val matcher = if (!furigana || mode != MarkSettings.FURIGANA_UNKNOWN || settings.isOffFor(app)) null else KnownWords.matcher(this, settings)
@@ -2664,6 +2746,12 @@ class LookupActivity : Activity() {
             if (block !== shownBlock) joinBlock(block)
             return
         }
+        lastTap = x to y
+        // In another of the languages learned: the screen is read again in that one
+        if (!CaptureStore.profileByHand) {
+            val language = LanguageGuess.of(block.text, ActiveLanguage.learned(), ActiveLanguage.current)
+            if (language != ActiveLanguage.current && Profiles(this).forLanguage(language.code, null) != null) return readIn(language, x to y, byHand = false)
+        }
         // Its translation over it: the English under the finger isn't the text's, so nothing's looked up
         if (translatedOver(block)) return showBlockText(block)
         // A box without character positions may cover a picture (Instagram describes whole posts):
@@ -2734,7 +2822,7 @@ class LookupActivity : Activity() {
      * looked up ([FieldCursor]), once the text around it is split into words. Whether there was one.
      */
     private fun showCursorWord(): Boolean {
-        val block = overlay.blocks.firstOrNull { !it.ocr && it.cursor != null && it.hasJapanese() } ?: return false
+        val block = overlay.blocks.firstOrNull { !it.ocr && it.cursor != null && it.hasText() } ?: return false
         val at = FieldCursor.character(block.text, block.cursor!! - block.textOffset) ?: return false
         showBlock(block, null)
         // The lookup says why
@@ -2867,7 +2955,7 @@ class LookupActivity : Activity() {
             val chips = LinkedHashMap<String, String>() // the word (or the character), and the text with it
             if (read.text.length == block.text.length) for (i in word.first until minOf(word.second, block.text.length)) {
                 for (other in listOf(read.text[i].toString()) + others.getOrNull(read.textOffset + i).orEmpty()) {
-                    if (other.length != 1 || other == block.text[i].toString() || !Japanese.isJapanese(other[0])) continue
+                    if (other.length != 1 || other == block.text[i].toString() || !ActiveLanguage.current.isText(other[0])) continue
                     val text = block.text.replaceRange(i, i + 1, other)
                     // Of a long word, only the character, for more to fit
                     chips[if (word.second - word.first > SHORT_WORD) other else text.substring(word.first, word.second)] = text
@@ -3237,8 +3325,8 @@ class LookupActivity : Activity() {
     /** A finger held well away from the text: the whole screen translated, or in Japanese again */
     private fun holdScreen() {
         if (joining) return
-        if (overlay.blocks.any { it.hasJapanese() }) toggleScreenTranslation()
-        else Toast.makeText(this, if (scanning) R.string.hint_none_scanning else R.string.hint_none, Toast.LENGTH_SHORT).show()
+        if (overlay.blocks.any { it.hasText() }) toggleScreenTranslation()
+        else Toast.makeText(this, getString(if (scanning) R.string.hint_none_scanning else R.string.hint_none, languageName()), Toast.LENGTH_SHORT).show()
     }
 
     /** Whether the app below can be read again: not a saved screen's or a picture's, and only with the accessibility service */
@@ -3357,6 +3445,11 @@ class LookupActivity : Activity() {
                     }
                 }
             }
+        }
+        // What reads the script, if it was left out of the setup
+        if (PaddleScreenOcr.isMissing(this, ActiveLanguage.current)) {
+            Downloads.startReading(this)
+            say(getString(R.string.ocr_missing, languageName()))
         }
         scanner.execute {
             val started = SystemClock.elapsedRealtime()
@@ -3739,7 +3832,7 @@ class LookupActivity : Activity() {
         if (!TranslationSettings(this).lfm2 || Lfm2Translation.unavailable(this) != null) return
         // Sentences, not labels: LFM2 translates a button's word worse than Firefox's models (保存: "Preservation")
         val texts = overlay.blocks.map { ScreenTranslation.source(it.text) }
-            .filter { text -> text.any(Japanese::isJapanese) && (text.length >= BACKGROUND_MIN_LENGTH || text.any { it in SENTENCE_MARKS }) }.distinct()
+            .filter { text -> ActiveLanguage.current.hasText(text) && (text.length >= BACKGROUND_MIN_LENGTH || text.any { it in SENTENCE_MARKS }) }.distinct()
         val start: Boolean
         synchronized(backgroundQueue) {
             for (text in texts) if (backgroundAsked.add(text)) backgroundQueue.addLast(text)
@@ -4070,6 +4163,12 @@ class LookupActivity : Activity() {
         /** The boxes held for their translation, or back to their text, then ([TranslatedBoxes]): held again on the screen read */
         @Volatile
         private var keepHeld: Set<String> = emptySet()
+
+        /** Where the screen was tapped, while it's read again in another language ([readIn]) */
+        private var keepTap: Pair<Int, Int>? = null
+
+        /** So much of a screen's text says which language it's in */
+        private const val GUESS_CHARACTERS = 4000
 
         /** The overlay coming back over its app as it was left ([cameBack]) */
         private const val EXTRA_CAME_BACK = "de.niposch.yomitori.CAME_BACK"

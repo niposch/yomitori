@@ -53,6 +53,17 @@ tasks.register<JavaExec>("importDictionaries") {
     })
 }
 
+// Looks words up in a language's dictionaries as the app would (LookUpWords says what the arguments are):
+// -Pkept=<folder> -Pzips=<folder> -Pcases=<file>
+tasks.register<JavaExec>("lookUpWords") {
+    classpath = tools.runtimeClasspath
+    mainClass.set("de.niposch.yomitori.tools.LookUpWordsKt")
+    maxHeapSize = "4g"
+    val given = listOf("kept", "zips", "cases").map { providers.gradleProperty(it) }
+    val frequencies = rootProject.layout.projectDirectory.dir("app/src/main/assets/frequency").asFile.path
+    argumentProviders.add(CommandLineArgumentProvider { listOf(given[0].get(), given[1].get(), frequencies, given[2].get()) })
+}
+
 // The OCR models (the root build.gradle.kts), for PaddleOcrModelsTest
 tasks.test {
     dependsOn(":ocrModels", ":sudachiDictionary")
