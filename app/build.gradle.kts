@@ -269,8 +269,8 @@ android {
             signingConfig = if (unsigned) null else signingConfigs.getByName("debug")
         }
         debug {
-            // An app of its own, beside the published one, with its own data (src/debug: its name and colour)
-            applicationIdSuffix = ".debug"
+            // An app of its own, beside the published one and the main branch's debug build, with its own data (src/debug: its name and colour)
+            applicationIdSuffix = ".ready"
         }
     }
 

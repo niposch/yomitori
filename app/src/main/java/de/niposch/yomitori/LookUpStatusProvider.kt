@@ -60,7 +60,7 @@ class LookUpStatusProvider : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
 
     private companion object {
-        val KIKITORI = setOf("de.niposch.kikitori", "de.niposch.kikitori.debug", "de.niposch.kikitori.languages")
+        val KIKITORI = setOf("de.niposch.kikitori", "de.niposch.kikitori.debug", "de.niposch.kikitori.languages", "de.niposch.kikitori.ready")
         const val MOST_TEXTS = 100
         const val MOST_CHARACTERS = 500
     }
