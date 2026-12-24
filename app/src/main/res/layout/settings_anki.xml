@@ -25,413 +25,430 @@
             android:layout_marginTop="16dp"
             android:text="@string/connect_button" />
 
-        <TextView
-            android:id="@+id/anki_words"
+        <!-- New cards and the words known (MainActivity.showAnkiConnection), once connected -->
+        <LinearLayout
+            android:id="@+id/anki_new_cards"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
-
-        <Button
-            android:id="@+id/anki_change"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/connect_change" />
-
-        <Button
-            android:id="@+id/anki_sync"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/connect_sync" />
+            android:layout_marginBottom="28dp"
+            android:orientation="vertical" />
 
         <LinearLayout
+            android:id="@+id/anki_known"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="28dp"
+            android:orientation="vertical" />
+
+        <!-- The rest, each kind folded away on its own; all of it, as long as nothing's connected -->
+        <TextView
             android:id="@+id/anki_by_hand"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:minHeight="48dp">
-
-            <TextView
-                android:id="@+id/anki_by_hand_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <ImageView
-                android:id="@+id/anki_by_hand_arrow"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_down" />
-        </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/anki_details"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/step_anki_hint" />
-
-        <Button
-            android:id="@+id/anki_backend"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/anki_backend_hint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <Button
-            android:id="@+id/anki_permission"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/ankidroid_grant" />
-
-        <EditText
-            android:id="@+id/anki_url"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/anki_url_hint"
-            android:importantForAutofill="no"
-            android:inputType="textUri" />
-
-        <EditText
-            android:id="@+id/anki_key"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/anki_key_hint"
-            android:importantForAutofill="no"
-            android:inputType="textPassword" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <Button
-                android:id="@+id/anki_deck"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true" />
-
-            <Button
-                android:id="@+id/anki_field"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/anki_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
             style="@style/Yomitori.Text.Small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/cards_title"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_hint" />
-
-        <Button
-            android:id="@+id/cards_import"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cards_import" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <Button
-                android:id="@+id/cards_deck"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true" />
-
-            <Button
-                android:id="@+id/cards_model"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:singleLine="true" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <Button
-                android:id="@+id/cards_fields"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_fields" />
-
-            <Button
-                android:id="@+id/cards_templates"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_templates" />
-        </LinearLayout>
-
-        <EditText
-            android:id="@+id/cards_tags"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/cards_tags_hint"
-            android:importantForAutofill="no"
-            android:inputType="text" />
-
-        <EditText
-            android:id="@+id/cards_tag_choices"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/cards_tag_choices_hint"
-            android:importantForAutofill="no"
-            android:inputType="text" />
-
-        <TextView
-            android:id="@+id/cards_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <LinearLayout
-            android:id="@+id/cards_more"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="?android:attr/selectableItemBackground"
             android:gravity="center_vertical"
-            android:minHeight="48dp">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/cards_more" />
-
-            <ImageView
-                android:id="@+id/cards_more_arrow"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_down"
-                android:tint="?android:attr/textColorSecondary" />
-        </LinearLayout>
+            android:minHeight="48dp" />
 
         <LinearLayout
-            android:id="@+id/cards_more_options"
+            android:id="@+id/anki_details"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:orientation="vertical">
 
-            <Button
-                android:id="@+id/cards_long_press"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
+            <!-- connection -->
             <TextView
-                style="@style/Yomitori.Text.Small"
+                android:id="@+id/anki_group_connection"
+                style="@style/Yomitori.Text.Medium"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/cards_group_duplicates"
-                android:textStyle="bold" />
-
-            <CheckBox
-                android:id="@+id/cards_check_duplicates"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_check_duplicates" />
-
-            <Button
-                android:id="@+id/cards_duplicate_behavior"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <Button
-                android:id="@+id/cards_duplicate_scope"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <CheckBox
-                android:id="@+id/cards_check_all_models"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_check_all_models" />
-
-            <CheckBox
-                android:id="@+id/cards_replace_new"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_replace_new" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_duplicates_hint" />
-
-            <Button
-                android:id="@+id/cards_context_field"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_context_field_hint" />
-
-            <TextView
-                style="@style/Yomitori.Text.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/cards_group_examples"
-                android:textStyle="bold" />
-
-            <CheckBox
-                android:id="@+id/cards_word_audio"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_word_audio" />
-
-            <Button
-                android:id="@+id/cards_example_sources"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <Button
-                android:id="@+id/cards_examples_per_source"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_example_sources_hint" />
-
-            <CheckBox
-                android:id="@+id/cards_examples_offline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/cards_examples_offline" />
-
-            <TextView
-                android:id="@+id/cards_examples_offline_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <Button
-                android:id="@+id/cards_examples_offline_download"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_examples_offline_hint" />
-
-            <Button
-                android:id="@+id/cards_conjugation_rows"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/cards_conjugation_rows_hint" />
-
-            <TextView
-                style="@style/Yomitori.Text.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/cards_group_look"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/cards_screenshot_format"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:id="@+id/cards_screenshot_quality_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <SeekBar
-                android:id="@+id/cards_screenshot_quality"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="100" />
-
-            <CheckBox
-                android:id="@+id/cards_dedup_styles"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/dedup_option" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/dedup_hint" />
-
-            <CheckBox
-                android:id="@+id/cards_update_note_type"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/dedup_update_option" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/dedup_update_hint" />
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_chevron_down"
+                android:drawableTint="?android:attr/textColorSecondary"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/anki_group_connection" />
 
             <LinearLayout
+                android:id="@+id/anki_group_connection_options"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/anki_backend"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/anki_backend_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/anki_permission"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ankidroid_grant" />
+
+                <EditText
+                    android:id="@+id/anki_url"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/anki_url_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri" />
+
+                <EditText
+                    android:id="@+id/anki_key"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/anki_key_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/step_anki_hint" />
+            </LinearLayout>
+
+            <!-- card -->
+            <TextView
+                android:id="@+id/anki_group_card"
+                style="@style/Yomitori.Text.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_chevron_down"
+                android:drawableTint="?android:attr/textColorSecondary"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/anki_group_card" />
+
+            <LinearLayout
+                android:id="@+id/anki_group_card_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/cards_import"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_import" />
+
+                <Button
+                    android:id="@+id/cards_deck"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/cards_model"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/cards_fields"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_fields" />
+
+                <Button
+                    android:id="@+id/cards_templates"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_templates" />
+
+                <TextView
+                    android:id="@+id/cards_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <!-- long -->
+            <TextView
+                android:id="@+id/anki_group_long"
+                style="@style/Yomitori.Text.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_chevron_down"
+                android:drawableTint="?android:attr/textColorSecondary"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/anki_group_long" />
+
+            <LinearLayout
+                android:id="@+id/anki_group_long_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/cards_long_press"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:labelFor="@+id/cards_tag_choices"
+                    android:text="@string/cards_tag_choices_label" />
+
+                <EditText
+                    android:id="@+id/cards_tag_choices"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/cards_tag_choices_example"
+                    android:importantForAutofill="no"
+                    android:inputType="text" />
+
+                <Button
+                    android:id="@+id/cards_context_field"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_context_field_hint" />
+            </LinearLayout>
+
+            <!-- duplicates -->
+            <TextView
+                android:id="@+id/anki_group_duplicates"
+                style="@style/Yomitori.Text.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_chevron_down"
+                android:drawableTint="?android:attr/textColorSecondary"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/anki_group_duplicates" />
+
+            <LinearLayout
+                android:id="@+id/anki_group_duplicates_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/anki_check_hint" />
+
+                <Button
+                    android:id="@+id/anki_deck"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/anki_field"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/anki_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <CheckBox
+                    android:id="@+id/cards_check_duplicates"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_check_duplicates" />
+
+                <Button
+                    android:id="@+id/cards_duplicate_behavior"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/cards_duplicate_scope"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <CheckBox
+                    android:id="@+id/cards_check_all_models"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_check_all_models" />
+
+                <CheckBox
+                    android:id="@+id/cards_replace_new"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_replace_new" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_duplicates_hint" />
+            </LinearLayout>
+
+            <!-- examples -->
+            <TextView
+                android:id="@+id/anki_group_examples"
+                style="@style/Yomitori.Text.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_chevron_down"
+                android:drawableTint="?android:attr/textColorSecondary"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/cards_group_examples" />
+
+            <LinearLayout
+                android:id="@+id/anki_group_examples_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <CheckBox
+                    android:id="@+id/cards_word_audio"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_word_audio" />
+
+                <Button
+                    android:id="@+id/cards_example_sources"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/cards_examples_per_source"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_example_sources_hint" />
+
+                <CheckBox
+                    android:id="@+id/cards_examples_offline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/cards_examples_offline" />
+
+                <TextView
+                    android:id="@+id/cards_examples_offline_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/cards_examples_offline_download"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_examples_offline_hint" />
+
+                <Button
+                    android:id="@+id/cards_conjugation_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cards_conjugation_rows_hint" />
+            </LinearLayout>
+
+            <!-- look -->
+            <TextView
+                android:id="@+id/anki_group_look"
+                style="@style/Yomitori.Text.Medium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableEnd="@drawable/ic_chevron_down"
+                android:drawableTint="?android:attr/textColorSecondary"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/cards_group_look" />
+
+            <LinearLayout
+                android:id="@+id/anki_group_look_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="16dp"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/cards_screenshot_format"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/cards_screenshot_quality_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <SeekBar
+                    android:id="@+id/cards_screenshot_quality"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100" />
+
+                <CheckBox
+                    android:id="@+id/cards_dedup_styles"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dedup_option" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dedup_hint" />
+
+                <CheckBox
+                    android:id="@+id/cards_update_note_type"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dedup_update_option" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/dedup_update_hint" />
 
                 <Button
                     android:id="@+id/cards_note_type_css"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/dedup_export" />
 
                 <Button
                     android:id="@+id/cards_update_note_type_now"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/dedup_update_now" />
-            </LinearLayout>
 
-            <TextView
-                android:id="@+id/cards_note_type_css_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                <TextView
+                    android:id="@+id/cards_note_type_css_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
     </LinearLayout>
 </ScrollView>

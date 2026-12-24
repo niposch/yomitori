@@ -22,25 +22,33 @@ data class NoteMemory(
     val recallVeryLow: Boolean = false,
     /** A card's FSRS difficulty is above [HARD] */
     val hard: Boolean = false,
+    /** A card was studied for the first time in the last [RECENT_DAYS] days */
+    val recent: Boolean = false,
 ) {
     fun toJson(): JSONArray = JSONArray().put(level ?: -1).put(
-        listOf(byInterval, due, learning, recallLow, recallVeryLow, hard).withIndex().sumOf { (i, on) -> if (on) 1 shl i else 0 },
+        listOf(byInterval, due, learning, recallLow, recallVeryLow, hard, recent).withIndex().sumOf { (i, on) -> if (on) 1 shl i else 0 },
     )
 
-    /**
-     * What a tapped Anki tag says of it, in the results: a line for the level, one for the rest
-     * (the popup shows four lines before it scrolls, the rule's search taking the first).
-     */
-    fun details(): String {
-        val level = level?.let { "${if (byInterval) "Interval" else "FSRS stability"} ${LEVEL_SPANS[it]} (level ${it + 1} of ${LEVEL_DAYS.size})" }
-        val states = listOfNotNull(
-            "due".takeIf { due },
-            "in learning steps".takeIf { learning },
-            "recall now below ${percent(if (recallVeryLow) RECALL_VERY_LOW else RECALL_LOW)}".takeIf { recallLow },
-            "hard for you (difficulty above ${percent(HARD)})".takeIf { hard },
-        ).joinToString(" · ").replaceFirstChar { it.uppercase() }
-        return listOfNotNull(level, states.ifEmpty { null }).joinToString("\n")
+    /** What a tapped Anki tag says first, in the results */
+    fun title(): String = when (Knowledge.of(this)) {
+        Knowledge.NEW -> "You haven't studied this word yet"
+        Knowledge.LEARNING -> "You're still learning this word"
+        Knowledge.KNOWN -> "You know this word"
+        Knowledge.WELL_KNOWN -> "You know this word well"
     }
+
+    /** What it says of the word's memory under [title]: how long it lasts */
+    fun details(): String {
+        val level = level?.let { "Without a review, you'd remember it for ${LEVEL_SPANS[it]}." }
+        return level.orEmpty()
+    }
+
+    /** What else there is to say of it, in a word or three each */
+    fun states(): List<String> = listOfNotNull(
+        "Time to review".takeIf { due },
+        "Fading".takeIf { recallLow },
+        "Hard for you".takeIf { hard },
+    )
 
     companion object {
         /**
@@ -49,17 +57,18 @@ data class NoteMemory(
          * as intervals grow, so a review that goes well moves a card about one level up.
          */
         val LEVEL_DAYS = listOf(0, 7, 21, 60, 180, 365)
-        private val LEVEL_SPANS = listOf("under a week", "1–3 weeks", "3 weeks–2 months", "2–6 months", "6 months–1 year", "a year or more")
+        private val LEVEL_SPANS = listOf("less than a week", "1 to 3 weeks", "3 weeks to 2 months", "2 to 6 months", "6 months to a year", "a year or more")
+        /** Where each level but the first starts, for the scale under them */
+        val LEVEL_STARTS = listOf("1 week", "3 weeks", "2 months", "6 months", "1 year")
         const val RECALL_LOW = 0.85
         const val RECALL_VERY_LOW = 0.7
         const val HARD = 0.7
-
-        private fun percent(fraction: Double) = "${Math.round(fraction * 100)}%"
+        const val RECENT_DAYS = 30
 
         fun fromJson(a: JSONArray): NoteMemory {
             val flags = a.getInt(1)
             fun flag(i: Int) = flags and (1 shl i) != 0
-            return NoteMemory(a.getInt(0).takeIf { it in LEVEL_DAYS.indices }, flag(0), flag(1), flag(2), flag(3), flag(4), flag(5))
+            return NoteMemory(a.getInt(0).takeIf { it in LEVEL_DAYS.indices }, flag(0), flag(1), flag(2), flag(3), flag(4), flag(5), flag(6))
         }
 
         /** The searches for the levels, lowest first: by FSRS stability (prop:s), or by interval, without new cards (whose interval is 0) */
@@ -74,8 +83,8 @@ data class NoteMemory(
 
         /**
          * The memory of the notes [ids] (those under [base], the marks' base filter), by note: a
-         * search per level, the lowest a note is found in counting, then is:due, is:learn and, with
-         * FSRS, recall and difficulty. About 11 searches over the deck, however many notes; 14
+         * search per level, the lowest a note is found in counting, then is:due, is:learn, those first studied lately and, with
+         * FSRS, recall and difficulty. About 12 searches over the deck, however many notes; 15
          * without FSRS data (the stability searches find nothing, or Anki doesn't know them), which
          * skips recall and difficulty. A failing search counts as finding nothing. Notes nothing
          * was found for (new ones) are left out.
@@ -97,12 +106,13 @@ data class NoteMemory(
             }
             val due = find("is:due")
             val learning = find("is:learn")
+            val recent = find("introduced:$RECENT_DAYS")
             val recallLow = if (byInterval) emptySet() else find("prop:r<$RECALL_LOW")
             val recallVeryLow = if (byInterval || recallLow.isEmpty()) emptySet() else find("prop:r<$RECALL_VERY_LOW")
             val hard = if (byInterval) emptySet() else find("prop:d>$HARD")
             val out = HashMap<Long, NoteMemory>()
             for (id in ids) {
-                val memory = NoteMemory(levels[id], byInterval, id in due, id in learning, id in recallLow, id in recallVeryLow, id in hard)
+                val memory = NoteMemory(levels[id], byInterval, id in due, id in learning, id in recallLow, id in recallVeryLow, id in hard, id in recent)
                 if (memory.level != null || memory.due || memory.learning) out[id] = memory
             }
             return out

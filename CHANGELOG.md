@@ -17,14 +17,18 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Results in the other languages are short at first too**, after a tab was chosen in Japanese.
 - **For Kikitori's *Get ready***: Yomitori says which words and grammar in a video's lines you may not know yet.
 - **Anki in one step**: *Settings → Anki → Connect AnkiDroid* is a page of its own with three short questions: new to Anki or not, which deck, and how the cards should look, shown as they'll be. Back goes one question back. No AnkiConnect and no computer.
-- **Your decks are noticed**: new cards can go into a deck you have and look like the others in it, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.
+- **Your decks are noticed**: new cards can go into a deck you have and look like the others in it, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into.
+- **See what you know**: *Settings → Anki* shows how many words of your decks you know well, know, are still learning or haven't started, and which are due, new or hard. Tap a line for its words.
+- **A tidier Anki page**: the deck, how cards look and their tags are at the top, a tap each to change. Everything else is under *More options*, by what it's for.
+- **How well you know a word, at a glance**: tapping *Learning ●○○○○○* on a result shows it on a scale from a week to a year, and says in plain words how long you'd remember it.
+- **The first setup ends with Anki**, if you'd like it: set it up there, or leave it for later.
 - **Sync AnkiDroid** from *Settings → Anki*, for when you review on another device too.
 - **＋ Anki in the short result**, at the foot of the screen, is there for new words too, not only for those in Anki already.
 - **It's optional, and says so.** With AnkiDroid on the phone, results have **＋ Anki** before anything is set up: the first tap connects it, then adds that card. Without AnkiDroid, nothing asks for it.
 - **Clean cards**: they ask with the word or the sentence, and answer with the reading, what it means in a few lines, the sentence with its translation, sound and picture. The dictionary's whole entry is folded away at the bottom.
 - **`{short-meaning}`** is that meaning for your own card types: no dictionary name, tags, notes or links. Fields called Meaning, Definition or Back get it from now on; for the whole entry, there's still `{glossary}`.
-- **From Kikitori**, cards have the video's frame, the line said aloud and a link to the moment.
-- Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself*.
+- **From Kikitori**, cards have the video's frame, the line said aloud and a link to the video. With *Video links open at the line* on, in *Settings → Anki*, it opens right there and the card shows the time; it's off at first.
+- Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself* or *More options*.
 - **You hear of an update sooner**: Yomitori looks for one when you open it, at most once an hour, where it was once a day. The home screen has the card for it, as before.
 
 ## 6.7.0

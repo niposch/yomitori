@@ -1,5 +1,7 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.anki.AnkiSettings
+import de.niposch.yomitori.anki.ConnectAnkiActivity
 import de.niposch.yomitori.settings.ActiveProfile
 import de.niposch.yomitori.settings.Profiles
 import de.niposch.yomitori.settings.preferences
@@ -34,7 +36,8 @@ import de.niposch.yomitori.downloads.DownloadsActivity
  * Setting Yomitori up in short steps, one on the screen at a time: the language to read and the
  * one it's explained in; its dictionaries, those
  * ticked downloaded and imported with one button; the accessibility service; a sentence to try
- * it on; and everything else there is to download, if any of it is missing.
+ * it on; everything else there is to download, if any of it is missing; and Anki, unless it's
+ * connected already.
  * The next steps don't wait for the downloads, which a line under each step follows.
  * [MainActivity] opens it the first time, and later at the step that's still missing.
  */
@@ -46,8 +49,11 @@ class FirstRunActivity : Activity() {
     private lateinit var list: DownloadList
     private lateinit var more: DownloadList
 
-    /** Whether there was anything else to download as the setup began: its last step */
+    /** Whether there was anything else to download as the setup began */
     private var hasMore = false
+
+    /** Whether Anki wasn't connected as the setup began: its last step tells of it, and it's as well left */
+    private var asksAnki = false
     private val changed: () -> Unit = ::downloadChanged
 
     private var step = STEP_LANGUAGE
@@ -101,6 +107,7 @@ class FirstRunActivity : Activity() {
             show(STEP_SERVICE)
         }
         hasMore = savedInstanceState?.getBoolean(KEY_MORE) ?: moreToGet()
+        asksAnki = savedInstanceState?.getBoolean(KEY_ANKI) ?: !AnkiSettings(this).cardFormat.complete
         // Nothing ticked if it would take mobile data
         val metered = savedInstanceState == null && getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
         listMore(if (metered) emptySet() else savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet())
@@ -121,13 +128,15 @@ class FirstRunActivity : Activity() {
                 .show()
         }
         findViewById<Button>(R.id.first_skip_service).setOnClickListener { show(STEP_TRY) }
-        findViewById<Button>(R.id.first_done).setOnClickListener { if (hasMore) show(STEP_MORE) else finish() }
+        findViewById<Button>(R.id.first_done).setOnClickListener { if (steps.last() == STEP_TRY) finish() else show(after(STEP_TRY)) }
         findViewById<Button>(R.id.first_more_download).setOnClickListener {
             // In the background: the home screen and a notification say how far they are
             Downloads.start(this, more.selected)
-            finish()
+            afterMore()
         }
-        findViewById<Button>(R.id.first_skip_more).setOnClickListener { finish() }
+        findViewById<Button>(R.id.first_skip_more).setOnClickListener { afterMore() }
+        findViewById<Button>(R.id.first_anki_set_up).setOnClickListener { ConnectAnkiActivity.open(this) { if (!isDestroyed) finish() } }
+        findViewById<Button>(R.id.first_skip_anki).setOnClickListener { finish() }
         show(savedInstanceState?.getInt(KEY_STEP) ?: intent.getIntExtra(KEY_STEP, STEP_LANGUAGE))
     }
 
@@ -160,13 +169,21 @@ class FirstRunActivity : Activity() {
         outState.putInt(KEY_STEP, step)
         outState.putBoolean(KEY_CHOOSING, choosing)
         outState.putBoolean(KEY_MORE, hasMore)
+        outState.putBoolean(KEY_ANKI, asksAnki)
         outState.putStringArrayList(KEY_TICKED, ArrayList(list.selected + more.selected))
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (step > STEP_LANGUAGE) show(step - 1) else @Suppress("DEPRECATION") super.onBackPressed()
+        if (step > STEP_LANGUAGE) show(steps.last { it < step }) else @Suppress("DEPRECATION") super.onBackPressed()
     }
+
+    /** The steps there are for this phone, in their order */
+    private val steps get() = listOfNotNull(STEP_LANGUAGE, STEP_DICTIONARIES, STEP_SERVICE, STEP_TRY, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
+
+    private fun after(step: Int) = steps.first { it > step }
+
+    private fun afterMore() = if (asksAnki) show(STEP_ANKI) else finish()
 
     private fun downloadChanged() {
         when (step) {
@@ -179,10 +196,10 @@ class FirstRunActivity : Activity() {
 
     private fun show(next: Int) {
         step = next
-        for ((i, id) in listOf(R.id.first_step_language, R.id.first_step_dictionaries, R.id.first_step_service, R.id.first_step_try, R.id.first_step_more).withIndex()) {
+        for ((i, id) in listOf(R.id.first_step_language, R.id.first_step_dictionaries, R.id.first_step_service, R.id.first_step_try, R.id.first_step_more, R.id.first_step_anki).withIndex()) {
             findViewById<View>(id).visibility = if (i == next) View.VISIBLE else View.GONE
         }
-        findViewById<TextView>(R.id.first_step).text = getString(R.string.first_step, next + 1, if (hasMore) STEP_MORE + 1 else STEP_TRY + 1)
+        findViewById<TextView>(R.id.first_step).text = getString(R.string.first_step, steps.count { it <= next }, steps.size)
         when (next) {
             STEP_LANGUAGE -> showLanguage()
             STEP_DICTIONARIES -> showDictionaries()
@@ -266,13 +283,13 @@ class FirstRunActivity : Activity() {
         more.show()
         val selected = more.selected
         findViewById<Button>(R.id.first_more_download).text =
-            if (selected.isEmpty()) getString(R.string.first_done) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, more.selectedBytes))
+            if (selected.isEmpty()) getString(if (asksAnki) R.string.first_next else R.string.first_done) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, more.selectedBytes))
         findViewById<View>(R.id.first_skip_more).visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun showTry() {
         findViewById<TextView>(R.id.first_try_sentence).text = TrySentences.of(ActiveLanguage.current)
-        findViewById<Button>(R.id.first_done).setText(if (hasMore) R.string.first_next else R.string.first_done)
+        findViewById<Button>(R.id.first_done).setText(if (steps.last() == STEP_TRY) R.string.first_done else R.string.first_next)
         val ready = dictionaries.hasWords()
         findViewById<View>(R.id.first_service_off).visibility = if (YomitoriAccessibilityService.isEnabled(this)) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.first_try_text).setText(
@@ -327,6 +344,7 @@ class FirstRunActivity : Activity() {
         const val STEP_SERVICE = 2
         const val STEP_TRY = 3
         private const val STEP_MORE = 4
+        private const val STEP_ANKI = 5
 
         /** The profile that's the default one again once this is closed: a language set up for another app's text ([LookUpTextActivity]) isn't what's read elsewhere */
         const val EXTRA_BACK_TO = "back_to"
@@ -337,6 +355,7 @@ class FirstRunActivity : Activity() {
         private const val KEY_TICKED = "ticked"
         private const val KEY_CHOOSING = "choosing"
         private const val KEY_MORE = "more"
+        private const val KEY_ANKI = "anki"
 
         /** [languages]: just those of the ones learned; null for all */
         fun intent(context: Context, step: Int = STEP_LANGUAGE, languages: List<Language>? = null): Intent = Intent(context, FirstRunActivity::class.java).putExtra(KEY_STEP, step)

@@ -4,6 +4,11 @@ import de.niposch.yomitori.translation.FirefoxModels
 import de.niposch.yomitori.settings.Languages
 import de.niposch.yomitori.language.ActiveLanguage
 import android.app.Activity
+import android.text.style.TextAppearanceSpan
+import de.niposch.yomitori.marks.MarkSettings
+import de.niposch.yomitori.marks.knownWordsView
+import de.niposch.yomitori.marks.KnownWordsActivity
+import android.text.format.DateUtils
 import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
@@ -1089,41 +1094,144 @@ class MainActivity : Activity() {
         return bitmap
     }
 
-    private val wordsChanged: () -> Unit = { showAnkiConnection() }
+    private val wordsChanged: () -> Unit = { showKnownWords() }
 
-    /** The Anki page's top: what it's for and the button that connects AnkiDroid, or where cards go; the rest, by hand, folded away */
+    /** The Anki page: the button that connects AnkiDroid, or how new cards are and the words known; under it the rest, each kind folded away */
     private fun showAnkiConnection() {
         val format = anki.cardFormat
         // Reached through AnkiConnect, whether it answers only shows as it's asked
         val works = !anki.ankiDroid || AnkiDroidApi.installed(this) && AnkiDroidApi.hasPermission(this)
         val connected = format.complete && works
-        findViewById<TextView>(R.id.anki_summary).text = when {
-            connected -> getString(
-                when (YomitoriCards.kind(format)) {
-                    YomitoriCards.Kind.WORD -> R.string.connect_summary_word
-                    YomitoriCards.Kind.SENTENCE -> R.string.connect_summary_sentence
-                    null -> R.string.connect_summary_own
-                },
-                format.deck, format.model,
-            )
-            format.complete -> getString(R.string.connect_summary_lost)
-            else -> getString(R.string.connect_summary_off)
+        findViewById<TextView>(R.id.anki_summary).apply {
+            setText(if (format.complete) R.string.connect_summary_lost else R.string.connect_summary_off)
+            visibility = if (connected) View.GONE else View.VISIBLE
         }
-        findViewById<TextView>(R.id.anki_words).apply {
-            val words = KnownWords.syncInfo(this@MainActivity)?.words ?: 0
-            text = getString(R.string.connect_words, words)
-            visibility = if (connected && words > 0) View.VISIBLE else View.GONE
-        }
-        findViewById<View>(R.id.anki_sync).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
         findViewById<View>(R.id.anki_connect).visibility = if (connected) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.anki_change).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
-        findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
+        findViewById<LinearLayout>(R.id.anki_new_cards).apply {
+            removeAllViews()
+            visibility = if (connected) View.VISIBLE else View.GONE
+            if (!connected) return@apply
+            addView(ankiHeading(R.string.anki_new_cards))
+            addView(pageRow(getString(R.string.anki_row_deck), format.deck.replace("::", " › ")) { chooseCardDeck() })
+            val design = when (YomitoriCards.kind(format)) {
+                YomitoriCards.Kind.WORD -> getString(R.string.connect_look_word)
+                YomitoriCards.Kind.SENTENCE -> getString(R.string.connect_look_sentence)
+                null -> getString(R.string.anki_row_card_own, format.model)
+            }
+            addView(pageRow(getString(R.string.anki_row_card), design) { if (anki.ankiDroid) chooseCards(look = true) else editFieldTemplates() })
+            addView(pageRow(getString(R.string.anki_row_tags), format.tags.joinToString(" ").ifEmpty { getString(R.string.anki_row_tags_none) }) { editCardTags() })
+            addView(Switch(context).apply {
+                text = SpannableStringBuilder(getString(R.string.anki_video_time)).append("\n").append(
+                    getString(R.string.anki_video_time_about), TextAppearanceSpan(context, R.style.Yomitori_Text_Small), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                setTextAppearance(R.style.Yomitori_Text_Medium)
+                setPadding(0, dp(12f), 0, dp(12f))
+                isChecked = anki.videoTime
+                setOnCheckedChangeListener { _, checked -> anki.videoTime = checked }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
+        }
+        showKnownWords()
+        findViewById<TextView>(R.id.anki_by_hand).setText(if (format.complete) R.string.anki_more else R.string.connect_by_hand)
+        // The deck's at the top then
+        findViewById<View>(R.id.cards_deck).visibility = if (connected) View.GONE else View.VISIBLE
     }
 
-    private fun chooseCards(others: Boolean = false) = ConnectAnkiActivity.open(this, others) { change ->
+    private fun ankiHeading(title: Int) = TextView(this).apply {
+        setText(title)
+        setTextAppearance(R.style.Yomitori_Text_Small)
+        setTypeface(typeface, Typeface.BOLD)
+        isAccessibilityHeading = true
+    }
+
+    /** What the last sync found of the words in Anki, once there was one */
+    private fun showKnownWords() {
+        val profile = profile.profile
+        background.execute {
+            val info = KnownWords.syncInfo(this, profile)
+            val words = KnownWords.breakdown(this, profile)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                findViewById<LinearLayout>(R.id.anki_known).apply {
+                    removeAllViews()
+                    val connected = this@MainActivity.findViewById<View>(R.id.anki_new_cards).visibility == View.VISIBLE
+                    visibility = if (connected) View.VISIBLE else View.GONE
+                    if (!connected) return@apply
+                    addView(ankiHeading(R.string.anki_known))
+                    if (words != null && words.words.isNotEmpty()) {
+                        // Without the levels there's only how many there are
+                        if (MarkSettings(context).memoryLevels) addView(knownWordsView(words) { KnownWordsActivity.open(this@MainActivity, it) })
+                        else addView(TextView(context).apply { text = getString(R.string.anki_known_plain, java.text.NumberFormat.getIntegerInstance().format(words.words.size)) })
+                    }
+                    addView(TextView(context).apply {
+                        text = if (info == null) getString(R.string.anki_known_never)
+                        else if (System.currentTimeMillis() - info.time < DateUtils.MINUTE_IN_MILLIS) getString(R.string.anki_known_now)
+                        else getString(R.string.anki_known_updated, DateUtils.getRelativeTimeSpanString(info.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() })
+                        textSize = 13f
+                        setPadding(0, dp(8f), 0, dp(4f))
+                    })
+                    if (anki.ankiDroid) addView(pageRow(getString(R.string.connect_sync), getString(R.string.anki_sync_about)) { AnkiDroidApi.sync(this@MainActivity) })
+                }
+            }
+        }
+    }
+
+    /** Another deck for new cards; words are looked for there too, if they were looked for in the one before */
+    private fun chooseCardDeck() = askAnki({ it.deckNames() }) { decks ->
+        val format = anki.cardFormat
+        pickOne(R.string.connect_deck_title, decks, { it.replace("::", " › ") }, format.deck) { deck ->
+            if (anki.deck == format.deck) anki.deck = deck
+            anki.cardFormat = anki.cardFormat.copy(deck = deck)
+            showAnkiChoices()
+        }
+    }
+
+    private fun editCardTags() {
+        val input = EditText(this).apply {
+            setText(anki.cardFormat.tags.joinToString(" "))
+            setSelection(text.length)
+            isSingleLine = true
+            contentDescription = getString(R.string.anki_row_tags)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.anki_row_tags)
+            .setMessage(R.string.anki_tags_hint)
+            .setView(FrameLayout(this).apply {
+                setPadding(dp(20f), 0, dp(20f), 0)
+                addView(input)
+            })
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                anki.cardFormat = anki.cardFormat.copy(tags = input.text.split(Regex("\\s+")).filter { it.isNotEmpty() })
+                showAnkiChoices()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** The setup; with [look], only how the cards look, for the deck they go into */
+    private fun chooseCards(look: Boolean = false) = ConnectAnkiActivity.open(this, look) { change ->
         if (isDestroyed) return@open
         showAnkiChoices()
         if (change) editFieldTemplates()
+    }
+
+    /** Has a tap on each heading of the Anki page's options show and hide what's under it */
+    private fun setUpAnkiGroups() {
+        for ((heading, options) in listOf(
+            R.id.anki_group_connection to R.id.anki_group_connection_options,
+            R.id.anki_group_card to R.id.anki_group_card_options,
+            R.id.anki_group_long to R.id.anki_group_long_options,
+            R.id.anki_group_duplicates to R.id.anki_group_duplicates_options,
+            R.id.anki_group_examples to R.id.anki_group_examples_options,
+            R.id.anki_group_look to R.id.anki_group_look_options,
+        )) {
+            val title = findViewById<TextView>(heading)
+            title.setOnClickListener {
+                val shown = findViewById<View>(options)
+                val open = shown.visibility != View.VISIBLE
+                shown.visibility = if (open) View.VISIBLE else View.GONE
+                title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (open) R.drawable.ic_chevron_up else R.drawable.ic_chevron_down, 0)
+            }
+        }
     }
 
     private fun setUpAnki() {
@@ -1132,14 +1240,7 @@ class MainActivity : Activity() {
             // Set up already, it's only no longer allowed to: what was chosen stays
             if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else chooseCards()
         }
-        findViewById<View>(R.id.anki_sync).setOnClickListener { AnkiDroidApi.sync(this) }
-        findViewById<View>(R.id.anki_change).setOnClickListener { chooseCards(others = true) }
-        findViewById<View>(R.id.anki_by_hand).setOnClickListener {
-            val details = findViewById<View>(R.id.anki_details)
-            val open = details.visibility != View.VISIBLE
-            details.visibility = if (open) View.VISIBLE else View.GONE
-            findViewById<ImageView>(R.id.anki_by_hand_arrow).rotation = if (open) 180f else 0f
-        }
+        setUpAnkiGroups()
         findViewById<Button>(R.id.anki_backend).setOnClickListener {
             pickOne(R.string.anki_backend_title, AnkiSettings.BACKENDS, ::backendLabel, anki.backend) {
                 anki.backend = it
@@ -1191,11 +1292,11 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.anki_backend_hint).text = if (!ankiDroid) {
             getString(R.string.anki_backend_ankiconnect_hint)
         } else {
-            getString(R.string.anki_backend_ankidroid_hint) + "\n" + getString(
+            getString(
                 when {
                     !installed -> R.string.ankidroid_missing
                     !allowed -> R.string.ankidroid_permission_missing
-                    else -> R.string.ankidroid_ready
+                    else -> R.string.anki_backend_ankidroid_hint
                 },
             )
         }
@@ -1209,7 +1310,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_ANKIDROID) return
         showAnkiBackend()
-        if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) showAnkiStatus(getString(R.string.ankidroid_permission_denied))
+        if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) ankiProblem(getString(R.string.ankidroid_permission_denied))
     }
 
     private fun setUpCards() {
@@ -1238,19 +1339,9 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.cards_fields).setOnClickListener { editFieldTemplates() }
         findViewById<Button>(R.id.cards_templates).setOnClickListener { startActivity(Intent(this, TemplatesActivity::class.java)) }
-        findViewById<EditText>(R.id.cards_tags).apply {
-            setText(anki.cardFormat.tags.joinToString(" "))
-            onChange { text -> anki.cardFormat = anki.cardFormat.copy(tags = text.split(Regex("\\s+")).filter { it.isNotEmpty() }) }
-        }
         findViewById<EditText>(R.id.cards_tag_choices).apply {
             setText(anki.cardFormat.tagChoices.joinToString(" "))
             onChange { text -> anki.cardFormat = anki.cardFormat.copy(tagChoices = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct()) }
-        }
-        findViewById<View>(R.id.cards_more).setOnClickListener {
-            val options = findViewById<View>(R.id.cards_more_options)
-            val open = options.visibility != View.VISIBLE
-            options.visibility = if (open) View.VISIBLE else View.GONE
-            findViewById<ImageView>(R.id.cards_more_arrow).rotation = if (open) 180f else 0f
         }
         findViewById<Button>(R.id.cards_long_press).setOnClickListener { editLongPressEdits() }
         findViewById<CheckBox>(R.id.cards_check_duplicates).setOnCheckedChangeListener { _, checked ->
@@ -1819,7 +1910,6 @@ class MainActivity : Activity() {
         anki.screenshotFormat = imported.screenshotFormat
         anki.screenshotQuality = imported.screenshotQuality
         showScreenshotOptions()
-        findViewById<EditText>(R.id.cards_tags).setText(format.tags.joinToString(" "))
         showDuplicateOptions()
         showAnkiChoices()
     }
@@ -1953,7 +2043,7 @@ class MainActivity : Activity() {
                 if (isDestroyed) return@runOnUiThread
                 result.fold(
                     { showAnkiChoices(); onResult(it) },
-                    { showAnkiStatus(getString(R.string.anki_unreachable, it.message ?: it.javaClass.simpleName)) },
+                    { ankiProblem(getString(R.string.anki_unreachable, it.message ?: it.javaClass.simpleName)) },
                 )
             }
         }
@@ -1992,6 +2082,12 @@ class MainActivity : Activity() {
                 lines.joinToString("\n")
             },
         )
+    }
+
+    /** Says [text] where it's seen whichever part of the page is open */
+    private fun ankiProblem(text: String) {
+        showAnkiStatus(text)
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
     private fun showAnkiStatus(text: String) {
@@ -2401,7 +2497,9 @@ class MainActivity : Activity() {
         }
         Downloads.listeners += downloadsChanged
         KnownWords.listeners += wordsChanged
-        KnownWords.syncIfDue(this)
+        // On the Anki page every time: it may be back from reviews, or a sync, in AnkiDroid
+        if (page == Page.ANKI && anki.cardFormat.complete) KnownWords.sync(this, profile.profile) { if (it.isSuccess && !isDestroyed) showKnownWords() }
+        else KnownWords.syncIfDue(this) { if (!isDestroyed) showKnownWords() }
     }
 
     override fun onPause() {

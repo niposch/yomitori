@@ -18,6 +18,8 @@ import de.niposch.yomitori.dictionary.Meanings
 import de.niposch.yomitori.dictionary.ResultTabs
 import de.niposch.yomitori.dictionary.TagInfo
 import de.niposch.yomitori.dictionary.Tags
+import de.niposch.yomitori.marks.Knowledge
+import de.niposch.yomitori.marks.MarkSettings
 import de.niposch.yomitori.marks.NoteMemory
 import de.niposch.yomitori.stats.LookupHistory
 import de.niposch.yomitori.stats.WordStats
@@ -1429,8 +1431,8 @@ class ResultsHtml(
 
     /**
      * The Anki tag of a word whose note a mark rule matches: "✓ Mature" in the rule's colour,
-     * with the note's memory level as dots (●●●○○○) and "due" when it is; tapped, the rule's
-     * search, the note's spelling if it's the other kana and what's known of its memory. The marks
+     * with the note's memory level as dots (●●●○○○) and "due" when it is; tapped, in plain words
+     * how well it's known, on a scale ([memoryMeter]), and the note's spelling if it's the other kana. The marks
      * know it from the last sync, so it doesn't wait for Anki, and inAnki() leaves it as it is.
      * A word that's only another spelling of a note's word ([WordRule.formOf]) isn't a note of
      * its own: plainer, "● Learning · 解す", the dot in the rule's colour, and Anki saying the word
@@ -1439,16 +1441,20 @@ class ResultsHtml(
     private fun StringBuilder.ruleTag(index: Int, rule: WordRule, word: String) {
         val name = if (rule.name.length <= RULE_NAME_MAX) rule.name else rule.name.take(RULE_NAME_MAX - 1).trimEnd() + "…"
         val memory = rule.memory
-        val details = buildString {
-            append("In Anki").append(if (rule.formOf != null) " as ${rule.formOf}" else "").append(", marked ").append(rule.name)
-            if (rule.query.isNotBlank()) append(": ").append(rule.query)
-            rule.formOf?.let { append("\n").append(word).append(" is one of its other spellings") }
-            rule.note?.let { append("\nThe note is ").append(it).append(", in the other kana") }
-            if (memory != null) append('\n').append(memory.details())
-        }
+        val new = memory == null && rule.query.trim() == "is:new"
+        val title = memory?.title() ?: if (new) "You haven't studied this word yet" else "This word is in your Anki cards"
+        val details = listOfNotNull(
+            rule.formOf?.let { "$word is another way to write $it, the word on your card." },
+            rule.note?.let { "Your card has it as $it." },
+            if (new) "Its card is waiting in Anki." else memory?.details()?.ifEmpty { null },
+            // A rule's own name says something the lines above don't
+            "Marked “${rule.name}”.".takeIf { !new && (memory == null || MarkSettings.DEFAULT_RULES.none { it.name == rule.name }) },
+        ).joinToString("\n")
+        // Whether it was never studied or is known for years, at a glance; without its memory there's nothing to show
+        val visual = if (memory != null || new) memoryMeter(memory) else ""
         val rgb = rule.color and 0xFFFFFF
         if (rule.formOf != null) {
-            append("<span class=\"tag anki-form\" id=\"anki").append(index).append("\" data-details=\"").append(Html.escape(details))
+            append("<span class=\"tag anki-form\" id=\"anki").append(index).append("\" data-title=\"").append(Html.escape(title)).append("\" data-visual=\"").append(Html.escape(visual)).append("\" data-details=\"").append(Html.escape(details))
             append("\" role=\"button\" tabindex=\"0\" onclick=\"showTag(this)\"><span class=\"label\"><span class=\"dot\" aria-hidden=\"true\" style=\"color: ")
             append(String.format("#%06X", rgb)).append("\">●</span> ").append(Html.escape(name)).append(" · <span lang=\"${ActiveLanguage.current.code}\">").append(Html.escape(rule.formOf)).append("</span>")
             memoryLevel(memory)
@@ -1457,11 +1463,25 @@ class ResultsHtml(
         }
         // Dark text on a light colour, as on the marks' own swatches
         val light = 0.299 * (rgb shr 16) + 0.587 * (rgb shr 8 and 0xFF) + 0.114 * (rgb and 0xFF) > 160
-        append("<span class=\"tag anki rule\" id=\"anki").append(index).append("\" data-details=\"").append(Html.escape(details))
+        append("<span class=\"tag anki rule\" id=\"anki").append(index).append("\" data-title=\"").append(Html.escape(title)).append("\" data-visual=\"").append(Html.escape(visual)).append("\" data-details=\"").append(Html.escape(details))
         append("\" role=\"button\" tabindex=\"0\" onclick=\"showTag(this)\"><span class=\"label\" style=\"background: ")
         append(String.format("#%06X", rgb)).append(if (light) "; color: #000" else "").append("\">✓ ").append(Html.escape(name))
         memoryLevel(memory)
         append("</span></span>")
+    }
+
+    /** How long the word is remembered, as six steps on a scale from a week to a year, and what's to say of it now: over an Anki tag's note (showTag) */
+    private fun memoryMeter(memory: NoteMemory?): String = buildString {
+        val reached = memory?.level?.plus(1) ?: 0
+        append("<div class=\"memory ").append(Knowledge.of(memory).name.lowercase()).append("\" role=\"img\" aria-label=\"level ").append(reached).append(" of ").append(NoteMemory.LEVEL_DAYS.size).append("\">")
+        for (i in NoteMemory.LEVEL_DAYS.indices) {
+            append(if (i < reached) "<span class=\"step on\">" else "<span class=\"step\">")
+            NoteMemory.LEVEL_STARTS.getOrNull(i)?.let { append("<span class=\"at\">").append(it).append("</span>") }
+            append("</span>")
+        }
+        append("</div>")
+        val states = memory?.states().orEmpty()
+        if (states.isNotEmpty()) append(states.joinToString("", "<div class=\"memory-states\">", "</div>") { "<span>$it</span>" })
     }
 
     /** The note's memory level as dots (●●●○○○) and "due" when it is, in its Anki tag */
@@ -1980,9 +2000,9 @@ class ResultsHtml(
             // A tag's notes (and the headwords it's for, if only some) at the bottom of the page, as Yomitan's tag notification; another tag's replace them
             append("function showTag(t) { var n = document.getElementById('tag-notification'); ")
             append("if (!n) { n = document.createElement('div'); n.id = 'tag-notification'; n.className = 'footer-notification'; n.setAttribute('role', 'status'); ")
-            append("n.innerHTML = '<div class=\"footer-notification-body\"><div class=\"tag-details\"></div><div class=\"tag-details-disambiguation-list\"></div></div>' + ")
+            append("n.innerHTML = '<div class=\"footer-notification-body\"><div class=\"tag-details-title\"></div><div class=\"tag-details-visual\"></div><div class=\"tag-details\"></div><div class=\"tag-details-disambiguation-list\"></div></div>' + ")
             append("'<button class=\"footer-notification-close\" aria-label=\"Close\" onclick=\"closeTag()\">✕</button>'; document.body.appendChild(n); } ")
-            append("n.querySelector('.tag-details').textContent = t.dataset.details; n.querySelector('.tag-details-disambiguation-list').innerHTML = t.dataset.headwords || ''; }")
+            append("n.querySelector('.tag-details-title').textContent = t.dataset.title || ''; n.querySelector('.tag-details-visual').innerHTML = t.dataset.visual || ''; n.querySelector('.tag-details').textContent = t.dataset.details; n.querySelector('.tag-details-disambiguation-list').innerHTML = t.dataset.headwords || ''; }")
             // The rank frequency tag (the average) shows each list's after it, and hides them again (frequencyTags); its − shows while they do
             append("function moreTags(t) { var open = t.nextElementSibling.hidden; t.nextElementSibling.hidden = !open; t.setAttribute('aria-expanded', open); }")
             // A result's other pronunciations, a line each under its tags (pronunciations)
@@ -2336,9 +2356,22 @@ class ResultsHtml(
         .tag[data-category="pronunciation-dictionary"] .label { background: #6640be; }
         .tag[data-details] { cursor: pointer; }
         .footer-notification { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: flex; align-items: flex-start;
-            max-height: calc(1em + 4 * 1.45em); overflow: auto; border: 1px solid ${colors.secondary}40; border-radius: 6px;
+            max-height: calc(1em + 9 * 1.45em); overflow: auto; border: 1px solid ${colors.secondary}40; border-radius: 6px;
             background: ${colors.background.takeIf { it != "transparent" } ?: "white"}; box-shadow: 0 2px 4px #0000004d; font-size: 0.9em; }
         .footer-notification-body { flex: 1 1 auto; padding: 0.5em 0.75em; white-space: pre-line; }
+        .tag-details-title { font-weight: bold; }
+        .tag-details-title:empty, .tag-details-visual:empty { display: none; }
+        .tag-details-visual { white-space: normal; }
+        .memory { display: flex; gap: 3px; margin: 0.6em 0 1.7em; }
+        .memory .step { position: relative; flex: 1; height: 0.8em; background: ${colors.secondary}30; }
+        .memory .step:first-child { border-radius: 0.4em 0 0 0.4em; }
+        .memory .step:last-child { border-radius: 0 0.4em 0.4em 0; }
+        .memory .at { position: absolute; top: 1.3em; right: -1px; transform: translateX(50%); font-size: 0.75em; white-space: nowrap; color: ${colors.secondary}; }
+        .memory.learning .on { background: #FFA600; }
+        .memory.known .on { background: #28C85A; }
+        .memory.well_known .on { background: #138A5E; }
+        .memory-states { display: flex; flex-wrap: wrap; gap: 0.4em; margin-bottom: 0.5em; }
+        .memory-states span { padding: 0.1em 0.6em; border-radius: 1em; background: ${colors.secondary}25; }
         .footer-notification-close { position: sticky; top: 0; flex: none; padding: 0.5em 0.75em; border: none; background: none; color: inherit; font: inherit; }
         .tag-details-disambiguation:not(:last-child)::after { content: ", "; }
         .pronunciation-group-list, .pronunciation-list { margin: 0; padding: 0; list-style: none; }
