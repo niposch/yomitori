@@ -29,7 +29,7 @@ It began with Japanese, which still has the most: handwriting, kanji, hints for 
 - **Looks words up in place.** Tap a word, or swipe across exactly the characters you want. Conjugated forms work too: 食べさせられなかった finds 食べる, and *allons* finds *aller*.
 - **Reads pictures.** Text in games, videos, manga and photos is recognised on the phone, vertical Japanese as well.
 - **Uses your dictionaries.** It takes the same zip files as [Yomitan](https://github.com/yomidevs/yomitan), and downloads a good set for you with one button.
-- **Explains grammar.** In Japanese it names the pattern a word is in, such as ～わけじゃない. In most other languages it shows a word's gender, plural and conjugation.
+- **Explains grammar.** In Japanese it names the pattern a word is in, such as ～わけじゃない, and has a guide to all of them to browse. In most other languages it shows a word's gender, plural and conjugation.
 - **Translates** a sentence or the whole screen, on the phone.
 - **Makes Anki cards** with the word, its sentence, audio and a screenshot, through AnkiDroid or AnkiConnect. The app sets it up with you, and it's optional.
 - **Works offline** once the dictionaries and extras are downloaded.

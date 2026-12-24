@@ -9,6 +9,12 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.9.0
+
+- **A grammar guide**: **Grammar** on the home screen has every Japanese construction Yomitori knows, almost 550, from N5 to N1. Tap one for how it's formed and an example with its English, and tap a word of the example to look it up. Search in Japanese, romaji or English (*tai*, *want to*). It needs no download.
+- **Got it in the guide** ticks a construction off, and the results don't point it out any more; the same tap brings it back. The bar at the top shows how many of a level you have.
+- **Every grammar hint's example has its English now**, where 228 had none.
+
 ## 6.8.0
 
 Yomitori isn't only for Japanese any more: it looks words up in 18 languages, explained in your main one. Anki is set up in the app, without a computer, and cards are short and clean. Scanning is faster and finds out the language by itself.
