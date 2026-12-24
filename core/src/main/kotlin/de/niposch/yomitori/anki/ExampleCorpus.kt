@@ -1,6 +1,9 @@
 package de.niposch.yomitori.anki
 
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.language.Language
+import de.niposch.yomitori.language.Words
 import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -11,6 +14,8 @@ import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.text.Normalizer
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 
@@ -28,8 +33,16 @@ import java.util.zip.Inflater
  * which of its words it is, the particle right after the word and right before it ([PARTICLES]),
  * whether the example was checked or has a recording, and how long the sentence is, so a word's
  * examples are counted, grouped and sorted without reading a sentence.
+ *
+ * Other languages' sentences ([buildPairs]) are in a file of the same kind, from Tatoeba's own
+ * lists. Nobody has said there which dictionary words they have, so they're found by the words as
+ * they're written, for a word all of its [forms]; Chinese ones by each two characters.
  */
-class ExampleCorpus private constructor(private val file: File) : Closeable {
+class ExampleCorpus private constructor(private val file: File, private val language: Language) : Closeable {
+    /** The forms a word has in a sentence (hablo, habló of hablar), as the dictionaries have them; not needed for Japanese or Chinese */
+    @Volatile
+    var forms: (String) -> List<String> = { emptyList() }
+
     private val raf = RandomAccessFile(file, "r")
     private val buffer: ByteBuffer = raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length())
 
@@ -92,7 +105,7 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
     fun page(word: String, reading: String?, particle: String?, from: Int, count: Int, before: Boolean = false): List<Example> {
         val code = if (particle == null) 0 else PARTICLES.indexOf(particle) + 1
         if (code < 0) return emptyList()
-        return sorted(postings(word, reading).filter { group(it, before) == code }).drop(from).take(count).map(::example)
+        return sorted(postings(word, reading).filter { group(it, before) == code }).drop(from).take(count).map { example(it, word) }
     }
 
     /**
@@ -101,7 +114,7 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
      */
     fun best(word: String, reading: String?, count: Int): List<Example> =
         postings(word, reading).sortedWith(compareByDescending<Long> { it and AUDIO != 0L }.thenBy { it and CHECKED == 0L }.thenBy { it and 0xff })
-            .take(count).map(::example)
+            .take(count).map { example(it, word) }
 
     private fun sorted(postings: List<Long>) = postings.sortedWith(compareBy<Long> { it and CHECKED == 0L }.thenBy { it and 0xff }.thenBy(::sentence))
 
@@ -112,6 +125,7 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
      */
     private fun postings(word: String, reading: String?): List<Long> {
         if (word.isEmpty()) return emptyList()
+        if (!language.isJapanese) return postingsAsWritten(word)
         val out = LinkedHashMap<Long, Long>()
         fun add(keys: Iterable<Int>) {
             for (k in keys) {
@@ -132,6 +146,24 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
             add(keysStartingWith(key).filter { keyLength(it) == utf8Length(key) })
         }
         return out.values.toList()
+    }
+
+    /** [postings] in a language whose sentences are found by what's written in them: each sentence once */
+    private fun postingsAsWritten(word: String): List<Long> {
+        val chinese = language.code == "zh"
+        val out = LinkedHashMap<Int, Long>()
+        fun add(keys: Iterable<Int>) {
+            for (k in keys) {
+                val (start, n) = postingRange(k)
+                for (i in 0 until n) buffer.getLong(postingsAt + 8 * (start + i)).let { out.putIfAbsent(sentence(it), it) }
+            }
+        }
+        val written = if (chinese) listOf(word.take(2)) else (listOf(word) + forms(word)).map { key(it, language) }.distinct()
+        for (form in written) add(keysStartingWith("W$form\t"))
+        // Korean puts its particles on the word: 학교에서
+        if (language.code == "ko" && word.length > 1 && !word.endsWith("다")) add(keysStartingWith("W$word"))
+        if (!chinese || word.length <= 2) return out.values.toList()
+        return out.values.filter { posting -> record(sentence(posting)).text.contains(word) }
     }
 
     private fun utf8Length(s: String) = s.toByteArray(Charsets.UTF_8).size
@@ -232,11 +264,16 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
         }
     }
 
-    private fun example(posting: Long): Example {
+    private fun example(posting: Long, looked: String): Example {
         val record = record(sentence(posting))
         val token = ((posting ushr 16) and 0xff).toInt()
         val start = record.starts.getOrElse(token) { -1 }
-        val word = if (start < 0) null else start until start + record.lengths[token]
+        val word = when {
+            start < 0 -> null
+            // Found by its first two characters
+            language.code == "zh" -> record.text.indexOf(looked).takeIf { it >= 0 }?.let { it until it + looked.length }
+            else -> start until start + record.lengths[token]
+        }
         val credit = buildString {
             append("<a href=\"https://tatoeba.org/sentences/show/").append(record.jpn).append("\">Tatoeba #").append(record.jpn).append("</a> (")
                 .append(SENTENCE_LICENSE).append(")")
@@ -314,11 +351,31 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
         const val FURIGANA_URL = "https://downloads.tatoeba.org/exports/per_language/jpn/jpn_transcriptions.tsv.bz2"
         const val AUDIO_URL = "https://downloads.tatoeba.org/exports/per_language/jpn/jpn_sentences_with_audio.tsv.bz2"
 
-        fun open(file: File): ExampleCorpus = ExampleCorpus(file)
+        fun open(file: File, language: Language = Language.JAPANESE): ExampleCorpus = ExampleCorpus(file, language)
 
-        /** The sentences the phone has, which Tatoeba's examples come from instead of its website; null if it hasn't any. Set by the app. */
-        @Volatile
-        var installed: ExampleCorpus? = null
+        /** The sentences the phone has, by their language's code, which Tatoeba's examples come from instead of its website. Set by the app. */
+        val all = ConcurrentHashMap<String, ExampleCorpus>()
+
+        /** Those in the language in use; null if the phone hasn't any */
+        val installed: ExampleCorpus? get() = all[ActiveLanguage.current.code]
+
+        /** What [form] is found by in [language]: in lower case, Russian without its stress and ё */
+        private fun key(form: String, language: Language): String {
+            val lower = form.lowercase().replace('’', '\'')
+            if (language.code != "ru" && language.code != "uk") return lower
+            return Normalizer.normalize(Normalizer.normalize(lower, Normalizer.Form.NFD).replace("\u0301", ""), Normalizer.Form.NFC).let { if (language.code == "ru") it.replace('ё', 'е') else it }
+        }
+
+        /** The words of [text] in [language] to find it by, and where each starts */
+        private fun written(text: String, language: Language): Pair<List<Token>, IntArray> {
+            val places = if (language.code == "zh") {
+                text.indices.filter { language.isText(text[it]) }.flatMap { i -> listOfNotNull(i..i, (i..i + 1).takeIf { i + 1 < text.length && language.isText(text[i + 1]) }) }
+            } else Words.of(text).flatMap { word ->
+                // homme of l'homme as well
+                listOf(word) + word.filter { it > word.first && text[it - 1] in "'’" }.map { it..word.last }
+            }
+            return places.map { Token(key(text.substring(it), language), null, text.substring(it), false) } to places.map { it.first }.toIntArray()
+        }
 
         /** A posting's group: the index of [PARTICLES] (plus one) right after its word, or [before] it; 0 for none */
         private fun group(posting: Long, before: Boolean): Int = ((posting ushr (if (before) 48 else 8)) and 0x3f).toInt()
@@ -363,18 +420,7 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
             pairs(examples) { jpn, _, _, _, _ -> ids.putIfAbsent(jpn, ids.size) }
             progress(0.1f)
 
-            // Recordings that may be used outside Tatoeba (with a license): their number, who made them, the license
-            class Recording(val id: Int, val author: String, val license: String)
-            val recordings = HashMap<Int, Recording>()
-            audio?.bufferedReader()?.useLines { lines ->
-                for (line in lines) {
-                    val c = line.split('\t')
-                    val jpn = c.getOrNull(0)?.toIntOrNull() ?: continue
-                    val license = c.getOrNull(3)?.takeIf { it.isNotEmpty() && it != "\\N" } ?: continue
-                    val id = c.getOrNull(1)?.toIntOrNull() ?: continue
-                    if (jpn in ids && jpn !in recordings) recordings[jpn] = Recording(id, c.getOrNull(2).orEmpty().takeIf { it != "\\N" }.orEmpty(), license)
-                }
-            }
+            val recordings = recordings(audio) { it in ids }
 
             // Furigana, kept as UTF-8 in one array: each sentence's start and end in it
             val rubyBytes = ByteArrayOutputStream()
@@ -394,6 +440,105 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
             val ruby = rubyBytes.toByteArray()
             progress(0.4f)
 
+            return write(out, ids.size, recordings, progress) { each ->
+                pairs(examples) { jpn, eng, text, translation, index ->
+                    val tokens = tokens(index).take(MAX_TOKENS)
+                    val furiganaText = ids[jpn]?.let { i -> if (rubyAt[i] < 0) null else String(ruby, rubyAt[i], rubyEnd[i] - rubyAt[i], Charsets.UTF_8) }
+                        ?.takeIf { plainFurigana(it) == text }.orEmpty()
+                    each(Sentence(jpn, eng, text, translation, furiganaText, tokens, positions(text, tokens)))
+                }
+            }
+        }
+
+        /** A sentence with its translation, their Tatoeba numbers, and its words with where each is */
+        private class Sentence(val id: Int, val translationId: Int, val text: String, val translation: String, val furigana: String, val tokens: List<Token>, val starts: IntArray)
+
+        /** A recording's number, who made it and its license */
+        private class Recording(val id: Int, val author: String, val license: String)
+
+        /** Recordings that may be used outside Tatoeba (with a license), by their sentence's number, of those [wanted] */
+        private fun recordings(audio: InputStream?, wanted: (Int) -> Boolean): Map<Int, Recording> {
+            val recordings = HashMap<Int, Recording>()
+            audio?.bufferedReader()?.useLines { lines ->
+                for (line in lines) {
+                    val c = line.split('\t')
+                    val sentence = c.getOrNull(0)?.toIntOrNull() ?: continue
+                    val license = c.getOrNull(3)?.takeIf { it.isNotEmpty() && it != "\\N" } ?: continue
+                    val id = c.getOrNull(1)?.toIntOrNull() ?: continue
+                    if (wanted(sentence) && sentence !in recordings) recordings[sentence] = Recording(id, c.getOrNull(2).orEmpty().takeIf { it != "\\N" }.orEmpty(), license)
+                }
+            }
+            return recordings
+        }
+
+        /** As many sentences as [buildPairs] keeps: there are examples enough, and the file stays about as big as the Japanese one */
+        const val MOST_PAIRS = 100_000
+
+        /**
+         * Builds the file at [out] with [language]'s sentences that have a translation, from
+         * Tatoeba's lists of them ([sentences]: number, language, text), of which is whose
+         * translation ([links]), of the [translations] and of recordings ([audio]). Of more than
+         * [most] a share spread over all of them, and those with a recording. Returns how many it has.
+         */
+        fun buildPairs(
+            language: Language, sentences: InputStream, links: InputStream, translations: InputStream, audio: InputStream?, out: File,
+            most: Int = MOST_PAIRS, progress: (Float) -> Unit = {},
+        ): Int {
+            // Each link as one number, the sentence's before the translation's: sorted, a sentence's are together
+            val linked = LongList()
+            links.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    val tab = line.indexOf('\t')
+                    val from = line.substring(0, maxOf(tab, 0)).toIntOrNull() ?: continue
+                    linked.add((from.toLong() shl 32) or (line.substring(tab + 1).substringBefore('\t').trim().toIntOrNull() ?: continue).toLong())
+                }
+            }
+            val pairs = linked.sorted()
+            fun translationOf(id: Int): Int {
+                val at = pairs.binarySearch(id.toLong() shl 32).let { if (it < 0) -it - 1 else it }
+                return if (at < pairs.size && (pairs[at] ushr 32).toInt() == id) pairs[at].toInt() else -1
+            }
+            val total = pairs.indices.count { it == 0 || pairs[it] ushr 32 != pairs[it - 1] ushr 32 }
+            progress(0.1f)
+            val recordings = recordings(audio) { translationOf(it) >= 0 }
+
+            class Kept(val id: Int, val text: String, val translation: Int)
+            val kept = ArrayList<Kept>()
+            val lengths = if (language.code == "zh") 4..40 else if (language.code == "ko") 6..60 else 10..140
+            rows(sentences) { id, text ->
+                if (text.length !in lengths || kept.size >= MAX_SENTENCES) return@rows
+                if (total > most && id !in recordings && Math.floorMod(id * SPREAD, total.toLong()) >= most) return@rows
+                val translation = translationOf(id)
+                if (translation >= 0) kept += Kept(id, text, translation)
+            }
+            progress(0.35f)
+            val wanted = kept.mapTo(HashSet(kept.size * 2)) { it.translation }
+            val translated = HashMap<Int, String>(wanted.size * 2)
+            rows(translations) { id, text -> if (id in wanted) translated[id] = text }
+            progress(0.6f)
+            val whole = kept.filter { it.translation in translated }
+            return write(out, whole.size, recordings, { progress(0.6f + 0.4f * it) }) { each ->
+                for (it in whole) {
+                    val (tokens, starts) = written(it.text, language)
+                    each(Sentence(it.id, it.translation, it.text, translated.getValue(it.translation), "", tokens.take(MAX_TOKENS), starts))
+                }
+            }
+        }
+
+        /** An odd number that spreads the sentences' over a range */
+        private const val SPREAD = 2654435761L
+
+        /** Each line of one of Tatoeba's lists of sentences */
+        private fun rows(list: InputStream, each: (id: Int, text: String) -> Unit) = list.bufferedReader().useLines { lines ->
+            for (line in lines) {
+                val first = line.indexOf('\t')
+                val second = line.indexOf('\t', first + 1)
+                if (first > 0 && second > 0) each(line.substring(0, first).toIntOrNull() ?: continue, line.substring(second + 1).trim())
+            }
+        }
+
+        /** Writes the file at [out] with what [sentences] gives, about [total]; how many those were */
+        private fun write(out: File, total: Int, recordings: Map<Int, Recording>, progress: (Float) -> Unit, sentences: ((Sentence) -> Unit) -> Unit): Int {
             // The sentences, in blocks, and each key's postings
             val postings = HashMap<String, LongList>()
             val data = File(out.path + ".data")
@@ -417,16 +562,14 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
                     blockOffsets += blockOffsets.last() + written
                     block.reset()
                 }
-                val total = ids.size.coerceAtLeast(1)
                 try {
-                    pairs(examples) { jpn, eng, text, translation, index ->
-                        if (count >= MAX_SENTENCES) return@pairs
-                        val tokens = tokens(index).take(MAX_TOKENS)
-                        val starts = positions(text, tokens)
-                        val furiganaText = ids[jpn]?.let { i -> if (rubyAt[i] < 0) null else String(ruby, rubyAt[i], rubyEnd[i] - rubyAt[i], Charsets.UTF_8) }
-                            ?.takeIf { plainFurigana(it) == text }.orEmpty()
-                        val recording = recordings[jpn]
-                        block.varint(jpn).varint(eng).string(text).string(translation).string(furiganaText).varint(recording?.id ?: 0)
+                    sentences { s ->
+                        if (count >= MAX_SENTENCES) return@sentences
+                        val tokens = s.tokens
+                        val starts = s.starts
+                        val text = s.text
+                        val recording = recordings[s.id]
+                        block.varint(s.id).varint(s.translationId).string(text).string(s.translation).string(s.furigana).varint(recording?.id ?: 0)
                         if (recording != null) block.string(recording.author).string(recording.license)
                         block.varint(tokens.size)
                         for (t in tokens.indices) block.varint(starts[t] + 1).varint(tokens[t].wordLength)
@@ -445,7 +588,7 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
                         }
                         count++
                         if (count % BLOCK == 0) flush()
-                        if (count % 5000 == 0) progress(0.4f + 0.5f * count / total)
+                        if (count % 5000 == 0) progress(0.4f + 0.5f * count / total.coerceAtLeast(1))
                     }
                     flush()
                 } finally {
@@ -572,6 +715,8 @@ class ExampleCorpus private constructor(private val file: File) : Closeable {
             if (size == items.size) items = items.copyOf(size * 2)
             items[size++] = v
         }
+
+        fun sorted(): LongArray = items.copyOf(size).also { it.sort() }
 
         fun forEach(action: (Long) -> Unit) {
             for (i in 0 until size) action(items[i])

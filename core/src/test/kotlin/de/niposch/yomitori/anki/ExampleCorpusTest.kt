@@ -1,5 +1,6 @@
 package de.niposch.yomitori.anki
 
+import de.niposch.yomitori.language.Language
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -172,5 +173,50 @@ class ExampleCorpusTest {
         )
         val withoutFurigana = corpus.page("十分", "じゅうぶん", null, 0, 1).single()
         assertEquals("彼は当選の見込みが<b>十分</b>ある。", ExampleSentences.sentenceHtml(withoutFurigana))
+    }
+
+    private fun pairs(code: String, sentences: String, links: String, translations: String, most: Int = 100, audio: String = ""): ExampleCorpus {
+        val file = File(dir, "$code.bin")
+        ExampleCorpus.buildPairs(Language.of(code), sentences.byteInputStream(), links.byteInputStream(), translations.byteInputStream(), audio.byteInputStream(), file, most)
+        return ExampleCorpus.open(file, Language.of(code))
+    }
+
+    @Test
+    fun findsOtherLanguagesSentencesByAWordsForms() {
+        val corpus = pairs(
+            "es", "1\tspa\tElla habló conmigo.\n2\tspa\tYo hablo español muy bien.\n3\tspa\tNadie lo tradujo nunca.\n4\tspa\tHablamos y hablamos.\n",
+            "1\t10\n2\t11\n2\t12\n4\t13\n", "10\teng\tShe talked to me.\n11\teng\tI speak Spanish very well.\n13\teng\tWe talk and talk.\n", audio = "2\t77\tana\tCC BY 4.0\t\n",
+        )
+        corpus.use {
+            it.forms = { word -> if (word == "hablar") listOf("hablo", "habló", "hablamos") else emptyList() }
+            // Each sentence once, the one nobody translated not at all
+            assertEquals(3, it.count("hablar", null))
+            assertEquals(1, it.groups("hablar", null).size)
+            val best = it.best("hablar", null, 1).single()
+            assertEquals("Yo hablo español muy bien.", best.sentence)
+            assertEquals("I speak Spanish very well.", best.translation)
+            assertEquals("hablo", best.sentence.substring(best.word!!))
+            assertTrue(best.audio!!.contains("/77/"))
+            assertEquals(0, it.count("tradujo", null))
+        }
+    }
+
+    @Test
+    fun findsChineseWordsOfAnyLength() = pairs("zh", "1\tcmn\t我对图书馆很感兴趣。\n2\tcmn\t这是图书。\n", "1\t10\n2\t11\n", "10\teng\tI like the library.\n11\teng\tThese are books.\n").use {
+        assertEquals(2, it.count("图书", null))
+        assertEquals(2, it.count("书", null))
+        val example = it.best("图书馆", null, 5).single()
+        assertEquals("图书馆", example.sentence.substring(example.word!!))
+    }
+
+    @Test
+    fun findsKoreanWordsWithTheirParticles() = pairs("ko", "1\tkor\t학교에서 만나요.\n", "1\t10\n", "10\teng\tSee you at school.\n").use { assertEquals(1, it.count("학교", null)) }
+
+    @Test
+    fun keepsAShareOfVeryMany() {
+        val ids = 1..5000
+        pairs("fr", ids.joinToString("\n") { "$it\tfra\tLa phrase numéro $it." }, ids.joinToString("\n") { "$it\t${it + 10000}" }, ids.joinToString("\n") { "${it + 10000}\teng\tSentence $it." }, most = 500).use {
+            assertTrue(it.sentences.toString(), it.sentences in 400..600)
+        }
     }
 }

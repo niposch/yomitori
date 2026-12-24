@@ -94,8 +94,11 @@ object Downloads {
         examplesListener?.let(OfflineExamples::removeListener)
         examplesListener = { _: OfflineExamples.Status ->
             // As it is now: what's told may be from before the download began
-            val status = OfflineExamples.status(app)
-            if (!status.working) set(EXAMPLES, status.error?.let(State::Failed)) else tell()
+            for (language in Language.ALL) if (states[examples(language)] is State.Working) {
+                val status = OfflineExamples.status(app, language)
+                if (!status.working) set(examples(language), status.error?.let(State::Failed))
+            }
+            tell()
         }.also(OfflineExamples::addListener)
     }
 
@@ -115,8 +118,8 @@ object Downloads {
                 context.getString(R.string.download_translation), context.getString(R.string.download_translation_about),
                 if (language.isJapanese) 30_000_000L + 40_000_000L * pairs else 45_000_000L * pairs,
             )
+            out[examples(language)] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), OfflineExamples.bytes(language))
             if (!language.isJapanese) continue
-            out[EXAMPLES] = Item(context.getString(R.string.download_examples), context.getString(R.string.download_examples_about), 14_000_000)
             out[GRAMMAR] = Item(context.getString(R.string.download_grammar), context.getString(R.string.download_grammar_about), SudachiWords.DICTIONARY_BYTES)
             if (LFM2_RUNS) out[LFM2] = Item(context.getString(R.string.download_lfm2), context.getString(R.string.download_lfm2_about), Lfm2Model.BYTES)
         }
@@ -136,6 +139,12 @@ object Downloads {
     fun starters(context: Context): List<Starter> = current(context).flatMap(::starters)
 
     private fun translation(language: Language) = TRANSLATION + language.code
+
+    /** Tatoeba's sentences in [language] */
+    private fun examples(language: Language) = if (language.isJapanese) EXAMPLES else "$EXAMPLES-${language.code}"
+
+    /** The language of the sentences whose id is [id]; null if it's something else's */
+    private fun ofExamples(id: String): Language? = if (id == EXAMPLES) Language.JAPANESE else if (id.startsWith("$EXAMPLES-")) Language.find(id.removePrefix("$EXAMPLES-")) else null
 
     /** What's needed to look words up in languages [of] those read: their dictionaries, and what reads their scripts in pictures */
     fun dictionaries(of: List<Languages.Reading>): List<Group> {
@@ -162,11 +171,11 @@ object Downloads {
 
     /** What there is besides the dictionaries for languages [of] those read */
     fun others(of: List<Languages.Reading>): List<Group> = of.map { it.language }.flatMap { language ->
-        listOf(Group(R.string.download_translation, R.string.download_translation_about, listOf(translation(language)), language)) + if (language.isJapanese) japanese else emptyList()
+        listOf(Group(R.string.download_translation, R.string.download_translation_about, listOf(translation(language)), language)) +
+            Group(R.string.download_examples, R.string.download_examples_about, listOf(examples(language)), language) + if (language.isJapanese) japanese else emptyList()
     }
 
     private val japanese by lazy { listOfNotNull(
-        Group(R.string.download_examples, R.string.download_examples_about, listOf(EXAMPLES), Language.JAPANESE),
         Group(R.string.download_grammar, R.string.download_grammar_about, listOf(GRAMMAR), Language.JAPANESE),
         Group(R.string.download_lfm2, R.string.download_lfm2_about, listOf(LFM2), Language.JAPANESE).takeIf { LFM2_RUNS },
     ) }
@@ -181,9 +190,9 @@ object Downloads {
     }
 
     fun state(context: Context, id: String): State {
-        if (id == EXAMPLES) {
+        ofExamples(id)?.let { language ->
             // It says itself how far it is, and may be downloading by itself
-            val status = OfflineExamples.status(context)
+            val status = OfflineExamples.status(context, language)
             if (status.working) return State.Working(Step.DOWNLOADING, status.progress, status.progress)
         }
         states[id]?.let { if (it is State.Working || !isInstalled(context, id)) return it }
@@ -191,12 +200,12 @@ object Downloads {
     }
 
     private fun isInstalled(context: Context, id: String): Boolean = when (id) {
-        EXAMPLES -> OfflineExamples.enabled(context) && OfflineExamples.status(context).sentences > 0
         GRAMMAR -> GrammarData.isReady(context)
         LFM2 -> Lfm2Translation.isReady(context)
         else -> when {
             id.startsWith(TRANSLATION) -> id.removePrefix(TRANSLATION).let { code -> OnDeviceTranslation.isReady(context, target(context, code), code) }
             id.startsWith(OCR) -> model(id)?.isIn(PaddleScreenOcr.folder(context)) ?: true
+            ofExamples(id) != null -> ofExamples(id)!!.let { OfflineExamples.enabled(context, it) && OfflineExamples.status(context, it).sentences > 0 }
             else -> Languages.reading(context).flatMap(::starters).firstOrNull { it.id == id }?.isIn(DictionaryDb.get(context).dictionaries()) ?: false
         }
     }
@@ -209,7 +218,7 @@ object Downloads {
     private fun model(id: String): RecognizerModel? = Language.ALL.firstNotNullOfOrNull { language -> RecognizerModel.of(language)?.takeIf { OCR + it.name == id } }
 
     /** Whether [id] is a dictionary, or what reads a script: what looking words up needs */
-    private fun isDictionary(id: String) = !id.startsWith(TRANSLATION) && id !in listOf(EXAMPLES, GRAMMAR, LFM2)
+    private fun isDictionary(id: String) = !id.startsWith(TRANSLATION) && ofExamples(id) == null && id !in listOf(GRAMMAR, LFM2)
 
     /** What's ticked to begin with for languages [of] those read: all but the dictionaries that aren't recommended, or aren't needed with those there are */
     fun preselected(context: Context, of: List<Languages.Reading>): Set<String> = of.flatMapTo(LinkedHashSet()) { reading ->
@@ -267,11 +276,6 @@ object Downloads {
         DownloadService.start(app)
         for (id in wanted) {
             when (id) {
-                EXAMPLES -> {
-                    if (!OfflineExamples.enabled(app)) OfflineExamples.setEnabled(app, true)
-                    OfflineExamples.download(app)
-                    followExamples(app)
-                }
                 GRAMMAR -> work(app, id) {
                     GrammarData.download(app) { done, total ->
                         val part = (done.toFloat() / (if (total > 0) total else SudachiWords.DICTIONARY_BYTES)).coerceIn(0f, 1f)
@@ -292,6 +296,11 @@ object Downloads {
                     main.post { set(id, null) }
                 }
                 else -> when {
+                    ofExamples(id) != null -> ofExamples(id)!!.let { language ->
+                        if (!OfflineExamples.enabled(app, language)) OfflineExamples.setEnabled(app, true, language)
+                        OfflineExamples.download(app, language)
+                        followExamples(app)
+                    }
                     id.startsWith(TRANSLATION) -> work(app, id) {
                         main.post { set(id, State.Working(Step.DOWNLOADING, null, 0f)) }
                         val language = id.removePrefix(TRANSLATION)

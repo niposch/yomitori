@@ -42,7 +42,7 @@ data class Example(
  */
 class ExampleSentences(
     private val corpus: () -> ExampleCorpus? = { ExampleCorpus.installed },
-    /** The language of the sentences; those on the phone and Immersion Kit's are Japanese */
+    /** The language of the sentences; Immersion Kit's are Japanese */
     private val language: () -> Language = { ActiveLanguage.current },
     private val fetch: (String) -> ByteArray? = ::httpFetch,
 ) {
@@ -62,7 +62,7 @@ class ExampleSentences(
      * recording.
      */
     fun findAll(source: String, word: String, count: Int, reading: String? = null): List<Example> = when (source) {
-        TATOEBA -> corpus()?.takeIf { language().isJapanese }?.let { c -> runCatching { c.best(word, reading, count) }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: run {
+        TATOEBA -> corpus()?.let { c -> runCatching { c.best(word, reading, count) }.getOrNull()?.takeIf { it.isNotEmpty() } } ?: run {
             val found = ArrayList<Example>()
             val language = language()
             val into = translationOf(language)
@@ -105,7 +105,7 @@ class ExampleSentences(
         private const val KEPT_ANSWERS = 20
 
         /** The language sentences in [language] come translated into, as Tatoeba has it: the profile's, English if that's [language] itself */
-        private fun translationOf(language: Language): String {
+        fun translationOf(language: Language): String {
             val into = Language.find(ActiveLanguage.translation()) ?: return "eng"
             return if (into != language) into.tatoeba else if (language.code == "en") "deu" else "eng"
         }

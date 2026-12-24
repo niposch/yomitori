@@ -1469,6 +1469,7 @@ class MainActivity : Activity() {
             isChecked = OfflineExamples.enabled(this@MainActivity)
             setOnCheckedChangeListener { _, checked -> OfflineExamples.setEnabled(this@MainActivity, checked) }
         }
+        findViewById<TextView>(R.id.cards_examples_offline_hint).text = getString(R.string.cards_examples_offline_hint, fileSize(OfflineExamples.bytes(ActiveLanguage.current)))
         findViewById<Button>(R.id.cards_examples_offline_download).setOnClickListener { OfflineExamples.download(this) }
         OfflineExamples.addListener(showOfflineExamples)
         showOfflineExamples(OfflineExamples.status(this))

@@ -645,8 +645,8 @@
     <string name="cards_conjugation_rows_hint">The rows {conjugations} puts on a card.</string>
     <string name="cards_example_sources_hint">For {example-sentence} and the markers like it.</string>
     <string name="cards_examples_offline">Keep Tatoeba\'s sentences on the phone</string>
-    <string name="cards_examples_offline_hint">14 MB. Tatoeba\'s sentences then come from the phone.</string>
-    <string name="cards_examples_offline_none">Not on the phone yet: it\'s downloaded over Wi-Fi.</string>
+    <string name="cards_examples_offline_hint">%1$s to download. Tatoeba\'s sentences then come from the phone.</string>
+    <string name="cards_examples_offline_none">Not on the phone yet.</string>
     <string name="cards_examples_offline_has">%1$s sentences, from %2$s (%3$s)</string>
     <string name="cards_examples_offline_working">Downloading and making them: %1$d%%</string>
     <string name="cards_examples_offline_failed">The download failed: %1$s</string>
