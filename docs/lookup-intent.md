@@ -30,6 +30,7 @@ Find the app by the action (`queryIntentActivities`, with the action under `<que
 | `…extra.AUDIO` | Uri | The text said aloud: `audio/mp4`, `audio/mpeg`, `audio/ogg` or `audio/wav`, up to 10 MB |
 | `…extra.VERSION` | int | The version of this page the intent is written in, 1 if left out. The other extras are read as that version has them |
 | `…extra.LANGUAGE` | String | The text's language as a tag, `ja` or `pt-BR`. Yomitori uses the settings profile for it: its dictionaries, voice and Anki deck. If there's none yet it offers to set the language up, and if it doesn't know the language it says so. Left out, it's the profile for your app |
+| `…extra.SPEAKS` | String | The user's main language as a tag, `de`, if your app has asked for it. A language Yomitori then sets up has its words explained in it, without asking again. Left out, it's the phone's language |
 | `…extra.MORE_BOUNDS` | int[4 × n] | Where you show more text that can be tapped, such as the other lines of a transcript: a rectangle each, in pixels on the screen, at most 100 |
 | `…extra.ON_MORE` | PendingIntent | Told of a tap on one of those (below) |
 

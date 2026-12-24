@@ -28,6 +28,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import de.niposch.yomitori.dictionary.DictionaryDb
 import de.niposch.yomitori.dictionary.get
+import de.niposch.yomitori.downloads.CoverageView
 import de.niposch.yomitori.downloads.DownloadList
 import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.downloads.DownloadsActivity
@@ -71,6 +72,8 @@ class FirstRunActivity : Activity() {
             return Languages.reading(this).filter { asked == null || it.language.code in asked }
         }
 
+    private val coverage by lazy { CoverageView(this) }
+
     /** The default profile, which is what's tried; another one's once a language with its own is chosen */
     private var profile: ActiveProfile.Use? = null
 
@@ -82,7 +85,11 @@ class FirstRunActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         useDefault()
+        if (savedInstanceState == null && !dictionaries.hasWords()) Languages.preselectSpoken(this)
         setContentView(R.layout.activity_first_run)
+        findViewById<LinearLayout>(R.id.first_coverage).addView(coverage)
+        // Who comes from another app has chosen there, and hasn't seen the languages' step
+        if (intent.getIntExtra(KEY_STEP, STEP_LANGUAGE) == STEP_DICTIONARIES) findViewById<LinearLayout>(R.id.first_dictionaries_coverage).addView(CoverageView(this).apply { show(reading) })
         (findViewById<View>(R.id.first_step).parent as View).keepColumn(560)
         listDictionaries(savedInstanceState?.getStringArrayList(KEY_TICKED)?.toSet())
         findViewById<View>(R.id.first_learn).setOnClickListener { Languages.choose(this) {
@@ -214,6 +221,7 @@ class FirstRunActivity : Activity() {
     private fun showLanguage() {
         findViewById<TextView>(R.id.first_learn_name).text = reading.joinToString("\n") { Languages.label(it.language) }
         findViewById<TextView>(R.id.first_speak_name).text = TargetLanguage.of(reading.first().target).name
+        coverage.show(reading)
     }
 
     private fun chooseSpoken() {
@@ -222,8 +230,7 @@ class FirstRunActivity : Activity() {
             .setTitle(R.string.first_speak)
             .setSingleChoiceItems(languages.map { it.name }.toTypedArray(), languages.indexOfFirst { it.code == reading.first().target }) { dialog, which ->
                 dialog.dismiss()
-                // One of those learned isn't translated into itself, but as it was
-                for (each in reading) if (each.language.code != languages[which].code) TranslationSettings(preferences(TranslationSettings.PREFS, each.profile)).target = languages[which].code
+                Languages.speak(this, reading, languages[which].code)
                 languageChanged()
             }
             .setNegativeButton(android.R.string.cancel, null)

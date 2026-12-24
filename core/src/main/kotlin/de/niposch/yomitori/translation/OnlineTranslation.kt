@@ -128,6 +128,7 @@ class OnlineTranslation(private val http: Http = Http.DEFAULT) {
             "en" -> "EN-US"
             "pt" -> "PT-BR"
             "zh" -> "ZH-HANS"
+            "no" -> "NB"
             else -> code.uppercase()
         }
 
@@ -144,7 +145,7 @@ class OnlineTranslation(private val http: Http = Http.DEFAULT) {
             formality: String = TranslationSettings.FORMALITY_DEFAULT,
         ): String = JSONObject()
             .put("text", JSONArray(texts))
-            .apply { if (source.isNotBlank()) put("source_lang", source.uppercase()) }
+            .apply { if (source.isNotBlank()) put("source_lang", if (source == "no") "NB" else source.uppercase()) }
             .put("target_lang", deeplTarget(target))
             .apply { context?.trim()?.takeIf { it.isNotEmpty() }?.let { put("context", it) } }
             .apply {

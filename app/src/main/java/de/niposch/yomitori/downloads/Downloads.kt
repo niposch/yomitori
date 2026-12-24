@@ -105,7 +105,7 @@ object Downloads {
         for (reading in Languages.reading(context)) {
             val language = reading.language
             for (starter in starters(reading)) {
-                val name = starter.into?.let { context.getString(R.string.starter_into, starter.name, Languages.english(Language.of(it))) } ?: starter.name
+                val name = starter.into?.let { context.getString(R.string.starter_into, starter.name, Languages.english(it)) } ?: starter.name
                 out[starter.id] = Item(name, context.getString(about(reading, starter)), starter.bytes, starter)
             }
             RecognizerModel.of(language)?.let { out[OCR + it.name] = Item(context.getString(R.string.download_ocr), context.getString(R.string.download_ocr_about), it.bytes) }
@@ -177,7 +177,7 @@ object Downloads {
         "BCCWJ" -> R.string.starter_frequency_books
         "Jiten" -> R.string.starter_frequency_media
         "KANJIDIC" -> R.string.group_kanji_about
-        else -> groups(starters(reading), reading.language).first { starter.id in it.ids }.about
+        else -> if (starter.native && starter.kind == Kind.WORDS) R.string.starter_native else groups(starters(reading), reading.language).first { starter.id in it.ids }.about
     }
 
     fun state(context: Context, id: String): State {
@@ -326,20 +326,21 @@ object Downloads {
         }
         try {
             starter.asset?.let { asset -> app.assets.open(asset).use { from -> zip.outputStream().use(from::copyTo) } }
-                ?: DictionaryUpdates.download(starter.url, zip) { done, total -> step(Step.DOWNLOADING, done, if (total > 0) total else starter.bytes, 0f, DOWNLOAD_SHARE) }
+                ?: DictionaryUpdates.download(starter.url, zip) { done, total -> step(Step.DOWNLOADING, done, if (total > 0) total else starter.unpacked, 0f, DOWNLOAD_SHARE) }
         } catch (e: Exception) {
             zip.delete()
             throw e
         }
         main.post { set(id, State.Working(Step.ADDING, null, DOWNLOAD_SHARE)) }
+        val made = WordListFiles.dictionary(starter, zip)
         work(app, id, DictionaryWorker.executor) {
             try {
-                StarterDictionaries.import(DictionaryDb.get(app), starter, zip) {
+                StarterDictionaries.import(DictionaryDb.get(app), starter, made, target(app, starter.language)) {
                     // Its last part, of no telling how long, counts as nearly done
                     step(Step.ADDING, it.done, it.total, DOWNLOAD_SHARE, 1 - DOWNLOAD_SHARE)
                 }
             } finally {
-                zip.delete()
+                made.delete()
             }
             main.post { set(id, null) }
         }

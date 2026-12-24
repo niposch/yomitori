@@ -13,10 +13,13 @@ class TranslationSettings(private val prefs: KeyValueStore) {
             ?: listOf(TranslationService("firefox"))
         set(value) = prefs.edit().putString("services", JSONArray(value.map { it.toJson() }).toString()).apply()
 
-    /** The language to translate into, as an ISO 639-1 code */
+    /** The language to translate into and have words explained in, the user's main one, as an ISO 639-1 code */
     var target: String
         get() = TargetLanguage.of(prefs.getString("target", "en") ?: "en").code
         set(value) = prefs.edit().putString("target", value).apply()
+
+    /** Whether [target] was chosen or preselected, rather than English for want of either */
+    val hasTarget: Boolean get() = prefs.getString("target", null) != null
 
     /** Translate what the panel shows right away, without a tap (never by sending it to an app) */
     var auto: Boolean
