@@ -108,6 +108,14 @@
                     android:src="@drawable/ic_chevron_down" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/first_coverage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp" />
+
             <Button
                 android:id="@+id/first_language_next"
                 style="@style/Yomitori.Button.Main"
@@ -129,6 +137,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/first_dictionaries" />
+
+            <LinearLayout
+                android:id="@+id/first_dictionaries_coverage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical" />
 
             <!-- The set that's ticked, in short -->
             <LinearLayout

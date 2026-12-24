@@ -229,6 +229,19 @@ class DictionaryDb(
         setOrder(order)
     }
 
+    /** Puts the dictionary that's [wanted] before the first of [others], in every profile that reads [language] */
+    fun putBefore(language: String, wanted: (DictionaryInfo) -> Boolean, others: (DictionaryInfo) -> Boolean) {
+        for (profile in languages().filterValues { it == language }.keys.ifEmpty { setOf(profileInUse()) }) {
+            val order = dictionaries(profile)
+            val from = order.indexOfFirst(wanted)
+            if (order.indexOfFirst(others) in 0 until from) rearrange(profile) { entries ->
+                val moved = entries.first { wanted(it.info) }
+                entries.remove(moved)
+                entries.add(entries.indexOfFirst { others(it.info) }, moved)
+            }
+        }
+    }
+
     /** Puts the dictionaries in [order] (their ids); any it leaves out go after them. */
     private fun setOrder(order: List<Long>) = rearrange { entries ->
         entries.sortBy { e -> order.indexOf(e.info.id).let { if (it < 0) order.size else it } }
@@ -489,7 +502,7 @@ class DictionaryDb(
     fun languageTabs(enabledOnly: Boolean = true): Map<String, String> =
         (if (enabledOnly) searchable() else entries()).filter { it.info.terms > 0 }.associate { e ->
             e.info.title to languageTabCache.getOrPut(e.file) {
-                runCatching { file(e).let { ResultTabs.forLanguage(it.targetLanguage(), it.hasMeanings()) } }.getOrDefault(ResultTabs.JAPANESE)
+                runCatching { file(e).let { ResultTabs.forLanguage(it.targetLanguage() ?: NativeDictionaries.into(e.info.title), it.hasMeanings()) } }.getOrDefault(ResultTabs.JAPANESE)
             }
         }
 

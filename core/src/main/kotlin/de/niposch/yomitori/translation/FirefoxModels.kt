@@ -32,8 +32,8 @@ object FirefoxModels {
         val complete get() = file("model") != null && file("lex") != null && (file("vocab") != null || (file("srcvocab") != null && file("trgvocab") != null))
     }
 
-    /** Firefox's code for one of Yomitori's languages ([TargetLanguage]): Chinese is simplified Chinese. */
-    fun code(language: String) = if (language == "zh") "zh-Hans" else language
+    /** Firefox's code for one of Yomitori's languages ([TargetLanguage]): Chinese is simplified Chinese, Norwegian is Bokmål. */
+    fun code(language: String) = when (language) { "zh" -> "zh-Hans"; "no" -> "nb"; else -> language }
 
     /**
      * The language pairs [source] → [target] goes through, in Firefox's codes: one where either

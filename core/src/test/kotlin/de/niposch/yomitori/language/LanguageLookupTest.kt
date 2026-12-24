@@ -66,6 +66,26 @@ class LanguageLookupTest {
     }
 
     @Test
+    fun findsTheWordInADictionaryThatKnowsNoForms() {
+        fun entry(word: String, reading: String, rules: String, gloss: String, dictionary: String, priority: Int) =
+            TermEntry(word, reading, "", rules, 0, "[\"$gloss\"]", 0, "", dictionary, priority)
+        fun look(code: String, text: String, vararg entries: TermEntry): List<List<String>> {
+            val store = object : DictionaryStore by Store() {
+                override fun findTerms(forms: Collection<String>) = entries.filter { it.expression in forms }
+                override fun existingForms(forms: Collection<String>) = forms.filterTo(HashSet()) { f -> entries.any { it.expression == f } }
+            }
+            return Translator(store, { null }, language = { Language.of(code) }).lookUp(text, 0)!!.terms.map { t -> t.entries.map { it.dictionary } }
+        }
+        val own = entry("hablar", "hablar", "", "sprechen", "WikDict", 1)
+        assertEquals(listOf(listOf("WikDict", "Wiktionary")), look("es", "hablamos", own, entry("hablar", "hablar", "v", "to speak", "Wiktionary", 2)))
+        // One result, however each writes how it's read
+        assertEquals(
+            listOf(listOf("HanDeDict", "CC-CEDICT")),
+            look("zh", "中国", entry("中国", "zhōngguó", "", "China", "HanDeDict", 1), entry("中国", "Zhōngguó", "", "China", "CC-CEDICT", 2)),
+        )
+    }
+
+    @Test
     fun findsWordsAfterAnApostrophe() {
         val fr = translator("fr", "homme/n#50", "l'#1", "aujourd'hui#80")
         assertEquals(listOf("homme") to "homme", tap(fr, "vu l’ho|mme là"))
@@ -172,8 +192,8 @@ class LanguageLookupTest {
         // Who learns English gets it explained in their language, if there's enough
         fun words(speaks: String) = StarterDictionaries.preselected(emptyList(), StarterDictionaries.of("en", speaks)).first().into
         assertEquals("de", words("de"))
-        assertEquals("en", words("uk"))
-        assertEquals("en", StarterDictionaries.preselected(emptyList(), StarterDictionaries.of("es", "de")).first().into)
+        assertEquals("uk", words("uk"))
+        assertEquals("en", words("en"))
     }
 
     @Test

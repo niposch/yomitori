@@ -15,11 +15,23 @@ What differs from Japanese:
 
 - A tap means the word between the spaces, and a phrase it begins if the dictionary has one (*look forward to*). In German and Dutch a verb finds its prefix at the end of the clause: *Ich **rufe** dich heute an* finds *anrufen*.
 - A German, Dutch or Swedish compound the dictionary doesn't have is taken apart: you get the part you tapped.
-- The dictionaries are Wiktionary's, which know the forms of a word; Chinese also has CC-CEDICT. They explain words in English. For English words there are translations into the language you chose to translate into, if Wiktionary has enough of them.
+- The dictionaries are Wiktionary's, which know the forms of a word; Chinese also has CC-CEDICT. They explain words in English; [your main language](#your-main-language) comes before it.
 - Reading pictures needs a small download for each script (8 to 13 MB), which the setup gets.
 - Pinyin shows over Chinese where Japanese has furigana.
 - **Forms of a word**: under a word is what it is and the forms to learn with it (*noun, neuter (das) · plural Häuser*, *verb · present hablo · past hablé · participle hablado*). **Conjugation ▸** or **Forms ▸** has them all, the one looked up marked: a verb's tenses by person, the rarer ones under *More forms*; a noun's and an adjective's cases or genders; Korean's speech levels and endings; Russian, Ukrainian, Polish and Czech verbs with their perfective or imperfective partner. A tap on a tense or a case says what it's for. The forms are Wiktionary's, from the dictionary itself, so they're there offline, and only as complete as Wiktionary is. Two words written the same share their forms. The dictionaries are got ready for this once, at the first lookup, in the background. Chinese words have no forms, and of Turkish verbs only the main ones are shown.
 - Kanji pages, writing by hand, grammar hints, offline example sentences and LFM2 are for Japanese only.
+
+### Your main language
+
+The first start asks for your main language too, with the phone's chosen already; *Settings → My main language* changes it for everything you read. Yomitori then gets a dictionary that explains words in it, besides the one in English:
+
+- **Japanese**: JMdict in German, Russian, Dutch, Spanish or French
+- **Chinese**: HanDeDict in German, CFDICT in French
+- **Korean**: the National Institute of Korean Language's dictionary in Japanese, French, Spanish, Arabic, Vietnamese, Thai, Indonesian or Russian
+- **English**: English Wiktionary's translations
+- **Everything else**: mostly WikDict, made of all Wiktionaries' translations
+
+Not every pair is covered as well. A bar shows how many of the language's 6,000 commonest words have a meaning in yours. For the others you get the meaning in English, and under each meaning is the dictionary it's from. WikDict puts Wiktionaries together by itself, so about one first meaning in twenty is off: *All details* has the English one too.
 
 ## Ways to open it
 

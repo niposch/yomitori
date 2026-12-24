@@ -15,6 +15,7 @@ import de.niposch.yomitori.dictionary.HeadwordMark
 import de.niposch.yomitori.dictionary.KanjiEntry
 import de.niposch.yomitori.dictionary.LookupResult
 import de.niposch.yomitori.dictionary.Meanings
+import de.niposch.yomitori.dictionary.NativeDictionaries
 import de.niposch.yomitori.dictionary.ResultTabs
 import de.niposch.yomitori.dictionary.TagInfo
 import de.niposch.yomitori.dictionary.Tags
@@ -528,29 +529,37 @@ class ResultsHtml(
             return whole
         }
 
-        /** The senses [term] shows in short, of the first of its dictionaries with any, and an example sentence of that dictionary's */
-        private fun gist(term: TermGroup): Pair<List<String>, Meanings.Example?> {
+        /** The senses [term] shows in short, of the first of its dictionaries with any, an example sentence of that dictionary's, and its title */
+        private fun gist(term: TermGroup): Triple<List<String>, Meanings.Example?, String> {
             for ((_, definitions) in term.definitions.groupBy { it.entry.dictionary }) {
                 val senses = definitions.flatMap { Meanings.senses(it.entry.glossary) }.distinct()
-                if (senses.isNotEmpty()) return senses to definitions.firstNotNullOfOrNull { Meanings.example(it.entry.glossary) }
+                if (senses.isNotEmpty()) return Triple(senses, definitions.firstNotNullOfOrNull { Meanings.example(it.entry.glossary) }, definitions.first().entry.dictionary)
             }
-            return emptyList<String>() to null
+            return Triple(emptyList(), null, "")
         }
 
         /**
          * A result in short: its first [SHORT_SENSES] meanings and an example sentence, if its
          * dictionary has one (else its "Examples" show the first). The rest, all that's shown
-         * without [Look.calm], waits behind "All details" (toggleDetails()).
+         * without [Look.calm], waits behind "All details" (toggleDetails()). For who has words explained in
+         * another main language than English, [dictionary] is named, and that it's in English if it is.
          */
-        private fun StringBuilder.inShort(senses: List<String>, example: Meanings.Example?) {
-            append("<div class=\"in-short\" lang=\"en\">")
+        private fun StringBuilder.inShort(senses: List<String>, example: Meanings.Example?, dictionary: String) {
+            val into = NativeDictionaries.into(dictionary) ?: "en"
+            append("<div class=\"in-short\" lang=\"").append(into).append("\">")
             val shown = senses.take(SHORT_SENSES)
             if (shown.size == 1) {
-                append("<div class=\"sense\">").append(Html.escape(shown.single())).append("</div>")
+                append("<div class=\"sense\" dir=\"auto\">").append(Html.escape(shown.single())).append("</div>")
             } else {
-                shown.joinTo(this, "", "<ol>", "</ol>") { "<li><div class=\"sense\">${Html.escape(it)}</div></li>" }
+                shown.joinTo(this, "", "<ol>", "</ol>") { "<li><div class=\"sense\" dir=\"auto\">${Html.escape(it)}</div></li>" }
             }
             if (senses.size > shown.size) append("<div class=\"more-senses\">+").append(senses.size - shown.size).append(" more</div>")
+            val main = ActiveLanguage.translation()
+            if (main != "en" && NativeDictionaries.coverage(ActiveLanguage.current.code, main) != null) {
+                append("<div class=\"source\" lang=\"en\">").append(Html.escape(names[dictionary] ?: NativeDictionaries.source(dictionary)))
+                if (into == "en") append(" · in English")
+                append("</div>")
+            }
             if (example != null) {
                 append("<div class=\"example\"><div class=\"example-sentence\" lang=\"${ActiveLanguage.current.code}\">").append(StructuredHtml.content(example.sentence)).append("</div>")
                 if (example.translation.isNotEmpty()) append("<div class=\"example-translation\">").append(Html.escape(example.translation)).append("</div>")
@@ -674,7 +683,7 @@ class ResultsHtml(
 
         private fun StringBuilder.header(index: Int, term: TermGroup) {
             val group = spellings[index]
-            val (senses, example) = if (calm) gist(term) else emptyList<String>() to null
+            val (senses, example, source) = if (calm) gist(term) else Triple(emptyList(), null, "")
             append("<div class=\"entry")
             if (group != null && group.first() != index) append(" unchosen")
             // Nothing to say in short (a dictionary of pictures): all of it from the start
@@ -737,7 +746,7 @@ class ResultsHtml(
             comments?.let { comment(index, it(term.expression, term.reading)) }
             if (calm) forms()
             kanjiOf(index, term)
-            if (senses.isNotEmpty()) inShort(senses, example)
+            if (senses.isNotEmpty()) inShort(senses, example, source)
             if (index == 0 && grammar != null && grammarInResult) grammar(grammar)
             append("<ol class=\"definitions\" id=\"definitions$index\">")
         }
@@ -2445,6 +2454,7 @@ class ResultsHtml(
         .in-short li::marker { color: ${colors.secondary}; }
         .sense { white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
         .more-senses { margin: 3px 0 0 1.4em; color: ${colors.secondary}; font-size: 0.85em; }
+        .in-short > .source { margin-top: 3px; color: ${colors.secondary}; font-size: 0.75em; }
         .common { color: ${colors.secondary}; font-size: 0.85em; }
         .calm .entry:not(.detailed) .kanji-link:not([aria-expanded="true"]) { text-decoration: none; }
         .calm .entry:not(.detailed) .card { padding: 5px 14px; border-radius: 16px; }
