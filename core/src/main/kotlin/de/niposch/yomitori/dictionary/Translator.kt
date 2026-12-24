@@ -521,7 +521,13 @@ class Translator(
         val extra = more?.invoke(matched.values.maxOfOrNull { it.source.length } ?: 0).orEmpty()
         if (extra.isNotEmpty()) match(extra, options, matched, viaForms)
         if (viaForms.isNotEmpty()) match(viaForms, options, matched, null)
-        return results(matched, (candidates + extra + viaForms).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions)
+        // Todos is a form of todo, as the dictionary says, though the rules only know plurals of nouns and that's a pronoun
+        val any = if (language().isJapanese) emptyList() else {
+            val words = matched.keys.mapTo(HashSet()) { it.expression }
+            viaForms.filter { it.conditions != 0 && it.form !in words }.map { Candidate(it.form, it.source, 0, it.inflections, it.transformed, it.steps, it.fit, it.fits) }
+        }
+        if (any.isNotEmpty()) match(any, options, matched, null)
+        return results(matched, (candidates + extra + viaForms + any).withIndex().associate { (i, c) -> c to i }, definitions, otherSpellings = definitions)
     }
 
     /**

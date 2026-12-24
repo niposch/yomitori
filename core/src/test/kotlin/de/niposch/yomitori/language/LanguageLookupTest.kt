@@ -58,6 +58,14 @@ class LanguageLookupTest {
     }
 
     @Test
+    fun aFormOfAWordThatIsNoNoun() {
+        // The rules know todos as a noun's plural only; the dictionary says it's a form of the pronoun
+        assertEquals(listOf("todo") to "Todos", tap(translator("es", "todo/pron#30", "todos<todo", "todo el día#400"), "To|dos los días"))
+        // Of a noun's and a verb's the rules say which
+        assertEquals(listOf("casa") to "casas", tap(translator("es", "casa/n#30", "casas<casa"), "las ca|sas"))
+    }
+
+    @Test
     fun findsWordsAfterAnApostrophe() {
         val fr = translator("fr", "homme/n#50", "l'#1", "aujourd'hui#80")
         assertEquals(listOf("homme") to "homme", tap(fr, "vu l’ho|mme là"))
