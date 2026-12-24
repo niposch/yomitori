@@ -92,8 +92,10 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
             .append("\" data-in=\"").append(Html.escape(entry.level)).append("\" style=\"--level: ").append(color).append("\"><summary><span class=\"name\" lang=\"").append(code).append("\">")
             .append(Html.escape(point.name)).append("</span><span class=\"tick\" aria-label=\"Got it\">✓</span>")
         if (entry.level.isNotEmpty()) append("<span class=\"level\">").append(Html.escape(entry.level)).append("</span>")
-        append("<span class=\"short\">").append(Html.escape(gloss(point))).append("</span></summary>")
-        if (gloss(point) != point.short) append("<p>").append(Html.escape(point.short)).append("</p>")
+        val gloss = gloss(point)
+        // Opened, the whole explanation takes the short one's place
+        append("<span class=\"short").append(if (gloss != point.short) " cut" else "").append("\">").append(Html.escape(gloss)).append("</span></summary>")
+        if (gloss != point.short) append("<p class=\"whole\">").append(Html.escape(point.short)).append("</p>")
         if (point.formation.isNotEmpty()) append("<p class=\"formation\">").append(Html.escape(point.formation)).append("</p>")
         if (point.example.isNotEmpty()) {
             append("<p class=\"example\" lang=\"").append(code).append("\">")
@@ -109,7 +111,7 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
     }
 
     /** What [point] means as English would say it ("let's ~"), where its meaning has that after an explanation; else [Grammar.Point.brief] */
-    private fun gloss(point: Grammar.Point) = GLOSS.matchEntire(point.short)?.groupValues?.get(1) ?: point.brief
+    private fun gloss(point: Grammar.Point) = GLOSS.find(point.short)?.groupValues?.get(1) ?: point.brief
 
     /** Where [point]'s example has what it's called: the parts of the first of its names that's all in it, else those there are */
     private fun marked(point: Grammar.Point): List<IntRange> {
@@ -151,6 +153,8 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         summary::-webkit-details-marker { display: none; }
         .name { font-weight: bold; font-size: 1.15em; }
         .short { grid-column: 1 / -1; color: $secondary; font-size: 0.92em; }
+        [open] .cut { display: none; }
+        .whole { margin-top: -8px; color: $secondary; font-size: 0.92em; }
         .tick { display: none; color: $accent; font-weight: bold; }
         .known .tick { display: block; }
         .known:not([open]) .name, .known:not([open]) .short { opacity: 0.55; }
@@ -168,7 +172,7 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
 
     private companion object {
         private val ASIDE = Regex("（[^（）]*）")
-        private val GLOSS = Regex("[^~()]+ \\(([^()]*~[^()]*)\\)")
+        private val GLOSS = Regex("^[^~()]+ \\(([^()]*~[^()]*)\\)")
         private val WORD = Regex("[\\p{L}\\p{N}']+")
         private val NOT_NAME = Regex("[\\s〜～~+＋…()・、。]")
         private val ACCENTS = Regex("[\\u0300-\\u036f]")

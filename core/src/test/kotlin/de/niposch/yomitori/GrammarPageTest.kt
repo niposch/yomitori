@@ -43,7 +43,8 @@ class GrammarPageTest {
     @Test
     fun aCardSaysItInEnglishAndExplainsItOpened() {
         val html = page.html(emptySet(), null, look)
-        assertTrue("<span class=\"short\">let&#39;s ~</span></summary><p>to suggest or invite doing something together" in html || "<span class=\"short\">let's ~</span></summary><p>to suggest or invite doing something together" in html)
+        assertTrue(html.replace("&#39;", "'").contains("<span class=\"short cut\">let's ~</span></summary><p class=\"whole\">to suggest or invite doing something together"))
+        assertTrue("<span class=\"short cut\">probably ~</span></summary><p class=\"whole\">conjecture (probably ~), or seeking confirmation" in html)
     }
 
     @Test

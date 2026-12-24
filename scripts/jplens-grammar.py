@@ -63,6 +63,8 @@ change('noda',seqs=['の|ん:準体助詞 !で だ|です|でしょう','の|ん
 change('noni',seqs=[':助動詞|:形容詞 のに:接続助詞',':助動詞|:形容詞 の:準体助詞 に:格助詞'])
 # Not 能力を持っている ("have")
 change('wo_motte',seqs=['を もつ:動詞 て'])
+# N1 and N2, two nouns, look like the JLPT's levels
+change('jg5_002',name='〜は〜じゃありません／ではありません',meaning='A is not B (present negative of 「です」; 「じゃ」 is more colloquial, 「では」 is more formal)')
 # The name had Chinese in it
 change('jg5_093',name='〜が一番〜')
 with open(out,'w',encoding='utf-8',newline='\n') as f:
