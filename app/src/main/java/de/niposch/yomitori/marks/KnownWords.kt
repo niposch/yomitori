@@ -80,6 +80,24 @@ object KnownWords {
     @Synchronized
     fun syncInfo(context: Context, profile: Int = context.activeProfile()): SyncInfo? = load(context, profile).info
 
+    /**
+     * How well words are known by their cards in Anki, as of the last sync: -1 for no card, 0 for one
+     * never studied, 1 to 6 as the dots of a result's Anki tag ([NoteMemory.level]), the best known of
+     * a word's notes. Null when no sync was made. Not on the main thread.
+     */
+    @Synchronized
+    fun levels(context: Context, profile: Int = context.activeProfile()): ((word: String) -> Int)? {
+        val state = load(context, profile)
+        if (state.info == null) return null
+        val dict = state.dict
+        val memory = state.memory
+        return { word ->
+            val notes = dict[word] ?: if (Japanese.isKanaOnly(word)) dict[Japanese.toHiragana(word)] ?: dict[Japanese.toKatakana(word)] else null
+            // Studied, but too new for a level: the lowest
+            notes?.maxOf { note -> memory[note.noteId]?.let { (it.level ?: 0) + 1 } ?: 0 } ?: -1
+        }
+    }
+
     /** Whether [word] is among [profile]'s words from Anki, in either kana for a kana word. Call it off the main thread. */
     @Synchronized
     fun inAnki(context: Context, word: String, profile: Int = context.activeProfile()): Boolean = inAnki(load(context, profile).dict, word)

@@ -20,6 +20,18 @@ class MarkSettingsTest {
     }
 
     @Test
+    fun everyDeckUnlessADeckWasChosenByHand() {
+        val settings = MarkSettings(MemoryStore(), AnkiSettings(MemoryStore()).apply { deck = "Mining" })
+        settings.useEveryDeck(listOf("Word"))
+        assertEquals("" to listOf("Word"), settings.baseQuery to settings.fields)
+        settings.useEveryDeck(listOf("Word", "Expression"))
+        assertEquals(listOf("Word", "Expression"), settings.fields)
+        settings.baseQuery = "deck:A"
+        settings.useEveryDeck(listOf("Front"))
+        assertEquals("deck:A" to listOf("Word", "Expression"), settings.baseQuery to settings.fields)
+    }
+
+    @Test
     fun memoryLevelsAreOnByDefault() {
         val settings = MarkSettings(MemoryStore(), AnkiSettings(MemoryStore()))
         assertTrue(settings.memoryLevels)

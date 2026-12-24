@@ -2,6 +2,7 @@ package de.niposch.yomitori
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -46,7 +47,7 @@ class LookUpTextActivity : Activity() {
                 url = intent.getStringExtra(EXTRA_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.take(MAX_LINE),
                 playbackTime = intent.getStringExtra(EXTRA_PLAYBACK_TIME)?.take(MAX_TIME),
             ),
-            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(EXTRA_HIDE_STATUS_BAR, false)),
+            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(EXTRA_HIDE_STATUS_BAR, false), more(), onMore()),
         )
         startActivity(LookupActivity.intent(this))
         // This activity's right to read the files ends with it: they're opened first, and read after
@@ -89,6 +90,12 @@ class LookUpTextActivity : Activity() {
         val at = intent.getIntArrayExtra(EXTRA_TEXT_BOUNDS)?.takeIf { it.size == 4 } ?: return Rect()
         return Rect(at[0], at[1], at[2], at[3])
     }
+
+    private fun more(): List<Rect> = intent.getIntArrayExtra(EXTRA_MORE_BOUNDS)?.takeIf { it.size % 4 == 0 && it.size <= 4 * MAX_MORE }
+        ?.toList()?.chunked(4) { Rect(it[0], it[1], it[2], it[3]) }.orEmpty()
+
+    private fun onMore(): PendingIntent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(EXTRA_ON_MORE, PendingIntent::class.java)
+    else @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_ON_MORE)
 
     /** Where each character is, four numbers each; null for those with no room, and all if there aren't as many as characters */
     private fun characters(count: Int): List<RectF?>? {
@@ -143,11 +150,16 @@ class LookUpTextActivity : Activity() {
         const val EXTRA_TEXT_BOUNDS = EXTRA + "TEXT_BOUNDS"
         const val EXTRA_CHARACTER_BOUNDS = EXTRA + "CHARACTER_BOUNDS"
         const val EXTRA_HIDE_STATUS_BAR = EXTRA + "HIDE_STATUS_BAR"
+        const val EXTRA_MORE_BOUNDS = EXTRA + "MORE_BOUNDS"
+        const val EXTRA_ON_MORE = EXTRA + "ON_MORE"
+        const val EXTRA_X = EXTRA + "X"
+        const val EXTRA_Y = EXTRA + "Y"
         const val EXTRA_PICTURE = EXTRA + "PICTURE"
         const val EXTRA_AUDIO = EXTRA + "AUDIO"
         private const val MAX_TEXT = 2_000
         private const val MAX_LINE = 1_000
         private const val MAX_TIME = 20
+        private const val MAX_MORE = 100
         private const val MAX_PICTURE = 10 shl 20
         private const val MAX_AUDIO = 10 shl 20
         private const val MAX_SIDE = 1920

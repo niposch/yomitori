@@ -17,6 +17,15 @@ class AnkiSettings(
         get() = prefs.getString("backend", null)?.takeIf { it in BACKENDS } ?: "ankiconnect"
         set(value) = prefs.edit().putString("backend", value).apply()
 
+    /**
+     * Where nothing about Anki was chosen yet, AnkiDroid it is, without AnkiConnect's address and
+     * key to wonder about. Kept, so that what's chosen next stays with it; anyone who has a deck, a
+     * card format or an address has used AnkiConnect, the default before, and stays with that.
+     */
+    fun startWithAnkiDroid() {
+        if (prefs.getString("backend", null) == null && prefs.getString("url", null) == null && deck.isEmpty() && !cardFormat.complete) backend = "ankidroid"
+    }
+
     val ankiDroid get() = backend == "ankidroid"
 
     /** Which Anki the marks' cached notes came from: they're read again for another. */

@@ -438,9 +438,17 @@ That makes them good for bug reports, and for checking a change to the capture o
 
 ## Anki
 
-Under *Anki* in the app, pick a deck and the field that holds the word. Lookups then show **✓ in Anki** or **not in Anki** for each headword; with [marks](#marking-the-words-you-have), a word they know shows its rule instead, **✓ Mature**. A field matches if its text is the word, ignoring HTML and furigana such as `使う[つかう]`.
+Anki is optional: everything but cards and [marks](#marking-the-words-you-have) works without it, and it can be connected any time.
 
-Yomitori talks to [AnkiConnect](https://foosoft.net/projects/anki-connect/):
+**Connect AnkiDroid** (*Settings → Anki*) does the whole setup on the phone. It offers AnkiDroid if it isn't there, asks for its permission, and then what cards you'd like. *Word cards* and *Sentence cards* make a deck, *Yomitori Japanese*, and a note type, *Yomitori*, with the fields filled. *My own cards* lets you pick a note type and deck you have, fills the fields by their names and shows them to check. *Other cards or deck* changes it later. If AnkiDroid has cards already, that choice comes first and names them; if it has none but you use Anki elsewhere, sync it before you connect.
+
+Connecting also points the [marks](#marking-the-words-you-have) at every deck, with the word's field found by its name in each note type, unless you chose a deck or fields for them before. **Sync AnkiDroid** has AnkiDroid sync with AnkiWeb; it comes to the front for that, and it takes at most one such request every two minutes. With AnkiDroid installed, **＋ Anki** in the results does the same on its first tap and then adds the card. A word card's front has the word and its sentence, a sentence card's only the sentence, the word bold in it. Both are one note type: a note with something in *IsSentenceCard* is a sentence card. The back has the furigana, pitch accent, word audio, meaning (only what you marked of it, if you did), the sentence with its translation and audio, the picture, your comment and where it's from. The sentence is only translated if a translation is downloaded or set up. The note type is yours to change in AnkiDroid: running *Connect AnkiDroid* again leaves it as it is.
+
+The rest of this chapter is for a deck and note type of your own, under *Set it up yourself* (*Deck, note type and more* once connected).
+
+Pick a deck and the field that holds the word. Lookups then show **✓ in Anki** or **not in Anki** for each headword; with [marks](#marking-the-words-you-have), a word they know shows its rule instead, **✓ Mature**. A field matches if its text is the word, ignoring HTML and furigana such as `使う[つかう]`.
+
+Yomitori uses AnkiDroid on the phone directly, or talks to [AnkiConnect](https://foosoft.net/projects/anki-connect/) (*Anki: …* chooses which):
 - **On the phone:** AnkiDroid plus [AnkiConnect Android](https://github.com/KamWithK/AnkiconnectAndroid), with its service started. It listens on `http://127.0.0.1:8765`, Yomitori's default.
 - **Desktop Anki** with the AnkiConnect add-on: enter its address, e.g. `http://192.168.0.20:8765`. On that machine, set `"webBindAddress": "0.0.0.0"` in AnkiConnect's config. Also set an `apiKey` and enter it in Yomitori, because anyone on the network can then reach your Anki.
 

@@ -82,6 +82,15 @@ interface AnkiBackend {
 
     fun updateModelStyling(model: String, css: String)
 
+    /** Makes an empty deck. */
+    fun createDeck(name: String): Unit = throw AnkiException("Can't make a deck here")
+
+    /**
+     * Makes note type [name] with one card, [front] and [back], and [css] as its Styling, unless
+     * it's there; one there that never got its card (it was interrupted) gets it.
+     */
+    fun ensureNoteType(name: String, fields: List<String>, front: String, back: String, css: String): Unit = throw AnkiException("Can't make a note type here")
+
     /** Field names of (a sample of) the notes in [deck], in the order they appear. */
     fun fieldNames(deck: String): List<String> =
         notesInfo(findNotes(deckQuery(deck)).take(FIELD_SAMPLE)).flatMap { it.fields.keys }.distinct()

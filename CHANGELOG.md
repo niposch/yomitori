@@ -9,6 +9,15 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.8.0
+
+- **Anki in one step**: *Settings → Anki → Connect AnkiDroid* asks for the permission and what cards you'd like: word cards or sentence cards, which Yomitori sets up for you, or your own card type and deck, with its fields filled by their names for you to check. No AnkiConnect and no computer.
+- **Your decks are noticed**: the setup names the cards you have and offers them first, and the words of every deck count as yours, Kaishi's too, not only those of the deck new cards go into. *Settings → Anki* says how many that is.
+- **Sync AnkiDroid** from *Settings → Anki*, for when you review on another device too.
+- **It's optional, and says so.** With AnkiDroid on the phone, results have **＋ Anki** before anything is set up: the first tap connects it, then adds that card. Without AnkiDroid, nothing asks for it.
+- **The new cards** ask with the word or the sentence, and answer with the reading, sound, meaning, translation and picture. From Kikitori, they have the video's frame, the line said aloud and a link to the moment.
+- Your own deck and note type, AnkiConnect and Anki on a computer are still there, under *Set it up yourself*.
+
 ## 6.7.0
 
 - **The setup shows everything there is to download**: its new last step, *Get more*, has the translation, the better translation (LFM2), example sentences and grammar hints, each with its size and a box to tick.
@@ -16,7 +25,8 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Words are no longer torn apart right after the setup**: the names and kanji were often there before the dictionary of words, and Yomitori already looked words up with only those. Now it waits for the words and says that they're still on their way.
 - **No dictionaries yet?** The lookup says so with a button to the downloads, where the text was cut off.
 - **A card on the home screen** tells you once of downloads you haven't been offered, such as the better translation.
-- **Pick the translation on the phone**: with LFM2 downloaded, *Settings → Translation* has one choice between it and Firefox's quicker models, for a single box too.
+- **Pick the translation on the phone**: with LFM2 downloaded, *Settings → More settings → Translation* has one choice between it and Firefox's quicker models, for a single box too.
+- **In Kikitori, tap from line to line**: with a word looked up, a tap on a word in another line of the transcript goes there, where it closed the lookup before. With the phone on its side, the sheet is at the side then, and leaves the transcript free.
 - **Kikitori's subtitles can be translated on the phone**, when YouTube doesn't give a translation.
 - **If the accessibility switch is greyed out**, the setup says to tap it once first: only then does Android show *Allow restricted settings*.
 - **Other apps can ask whether Yomitori is ready** ([how](docs/lookup-intent.md)), as Kikitori does when it's set up.

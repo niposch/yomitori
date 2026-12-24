@@ -75,12 +75,14 @@ import de.niposch.yomitori.anki.MarkerCatalog
 import de.niposch.yomitori.anki.MarkerPicker
 import de.niposch.yomitori.anki.MarkerSamples
 import de.niposch.yomitori.anki.CardFormat
+import de.niposch.yomitori.anki.ConnectAnkiActivity
 import de.niposch.yomitori.anki.ExampleSentences
 import de.niposch.yomitori.anki.OfflineExamples
 import de.niposch.yomitori.anki.NoteTypeStyles
 import de.niposch.yomitori.anki.AnkiMarkers
 import de.niposch.yomitori.anki.AnkiTemplates
 import de.niposch.yomitori.anki.YomitanCardFormat
+import de.niposch.yomitori.anki.YomitoriCards
 import de.niposch.yomitori.anki.YomitanSettings
 import de.niposch.yomitori.audio.AndroidLocalAudio
 import de.niposch.yomitori.audio.AudioSettings
@@ -104,6 +106,7 @@ import de.niposch.yomitori.downloads.DictionaryWorker
 import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.downloads.DownloadsActivity
 import de.niposch.yomitori.dictionary.get
+import de.niposch.yomitori.marks.KnownWords
 import de.niposch.yomitori.marks.MarksActivity
 import de.niposch.yomitori.stats.get
 import de.niposch.yomitori.settings.ActiveProfile
@@ -1036,7 +1039,58 @@ class MainActivity : Activity() {
         return bitmap
     }
 
+    private val wordsChanged: () -> Unit = { showAnkiConnection() }
+
+    /** The Anki page's top: what it's for and the button that connects AnkiDroid, or where cards go; the rest, by hand, folded away */
+    private fun showAnkiConnection() {
+        val format = anki.cardFormat
+        // Reached through AnkiConnect, whether it answers only shows as it's asked
+        val works = !anki.ankiDroid || AnkiDroidApi.installed(this) && AnkiDroidApi.hasPermission(this)
+        val connected = format.complete && works
+        findViewById<TextView>(R.id.anki_summary).text = when {
+            connected -> getString(
+                when (YomitoriCards.kind(format)) {
+                    YomitoriCards.Kind.WORD -> R.string.connect_summary_word
+                    YomitoriCards.Kind.SENTENCE -> R.string.connect_summary_sentence
+                    null -> R.string.connect_summary_own
+                },
+                format.deck, format.model,
+            )
+            format.complete -> getString(R.string.connect_summary_lost)
+            else -> getString(R.string.connect_summary_off)
+        }
+        findViewById<TextView>(R.id.anki_words).apply {
+            val words = KnownWords.syncInfo(this@MainActivity)?.words ?: 0
+            text = getString(R.string.connect_words, words)
+            visibility = if (connected && words > 0) View.VISIBLE else View.GONE
+        }
+        findViewById<View>(R.id.anki_sync).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.anki_connect).visibility = if (connected) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.anki_change).visibility = if (connected && anki.ankiDroid) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.anki_by_hand_label).setText(if (format.complete) R.string.connect_options else R.string.connect_by_hand)
+    }
+
+    /** The user's own note type: what fills its fields was guessed from their names, so it's shown to check */
+    private fun chooseCards() = ConnectAnkiActivity.open(this) { own ->
+        if (isDestroyed) return@open
+        showAnkiChoices()
+        if (own) editFieldTemplates()
+    }
+
     private fun setUpAnki() {
+        anki.startWithAnkiDroid()
+        findViewById<View>(R.id.anki_connect).setOnClickListener {
+            // Set up already, it's only no longer allowed to: what was chosen stays
+            if (anki.cardFormat.complete && AnkiDroidApi.installed(this)) askAnkiDroidPermission() else chooseCards()
+        }
+        findViewById<View>(R.id.anki_sync).setOnClickListener { AnkiDroidApi.sync(this) }
+        findViewById<View>(R.id.anki_change).setOnClickListener { chooseCards() }
+        findViewById<View>(R.id.anki_by_hand).setOnClickListener {
+            val details = findViewById<View>(R.id.anki_details)
+            val open = details.visibility != View.VISIBLE
+            details.visibility = if (open) View.VISIBLE else View.GONE
+            findViewById<ImageView>(R.id.anki_by_hand_arrow).rotation = if (open) 180f else 0f
+        }
         findViewById<Button>(R.id.anki_backend).setOnClickListener {
             pickOne(R.string.anki_backend_title, AnkiSettings.BACKENDS, ::backendLabel, anki.backend) {
                 anki.backend = it
@@ -1857,6 +1911,7 @@ class MainActivity : Activity() {
     }
 
     private fun showAnkiChoices() {
+        showAnkiConnection()
         val none = getString(R.string.anki_none)
         findViewById<Button>(R.id.anki_deck).text = getString(R.string.anki_deck, anki.deck.ifEmpty { none })
         findViewById<Button>(R.id.anki_field).apply {
@@ -2286,6 +2341,9 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.accessibility_switched_off).visibility = if (!ready && wasOn) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.background_status).setText(if (runsInBackground()) R.string.background_status_on else R.string.background_status_off)
         showAnkiBackend()
+        // Connected meanwhile, there's a deck and a note type
+        showAnkiChoices()
+        showDuplicateOptions()
         showNoteTypeStyles()
         showDictionaries()
         when (page) {
@@ -2293,10 +2351,13 @@ class MainActivity : Activity() {
             else -> {}
         }
         Downloads.listeners += downloadsChanged
+        KnownWords.listeners += wordsChanged
+        KnownWords.syncIfDue(this)
     }
 
     override fun onPause() {
         Downloads.listeners -= downloadsChanged
+        KnownWords.listeners -= wordsChanged
         super.onPause()
     }
 
