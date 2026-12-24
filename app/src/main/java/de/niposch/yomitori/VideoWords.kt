@@ -11,6 +11,7 @@ import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.japanese.Grammar
 import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.marks.KnownWords
+import java.util.stream.Collectors
 
 /**
  * What's in a video's lines, for an app that says so before they're watched, as Kikitori does: the
@@ -50,8 +51,10 @@ internal object VideoWords {
     fun words(context: Context, lines: List<String>): Bundle? {
         val dictionaries = Dictionaries(context)
         if (!dictionaries.db.hasWords()) return null
-        val splitter = WordSplitter(dictionaries.translator) { GrammarData.finder(context)?.split }
-        val found = lines.flatMapIndexed { i, line -> splitter.words(line).filter { !it.name }.map { i to it } }
+        val split = if (lines.isNotEmpty() && GrammarData.isReady(context)) finder(context)?.split else null
+        val splitter = WordSplitter(dictionaries.translator) { split }
+        // On all cores: someone waits for it
+        val found = lines.indices.toList().parallelStream().map { i -> splitter.words(lines[i]).filter { !it.name }.map { i to it } }.collect(Collectors.toList()).flatten()
         val knowledge = knowledge(context)
         return Bundle().apply {
             putBoolean("ANKI", knowledge.anki)
