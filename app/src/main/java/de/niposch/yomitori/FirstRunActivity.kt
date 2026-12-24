@@ -123,7 +123,7 @@ class FirstRunActivity : Activity() {
         findViewById<Button>(R.id.first_own_files).setOnClickListener { startActivity(MainActivity.Pages.dictionaries(this)) }
         findViewById<Button>(R.id.first_skip_dictionaries).setOnClickListener { show(STEP_SERVICE) }
         findViewById<Button>(R.id.first_open_accessibility).setOnClickListener {
-            if (YomitoriAccessibilityService.isEnabled(this)) show(STEP_TRY) else open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            if (YomitoriAccessibilityService.isEnabled(this)) show(STEP_TRY) else AccessibilitySettings.open(this)
         }
         findViewById<Button>(R.id.first_greyed_out).setOnClickListener {
             AlertDialog.Builder(this)
