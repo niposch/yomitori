@@ -48,7 +48,7 @@ class GrammarPageTest {
     @Test
     fun marksTheConstructionInItsExample() {
         val html = page.html(emptySet(), null, look)
-        assertTrue("富士山に登っ<b>たことがある</b>。" in html)
+        assertTrue("英国へ行っ<b>たことがあります</b>か。" in html)
         // だり isn't what it's called, but たり is
         assertTrue("休みの日は本を読んだり映画を見<b>たり</b>します。" in html)
     }

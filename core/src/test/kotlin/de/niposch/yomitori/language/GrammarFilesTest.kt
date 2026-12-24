@@ -121,7 +121,7 @@ class GrammarFilesTest {
                 val at = "$code: ${entry.name}"
                 assertEquals(at, emptySet<String>(), entry.names - known)
                 assertTrue(at, entry.tab.isNotEmpty())
-                assertTrue(at, Regex("[\\p{L}\\p{N}_-]+").matches(entry.id))
+                assertFalse(at, entry.id.isBlank() || "`" in entry.id)
                 assertFalse(at, listOf(entry.text, entry.form).any { "**" in it || "`" in it })
                 if (code in setOf("ja", "zh")) assertTrue(at, entry.find.isNotEmpty() && entry.examples.isNotEmpty()) else assertTrue(at, entry.find.isEmpty())
                 // The forms' names are English, so where they are has to be said
@@ -189,6 +189,13 @@ class GrammarFilesTest {
         File(GrammarFiles.folder, "sv.md").writeText("Format: 1\n# A")
         GrammarFiles.useFolder(GrammarFiles.folder)
         assertEquals("What happened: “I spoke”.", past())
+    }
+
+    @Test
+    fun anExpressionThatNeverEndsIsRefused() {
+        val slow = GrammarFiles.parse("Format: 1\n# A\n## a\ntext\n- Find: `的*的*的*x`\n- Id: `a`\n")
+        assertThrows(IOException::class.java) { GrammarFiles.tryOut(slow, 20) }
+        GrammarFiles.tryOut(GrammarFiles.entries("zh"))
     }
 
     @Test

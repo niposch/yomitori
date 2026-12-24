@@ -1,10 +1,12 @@
 package de.niposch.yomitori.language
 
 import de.niposch.yomitori.japanese.Grammar
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.concurrent.thread
 
 /**
  * What's said of each language's grammar, and what finds it in a sentence: the Markdown files of
@@ -152,6 +154,14 @@ object GrammarFiles {
         return entries
     }
 
+    /** Throws if the expressions of [entries] take long to search a text, as a careless one can: every lookup would wait for it */
+    internal fun tryOut(entries: List<Entry>, most: Long = 5000) {
+        val text = entries.joinToString("") { e -> e.examples.joinToString("") { it.sentence } }.take(3000) + "的".repeat(300) + "一不".repeat(150)
+        val trying = thread(isDaemon = true) { for (entry in entries) for (find in entry.find) Regex(find).findAll(text).count() }
+        trying.join(most)
+        if (trying.isAlive) throw IOException("Finding its entries takes too long")
+    }
+
     private val COMMENT = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
     private val FORMAT_LINE = Regex("Format: (\\d{1,6})")
     private val FIELD = Regex("- ([A-Z][a-z]+): (.+)")
@@ -191,10 +201,17 @@ object GrammarFiles {
                     if (status == 304 || status == 404) state.writeText("${now + DAY}\n$tag")
                     return false
                 }
-                val text = connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+                val bytes = connection.inputStream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val part = ByteArray(16384)
+                    while (out.size() <= MOST) out.write(part, 0, input.read(part).takeIf { it > 0 } ?: break)
+                    out.toByteArray()
+                }
+                val text = bytes.toString(Charsets.UTF_8)
                 val newer = File(folder, "$code.newer")
                 val entries = try {
-                    checked(code, text)
+                    if (bytes.size > MOST) throw IOException("It's too long")
+                    checked(code, text).also { if (code == "zh") tryOut(it) }
                 } catch (e: IOException) {
                     state.writeText("${now + DAY}\n$tag")
                     if (e !is TooNew) throw e
@@ -216,6 +233,8 @@ object GrammarFiles {
     }
 
     private const val SOURCE = "https://raw.githubusercontent.com/niposch/yomitori/master/grammar"
+    /** Bytes: far more than any of the files has */
+    private const val MOST = 2_000_000
     private const val HOUR = 3_600_000L
     private const val DAY = 24 * HOUR
 }
