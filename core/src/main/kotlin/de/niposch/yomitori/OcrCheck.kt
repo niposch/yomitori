@@ -2,48 +2,163 @@ package de.niposch.yomitori
 
 import de.niposch.yomitori.japanese.Japanese
 import java.text.Normalizer
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Checks the app's boxes that don't say where their characters are against what OCR read in the
  * screenshot. Those are mostly what the app says to screen readers rather than text it draws:
  * Instagram has 「いいね！」の数は1621件です。… under a heart and 1,621, and labels its buttons and
  * the whole reel. A box OCR read the same text in (most of it: OCR misreads some characters) is
- * kept, where OCR read it, and with OCR's characters if it read exactly the box's text; one it
- * didn't isn't on screen. A field scrolled through text longer than it shows (a note in GitJournal,
+ * kept, where OCR read it, and with where OCR read its characters; one it didn't isn't on
+ * screen. OCR may read what's side by side as one line (two links with a gap between them): a
+ * box has only its own part of that. A field scrolled through text longer than it shows (a note in GitJournal,
  * a Flutter app) keeps the part OCR read ([shownPart]).
  */
 object OcrCheck {
     /**
      * [boxes]: each app box as OCR has it: the same one, null (not on screen) or the one placed
-     * where OCR read it; [used]: the OCR lines that placed one, which aren't boxes of their own.
+     * where OCR read it; [used]: the OCR lines that placed one, which aren't boxes of their own;
+     * [rest]: what's left of those where a box had only part of one.
      */
-    class Result(val boxes: List<ScreenBlock?>, val used: Set<Int>)
+    class Result(val boxes: List<ScreenBlock?>, val used: Set<Int>, val rest: List<ScreenBlock> = emptyList())
 
     fun check(app: List<ScreenBlock>, lines: List<ScreenBlock>): Result {
         val used = mutableSetOf<Int>()
+        // Of each line, the characters that are a box's; not here: all of them
+        val taken = mutableMapOf<Int, MutableSet<Int>>()
         val boxes = app.map { box ->
             if (box.ocr || box.characters != null || !box.hasText()) return@map box
             val text = letters(box.text)
             if (text.isEmpty()) return@map box
             val inside = lines.indices.filter { i -> lines[i].bounds.let { box.bounds.contains((it.left + it.right) / 2, (it.top + it.bottom) / 2) } }
-            val read = letters(inside.joinToString("") { lines[it].text })
-            if (2 * commonLength(text, read) < SAME * (text.length + read.length)) {
+            val whole = alike(text, inside.map(lines::get))
+            // Only what's in the box of each line, if that's more like its text
+            val cut = lines.indices.mapNotNull { i -> partIn(lines[i], box.bounds)?.let { i to it } }
+            val parts = cut.map { (i, part) -> part(lines[i], part) }
+            val cutAlike = if (cut.map { it.first } == inside && cut.all { (i, part) -> isAll(lines[i], part) }) 0.0 else alike(text, parts)
+            if (maxOf(whole, cutAlike) < SAME) {
                 val (shown, placed) = shownPart(box, inside.map(lines::get)) ?: return@map null
                 used += placed.map(inside::get)
                 return@map shown
             }
-            used += inside
-            val line = inside.singleOrNull()?.let(lines::get)
+            val found = if (cutAlike > whole) {
+                for ((i, part) in cut) if (isAll(lines[i], part)) used += i else taken.getOrPut(i) { mutableSetOf() } += part
+                parts
+            } else {
+                used += inside
+                inside.map(lines::get)
+            }
+            val line = found.singleOrNull()
             if (line != null && line.text == box.text.trim()) {
                 // OCR's text is the box's from its first character on
                 val selection = box.selection?.let { (it.first - box.textOffset)..(it.last - box.textOffset) }?.takeIf { it.first >= 0 && it.last < line.text.length }
                 ScreenBlock(line.text, line.bounds, line.characters, selection = selection)
             } else {
-                ScreenBlock(box.text, inside.map { lines[it].bounds }.reduce(Box::union), textOffset = box.textOffset, selection = box.selection)
+                ScreenBlock(
+                    box.text, found.map { it.bounds }.reduce(Box::union), places(box.text, found)?.let { List(box.textOffset) { null } + it },
+                    textOffset = box.textOffset, selection = box.selection,
+                )
             }
         }
-        return Result(boxes, used)
+        val rest = taken.filterKeys { it !in used }.flatMap { (i, own) -> left(lines[i], own) }
+        return Result(boxes, used + taken.keys, rest)
     }
+
+    /** How much of [text] and what [lines] say is the same, of their length together (0 to 1) */
+    private fun alike(text: String, lines: List<ScreenBlock>): Double {
+        val read = letters(lines.joinToString("") { it.text })
+        return if (read.isEmpty()) 0.0 else 2.0 * commonLength(text, read) / (text.length + read.length)
+    }
+
+    /** The characters of [line] whose middles are in [box], from the first to the last; null if none is, or it isn't known where they are */
+    private fun partIn(line: ScreenBlock, box: Box): IntRange? {
+        if (!line.bounds.intersects(box)) return null
+        val inside = line.text.indices.filter { i ->
+            !line.text[i].isWhitespace() && line.characters?.getOrNull(line.textOffset + i)?.let { box.contains(it.centerX, it.centerY) } == true
+        }
+        return if (inside.isEmpty()) null else inside.first()..inside.last()
+    }
+
+    /** Whether [part] has all the letters of [line] */
+    private fun isAll(line: ScreenBlock, part: IntRange) = line.text.indices.none { it !in part && line.text[it].isLetterOrDigit() }
+
+    /** The characters [part] of [line] as a line of their own */
+    private fun part(line: ScreenBlock, part: IntRange): ScreenBlock {
+        if (part == line.text.indices) return line
+        fun <T> List<T>.own() = part.mapNotNull { getOrNull(line.textOffset + it) }
+        val characters = part.map { line.characters?.getOrNull(line.textOffset + it) }
+        val places = characters.filterNotNull().filter { it.width > 0 && it.height > 0 }
+        val box = line.bounds
+        return line.copy(
+            text = line.text.substring(part),
+            bounds = if (places.isEmpty()) box else Box(
+                floor(places.minOf { it.left }).toInt().coerceIn(box.left, box.right), floor(places.minOf { it.top }).toInt().coerceIn(box.top, box.bottom),
+                ceil(places.maxOf { it.right }).toInt().coerceIn(box.left, box.right), ceil(places.maxOf { it.bottom }).toInt().coerceIn(box.top, box.bottom),
+            ),
+            characters = characters, textOffset = 0,
+            look = line.look?.let { look -> look.copy(glyphs = part.map { look.glyphs.getOrNull(line.textOffset + it) }, alternatives = look.alternatives.own()) },
+        )
+    }
+
+    /** What's left of [line] without its characters [taken], which the app has: each stretch of it of more than a letter (an icon beside a link, read as one) */
+    private fun left(line: ScreenBlock, taken: Set<Int>): List<ScreenBlock> {
+        val stretches = mutableListOf<IntRange>()
+        for (i in line.text.indices) {
+            if (i in taken || line.text[i].isWhitespace()) continue
+            val last = stretches.lastOrNull()
+            if (last != null && (last.last until i).none { it in taken }) stretches[stretches.lastIndex] = last.first..i else stretches += i..i
+        }
+        return stretches.map { part(line, it) }.filter { letters(it.text).length > 1 }
+    }
+
+    /**
+     * Where [text]'s characters are, from where OCR read them in [lines]: one it misread is where
+     * it read the wrong one, and those it left out (it reads punctuation worst) share the room
+     * between the two around them, if there is any. Null if it isn't known.
+     */
+    private fun places(text: String, lines: List<ScreenBlock>): List<BoxF?>? {
+        val own = Letters(text)
+        val read = StringBuilder()
+        val places = mutableListOf<BoxF?>()
+        for (line in lines) {
+            val letters = Letters(line.text)
+            read.append(letters.letters)
+            letters.at.mapTo(places) { line.characters?.getOrNull(line.textOffset + it) }
+        }
+        if (read.length.toLong() * own.letters.length > MAX_ALIGNED) return null
+        val characters = arrayOfNulls<BoxF>(text.length)
+        for ((r, t) in align(read.toString(), own.letters, all = true)) characters[own.at[t]] = places[r]
+        if (characters.all { it == null }) return null
+        var last = -1
+        for (i in characters.indices) {
+            if (characters[i] == null) continue
+            if (last >= 0) between(text, characters, last, i)
+            last = i
+        }
+        return characters.toList()
+    }
+
+    /** Gives the characters of [text] between those at [from] and [to] the room between them, on the same row or column */
+    private fun between(text: String, characters: Array<BoxF?>, from: Int, to: Int) {
+        val missing = (from + 1 until to).filterNot { text[it].isWhitespace() }
+        if (missing.isEmpty()) return
+        val a = characters[from]!!
+        val b = characters[to]!!
+        val row = b.left >= a.right && b.centerY in a.top..a.bottom
+        val column = !row && b.top >= a.bottom && b.centerX in a.left..a.right
+        val room = if (row) b.left - a.right else if (column) b.top - a.bottom else return
+        val each = room / missing.size
+        if (each < (if (row) a.height else a.width) * LEAST_ROOM) return
+        for ((n, i) in missing.withIndex()) characters[i] =
+            if (row) BoxF(a.right + n * each, a.top, a.right + (n + 1) * each, a.bottom) else BoxF(a.left, a.bottom + n * each, a.right, a.bottom + (n + 1) * each)
+    }
+
+    /** The least room, of its line's height, for a character OCR left out */
+    private const val LEAST_ROOM = 0.15f
+
+    /** The most work for finding a text's characters in what OCR read: 2000 letters each */
+    private const val MAX_ALIGNED = 4_000_000L
 
     /**
      * The part of [box]'s text OCR read on screen, in [lines] (those whose middle is in it), if the
@@ -150,14 +265,15 @@ object OcrCheck {
     /**
      * [part]'s characters paired with those of [text] they are, in the stretch of [text] that's
      * most like it ([find]): the same character, or the one OCR misread there. Empty if none are.
+     * [all]: as much of [text] as is as like it, as [part] is all of it (its misread end too).
      */
-    private fun align(part: String, text: String): List<Pair<Int, Int>> {
+    private fun align(part: String, text: String, all: Boolean = false): List<Pair<Int, Int>> {
         val cost = Array(part.length + 1) { IntArray(text.length + 1) }
         for (i in 1..part.length) cost[i][0] = i
         for (i in 1..part.length) for (j in 1..text.length) {
             cost[i][j] = minOf(cost[i - 1][j - 1] + if (part[i - 1] == text[j - 1]) 0 else 1, cost[i - 1][j] + 1, cost[i][j - 1] + 1)
         }
-        var j = (0..text.length).minBy { cost[part.length][it] }
+        var j = (if (all) text.length downTo 0 else 0..text.length).minBy { cost[part.length][it] }
         var i = part.length
         val pairs = mutableListOf<Pair<Int, Int>>()
         while (i > 0 && j > 0) {

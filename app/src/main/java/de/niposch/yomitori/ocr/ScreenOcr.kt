@@ -46,7 +46,8 @@ object ScreenOcr {
         val all = read ?: PaddleScreenOcr.recognize(context, screenshot, onFound)
         val lines = all.filter { line -> ignored.none { it.contains(line.bounds.centerX(), line.bounds.centerY()) } }
         var app = appText
-        var used = emptySet<Int>()
+        // What of OCR's lines no app box has
+        var own = lines
         if (check && !isBlack(screenshot)) {
             val asScreen = appText.map { it.screenBlock() }
             val checked = OcrCheck.check(asScreen, lines.map { it.screenBlock() })
@@ -56,15 +57,15 @@ object ScreenOcr {
                 val box = checked.boxes[i] ?: return@flatMap emptyList()
                 if (box === asScreen[i]) listOf(appText[i]) else Paragraphs.split(box).map { it.textBlock() }
             }
-            used = checked.used
+            own = lines.filterIndexed { i, _ -> i !in checked.used } + checked.rest.map { it.textBlock() }
         }
         // OCR's own lines too: the furigana a picture has over its text
         val appBlocks = app.map { it.screenBlock() }
         val lineBlocks = lines.map { it.screenBlock() }
-        val newLines = lineBlocks.filterIndexed { i, line ->
-            i !in used && isRead(line.text) && !OcrCheck.isMisreadSymbol(line) && !duplicates(lines[i], app) &&
-                !OcrCheck.spelledOut(line, appBlocks) && !OcrCheck.isFurigana(line, appBlocks + lineBlocks)
-        }
+        val newLines = own.map { it to it.screenBlock() }.filter { (block, line) ->
+            isRead(line.text) && !OcrCheck.isMisreadSymbol(line) && !duplicates(block, app) &&
+                !OcrCheck.spelledOut(line, appBlocks) && !OcrCheck.isFurigana(line, appBlocks + lineBlocks.filterNot { it == line })
+        }.map { it.second }
         return Scan(app, OcrBlocks.group(newLines).map { it.textBlock() }, all)
     }
 

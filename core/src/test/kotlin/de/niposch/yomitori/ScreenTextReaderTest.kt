@@ -504,6 +504,23 @@ class ScreenTextReaderTest {
     }
 
     @Test
+    fun aLinksTextStaysWhichKnowsWhereItsCharactersAre() {
+        // NHK's page, as Chrome has it: a link's box is less high than the text's in it, or wider, with an arrow beside it
+        fun link(text: String, box: Box, inside: Box): RawNode {
+            val width = inside.width.toFloat() / text.length
+            val characters = text.indices.map { BoxF(inside.left + it * width, inside.top.toFloat(), inside.left + (it + 1) * width, inside.bottom.toFloat()) }
+            return RawNode("android.view.View", description = text, box = box, clickable = true, children = listOf(text(text, inside, characters)))
+        }
+        val about = link("NHKについて", Box(42, 1462, 265, 1512), Box(42, 1456, 265, 1514))
+        val contact = link("ご意見・お問い合わせ", Box(325, 1462, 698, 1512), Box(325, 1456, 698, 1514))
+        val leave = link("利用しない / Exit", Box(349, 1052, 732, 1107), Box(349, 1047, 669, 1110))
+        val boxes = ScreenTextReader.boxes(read(app(page(about, contact, leave))).blocks)
+        assertEquals(listOf("NHKについて", "ご意見・お問い合わせ", "利用しない / Exit"), boxes.map { it.text })
+        assertTrue(boxes.all { it.characters != null })
+        assertEquals(Box(325, 1456, 698, 1514), boxes[1].bounds)
+    }
+
+    @Test
     fun allCharactersInOnePlaceArentPositionsYet() {
         val whole = BoxF(0f, 0f, 100f, 50f)
         assertTrue(ScreenTextReader.placeholder(listOf(whole, whole, whole)))

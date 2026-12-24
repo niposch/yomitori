@@ -568,14 +568,23 @@ object ScreenTextReader {
 
     /**
      * Drops containers that only repeat the text of a box inside them (a toolbar around its
-     * title, a link around its text); of two in the same place, the one without character positions.
+     * title, a link around its text). Of two over each other, only one of which knows where its
+     * characters are, that one stays, whichever is the bigger: Chrome's box of a link in a line
+     * (1462 to 1512) is less high than that of the text in it (1456 to 1514), and only the
+     * text's has the characters.
      */
-    private fun withoutRepeats(blocks: List<ScreenBlock>): List<ScreenBlock> = blocks.filterNot { outer ->
-        blocks.any { inner ->
-            inner !== outer && inner.text == outer.text && outer.bounds.contains(inner.bounds) &&
-                (outer.bounds != inner.bounds || (outer.characters == null && inner.characters != null))
+    private fun withoutRepeats(blocks: List<ScreenBlock>): List<ScreenBlock> = blocks.filterNot { block ->
+        blocks.any { other ->
+            other !== block && other.text == block.text && when {
+                (other.characters == null) == (block.characters == null) -> other.bounds != block.bounds && block.bounds.contains(other.bounds)
+                block.characters == null -> middleIn(block.bounds, other.bounds) || middleIn(other.bounds, block.bounds)
+                else -> false
+            }
         }
     }
+
+    /** Whether the middle of [inner] is in [outer] */
+    private fun middleIn(inner: Box, outer: Box) = outer.contains((inner.left + inner.right) / 2, (inner.top + inner.bottom) / 2)
 
     private const val SYSTEM_UI = "com.android.systemui"
 

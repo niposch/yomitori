@@ -38,10 +38,67 @@ class OcrCheckTest {
     }
 
     @Test
-    fun keepsWhatOcrMostlyReadButWithoutItsCharacters() {
+    fun keepsWhatOcrMostlyReadWithItsCharactersWhereItReadThem() {
+        // Misread ones too, so a tap on any of its words finds it
         val song = ScreenBlock("義理に絡めた恤兵真綿", Box(500, 900, 900, 1000))
-        val result = OcrCheck.check(listOf(song), listOf(line("義理に紹めた血兵員係", 520, 950, 20)))
-        assertEquals(ScreenBlock("義理に絡めた恤兵真綿", Box(520, 950, 720, 970)), result.boxes.single())
+        val read = line("義理に紹めた血兵員係", 520, 950, 20)
+        val result = OcrCheck.check(listOf(song), listOf(read))
+        assertEquals(ScreenBlock("義理に絡めた恤兵真綿", Box(520, 950, 720, 970), read.characters), result.boxes.single())
+    }
+
+    /** What OCR read as one line: each of [texts] from its left edge, a space where the gap between them is */
+    private fun sideBySide(vararg texts: Pair<String, Int>, top: Int = 1458): ScreenBlock {
+        val lines = texts.map { (text, left) -> line(text, left, top, 36) }
+        return ScreenBlock(
+            lines.joinToString(" ") { it.text }, lines.map { it.bounds }.reduce(Box::union),
+            lines.flatMapIndexed { i, line -> (if (i > 0) listOf<BoxF?>(null) else emptyList()) + line.characters!! }, ocr = true,
+        )
+    }
+
+    /** NHK's page: two links in a line, a gap between them, which OCR reads as one line */
+    @Test
+    fun linksSideBySideEachGetTheirPartOfTheLineOcrRead() {
+        val about = ScreenBlock("NHKについて", Box(42, 1452, 300, 1502))
+        val contact = ScreenBlock("ご意見・お問い合わせ", Box(360, 1452, 730, 1502))
+        val read = sideBySide("NHKについて" to 45, "ご意見・お問い合わせ" to 365)
+        val result = OcrCheck.check(listOf(about, contact), listOf(read))
+        assertEquals(listOf("NHKについて", "ご意見・お問い合わせ"), result.boxes.map { it!!.text })
+        assertEquals(listOf(Box(45, 1458, 297, 1494), Box(365, 1458, 725, 1494)), result.boxes.map { it!!.bounds })
+        assertEquals(read.characters!!.take(7), result.boxes[0]!!.characters)
+        assertEquals(read.characters.drop(8), result.boxes[1]!!.characters)
+        assertEquals(setOf(0), result.used)
+        assertEquals(emptyList<ScreenBlock>(), result.rest)
+        // A tap on every character of either finds it
+        for (box in result.boxes) for ((i, c) in box!!.characters!!.withIndex()) assertEquals(i, CharacterHit.at(box.characters, c!!.centerX, c.centerY))
+    }
+
+    @Test
+    fun whatIsLeftOfALineBesideALinkStaysOcrs() {
+        // The first is in a picture: the app has only the link
+        val contact = ScreenBlock("ご意見・お問い合わせ", Box(360, 1452, 730, 1502))
+        val result = OcrCheck.check(listOf(contact), listOf(sideBySide("番組表" to 45, "ご意見・お問い合わせ" to 365)))
+        assertEquals(Box(365, 1458, 725, 1494), result.boxes.single()!!.bounds)
+        assertEquals(listOf("番組表" to Box(45, 1458, 153, 1494)), result.rest.map { it.text to it.bounds })
+        // An arrow beside it, read as a letter, is no text of its own
+        assertEquals(emptyList<ScreenBlock>(), OcrCheck.check(listOf(contact), listOf(sideBySide("ご意見・お問い合わせ" to 365, "ン" to 760))).rest)
+    }
+
+    @Test
+    fun aCharacterOcrLeftOutIsBetweenThoseAroundIt() {
+        // ・ not read, a gap where it is
+        val contact = ScreenBlock("ご意見・お問い合わせ", Box(360, 1452, 730, 1502))
+        val box = OcrCheck.check(listOf(contact), listOf(sideBySide("ご意見" to 365, "お問い合わせ" to 509))).boxes.single()!!
+        assertEquals("ご意見・お問い合わせ", box.text)
+        assertEquals(BoxF(473f, 1458f, 509f, 1494f), box.characters!![3])
+        assertEquals(BoxF(509f, 1458f, 545f, 1494f), box.characters[4])
+    }
+
+    @Test
+    fun aTextOverTwoLinesHasItsCharactersInBoth() {
+        val rules = ScreenBlock("インターネットサービス利用規約が適用されます", Box(40, 1940, 500, 2060))
+        val lines = listOf(line("インターネットサービス", 44, 1950), line("利用規約が適用されます", 44, 2000))
+        val box = OcrCheck.check(listOf(rules), lines).boxes.single()!!
+        assertEquals(lines[0].characters!! + lines[1].characters!!, box.characters)
     }
 
     @Test
