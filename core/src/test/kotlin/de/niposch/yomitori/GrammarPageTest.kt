@@ -41,6 +41,12 @@ class GrammarPageTest {
     }
 
     @Test
+    fun aCardSaysItInEnglishAndExplainsItOpened() {
+        val html = page.html(emptySet(), null, look)
+        assertTrue("<span class=\"short\">let&#39;s ~</span></summary><p>to suggest or invite doing something together" in html || "<span class=\"short\">let's ~</span></summary><p>to suggest or invite doing something together" in html)
+    }
+
+    @Test
     fun whatIsKnownComesLastAndTicked() {
         val html = page.html(setOf("mashou"), null, look)
         assertTrue("<details class=\"known\" data-id=\"mashou\"" in html)

@@ -92,8 +92,8 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
             .append("\" data-in=\"").append(Html.escape(entry.level)).append("\" style=\"--level: ").append(color).append("\"><summary><span class=\"name\" lang=\"").append(code).append("\">")
             .append(Html.escape(point.name)).append("</span><span class=\"tick\" aria-label=\"Got it\">✓</span>")
         if (entry.level.isNotEmpty()) append("<span class=\"level\">").append(Html.escape(entry.level)).append("</span>")
-        append("<span class=\"short\">").append(Html.escape(point.brief)).append("</span></summary>")
-        if (point.brief != point.short) append("<p>").append(Html.escape(point.short)).append("</p>")
+        append("<span class=\"short\">").append(Html.escape(gloss(point))).append("</span></summary>")
+        if (gloss(point) != point.short) append("<p>").append(Html.escape(point.short)).append("</p>")
         if (point.formation.isNotEmpty()) append("<p class=\"formation\">").append(Html.escape(point.formation)).append("</p>")
         if (point.example.isNotEmpty()) {
             append("<p class=\"example\" lang=\"").append(code).append("\">")
@@ -107,6 +107,9 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         if (point.translation.isNotEmpty()) append("<p class=\"translation\">").append(Html.escape(point.translation)).append("</p>")
         append("<button class=\"got\" aria-pressed=\"").append(known).append("\">Got it</button></details>")
     }
+
+    /** What [point] means as English would say it ("let's ~"), where its meaning has that after an explanation; else [Grammar.Point.brief] */
+    private fun gloss(point: Grammar.Point) = GLOSS.matchEntire(point.short)?.groupValues?.get(1) ?: point.brief
 
     /** Where [point]'s example has what it's called: the parts of the first of its names that's all in it, else those there are */
     private fun marked(point: Grammar.Point): List<IntRange> {
@@ -144,7 +147,7 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         #bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: $accent; transition: width 0.3s; }
         main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 10px; align-items: start; }
         details { border-radius: 20px; background: ${look.card}; overflow: hidden; }
-        summary { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; min-height: 48px; padding: 12px 16px; list-style: none; cursor: pointer; border-left: 6px solid var(--level); }
+        summary { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; min-height: 48px; padding: 12px 16px; list-style: none; cursor: pointer; }
         summary::-webkit-details-marker { display: none; }
         .name { font-weight: bold; font-size: 1.15em; }
         .short { grid-column: 1 / -1; color: $secondary; font-size: 0.92em; }
@@ -153,18 +156,19 @@ class GrammarPage(private val language: Language, points: List<Grammar.Point>) {
         .known:not([open]) .name, .known:not([open]) .short { opacity: 0.55; }
         .level { display: none; align-self: start; padding: 1px 8px; border-radius: 10px; background: var(--level); font-size: 0.8em; }
         .searching .level { display: block; }
-        details p { margin: 0 16px 8px 22px; }
+        details p { margin: 0 16px 8px; }
         .formation { color: $secondary; font-size: 0.92em; }
         .example { font-size: 1.15em; line-height: 1.7; padding-top: 6px; cursor: pointer; text-decoration: underline dotted ${secondary}88; text-underline-offset: 5px; }
         .example b { color: $accent; }
         .translation { color: $secondary; }
-        .got { min-height: 44px; margin: 0 16px 12px 22px; padding: 0 18px; border-radius: 22px; background: var(--level); font-weight: bold; }
+        .got { min-height: 44px; margin: 0 16px 12px; padding: 0 18px; border-radius: 22px; background: var(--level); font-weight: bold; }
         .known .got::before { content: "✓ "; }
         #none { text-align: center; color: $secondary; padding: 24px; }
     """.trimIndent() }
 
     private companion object {
         private val ASIDE = Regex("（[^（）]*）")
+        private val GLOSS = Regex("[^~()]+ \\(([^()]*~[^()]*)\\)")
         private val WORD = Regex("[\\p{L}\\p{N}']+")
         private val NOT_NAME = Regex("[\\s〜～~+＋…()・、。]")
         private val ACCENTS = Regex("[\\u0300-\\u036f]")
