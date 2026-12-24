@@ -19,14 +19,21 @@ import android.view.animation.AccelerateDecelerateInterpolator
 
 /**
  * A glow round the screen's edges, as round as its corners are, while the overlay is open, so its
- * picture isn't taken for the app. As it opens, a line of light runs down the screen, once however
- * long OCR reads it: until it's done ([scanning]) the glow stays strong. Then it breathes once every
- * few seconds, or when the screen is tapped as if the app were there ([pulse]). Between those nothing is drawn
+ * picture isn't taken for the app. As it opens, a texture comes up over the screen once and sinks
+ * back ([ScanEffect]); while OCR still reads ([scanning]) a trace of it stays, without moving, and the
+ * glow stays strong. Then the glow breathes once every few seconds, or when the screen is tapped as if the app were there ([pulse]). Between those nothing is drawn
  * again, and breathing only changes how strongly what's drawn already shows, so it costs next to
  * no battery. Still, with Android's animations off.
  */
 @SuppressLint("ViewConstructor")
-class ScanFrame(context: Context) : View(context) {
+class ScanFrame(
+    context: Context,
+    effect: ScanEffect = ScanEffect.chosen(context),
+    /** Whether what's under it is in the same window, not the live app's */
+    overPicture: () -> Boolean = { true },
+    /** The effect is over, or there's none with Android's animations off */
+    private val onDone: () -> Unit = {},
+) : View(context) {
     private val dp = resources.displayMetrics.density
 
     // The icon's colours
@@ -41,14 +48,25 @@ class ScanFrame(context: Context) : View(context) {
     private val trail = Paint()
     private val line = Paint()
     private var sweep = -1f // how far down the line is, from 0 to 1; not there below 0
-    private var sweeping: ValueAnimator? = null
+    private val texture: ScanTexture? = when (effect) {
+        ScanEffect.PAPER -> PaperTexture(dp, context.getColor(R.color.brand_cream), context.getColor(R.color.brand_ink))
+        ScanEffect.DOTS -> DotsTexture(dp, yellow, red)
+        ScanEffect.WAVES -> WavesTexture(dp, yellow, red)
+        ScanEffect.PAUSE -> PauseTexture(overPicture)
+        ScanEffect.LINE -> null
+    }
+    private var strength = 0f // the texture's
+    private var playing: ValueAnimator? = null // the effect's part that's moving; null before it starts
+    private var over = false // the effect
+    private var held = false // the texture stays until OCR is done
 
     /** While OCR reads the screen */
     var scanning = false
         set(value) {
             val done = field && !value
             field = value
-            if (done && sweep < 0f && isAttachedToWindow) rest()
+            if (!done || !isAttachedToWindow) return
+            if (held) leave() else if (over) rest()
         }
 
     private val breathe = object : Runnable {
@@ -65,7 +83,7 @@ class ScanFrame(context: Context) : View(context) {
 
     /** The glow, strong for a moment */
     fun pulse() {
-        if (!ValueAnimator.areAnimatorsEnabled() || sweep >= 0f || scanning) return
+        if (!ValueAnimator.areAnimatorsEnabled() || !over || scanning) return
         animate().alpha(1f).setDuration(PULSE_MS).withLayer().withEndAction { rest() }
     }
 
@@ -77,27 +95,73 @@ class ScanFrame(context: Context) : View(context) {
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
         removeCallbacks(breathe)
-        if (visibility != VISIBLE) sweeping?.end()
-        if (visibility != VISIBLE || !ValueAnimator.areAnimatorsEnabled()) return
+        if (visibility != VISIBLE) {
+            if (playing != null && !over) stop()
+            return
+        }
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            over = true
+            post(onDone)
+            return
+        }
         postDelayed(breathe, EVERY_MS)
-        if (sweeping == null) sweepDown()
+        if (playing == null) play()
     }
 
-    private fun sweepDown() {
+    private fun play() {
         animate().cancel()
         alpha = 1f
-        sweeping = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = SWEEP_MS
+        if (texture == null) sweepDown() else fade(1f, RISE_MS) {
+            fade(TRACE, SETTLE_MS) { if (scanning) held = true else leave() }
+        }
+    }
+
+    private fun leave() {
+        held = false
+        fade(0f, LEAVE_MS) { done() }
+    }
+
+    private fun done() {
+        over = true
+        if (!scanning) rest()
+        onDone()
+    }
+
+    /** Hidden while it plays: the rest isn't seen, nor played later */
+    private fun stop() {
+        playing?.cancel()
+        held = false
+        strength = 0f
+        sweep = -1f
+        invalidate()
+        done()
+    }
+
+    private fun fade(to: Float, millis: Long, then: () -> Unit) = run(strength, to, millis, { strength = it }, then)
+
+    private fun sweepDown() = run(0f, 1f, SWEEP_MS, { sweep = it }) {
+        sweep = -1f
+        invalidate()
+        done()
+    }
+
+    private fun run(from: Float, to: Float, millis: Long, set: (Float) -> Unit, then: () -> Unit) {
+        playing = ValueAnimator.ofFloat(from, to).apply {
+            duration = millis
             interpolator = AccelerateDecelerateInterpolator()
             addUpdateListener {
-                sweep = it.animatedValue as Float
+                set(it.animatedValue as Float)
                 invalidate()
             }
             addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
                 override fun onAnimationEnd(animation: Animator) {
-                    sweep = -1f
-                    invalidate()
-                    if (!scanning) rest()
+                    if (!cancelled) then()
                 }
             })
             start()
@@ -108,7 +172,7 @@ class ScanFrame(context: Context) : View(context) {
         super.onDetachedFromWindow()
         removeCallbacks(breathe)
         scanning = false
-        sweeping?.cancel()
+        playing?.cancel()
         animate().cancel()
     }
 
@@ -137,6 +201,7 @@ class ScanFrame(context: Context) : View(context) {
             path.addRoundRect(RectF(inset, inset, w - inset, h - inset), FloatArray(8) { (corners[it / 2] - inset).coerceAtLeast(0f) }, Path.Direction.CW)
         }
         round(screen, 0f)
+        texture?.size(w, h)
         for ((i, path) in rings.withIndex()) round(path, (i + 1) * RING * dp / 2)
         ring.shader = LinearGradient(0f, 0f, w, h, yellow, red, Shader.TileMode.CLAMP)
         trail.shader = LinearGradient(0f, 0f, 0f, TRAIL * dp, yellow and 0xFFFFFF, yellow and 0xFFFFFF or (0x99 shl 24), Shader.TileMode.CLAMP)
@@ -145,6 +210,8 @@ class ScanFrame(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        // Under the glow, which it doesn't change
+        if (strength > 0f) texture?.draw(canvas, strength)
         for ((i, path) in rings.withIndex()) {
             // All from the edge, each reaching further in: together they fade smoothly, without seams
             ring.strokeWidth = (i + 1) * RING * dp
@@ -173,6 +240,12 @@ class ScanFrame(context: Context) : View(context) {
         const val TRAIL = 200f
         const val LINE = 4f
         const val SWEEP_MS = 1100L
+
+        /** The texture comes up, sinks to a trace of itself, and goes once OCR is done */
+        const val RISE_MS = 260L
+        const val SETTLE_MS = 420L
+        const val LEAVE_MS = 380L
+        const val TRACE = 0.4f
         const val PULSE_MS = 350L
         const val EVERY_MS = 6000L
     }
