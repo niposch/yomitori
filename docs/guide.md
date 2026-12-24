@@ -473,7 +473,7 @@ Connecting also points the [marks](#marking-the-words-you-have) at every deck, w
 
 **Your words**, on the same page, says how many of the words in your decks you know, and how many are known well (you'd remember them for more than six months), known (three weeks to six months), still being learned, or not started; then what's due, begun in the last 30 days and hard for you. Tap a line for its words, and a word to look it up. The times are the levels the [marks](#marking-the-words-you-have) show as dots.
 
-**Video links open at the line** (off by default): a card made from a video in Kikitori links to the video. With this on, the link opens it where the line is said, and Yomitori's own cards show the time.
+**Video links open at the line** (on by default): a card made from a video in Kikitori links to the video where the line is said, and Yomitori's own cards show the time. Off, the link opens the video from its start.
 
 The rest of this chapter is for a deck and note type of your own, under *More options* (*Set it up yourself* before anything is connected).
 
