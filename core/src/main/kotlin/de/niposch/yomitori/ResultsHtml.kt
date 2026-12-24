@@ -953,7 +953,7 @@ class ResultsHtml(
             tag("dictionary", name(dictionary), details = dictionaryDetails(dictionary, kanji = true), title = true)
             append(" ").append(Html.escape(meanings.joinToString(", "))).append("</div>")
         }
-        val readings = listOf("On" to combined.on, "Kun" to combined.kun).filter { it.second.isNotEmpty() }
+        val readings = listOf(onLabel() to combined.on, "Kun" to combined.kun).filter { it.second.isNotEmpty() }
         if (readings.isNotEmpty()) {
             append("<div class=\"kanji-readings\" lang=\"${ActiveLanguage.current.code}\">")
             readings.joinTo(this, " · ") { (label, list) -> "<span class=\"kanji-label\">$label</span> " + kanjiReadings(list) }
@@ -967,6 +967,9 @@ class ResultsHtml(
         kanjiWordsAndNotes(combined.words, combined.notes, deck)
     }
 
+    /** Chinese dictionaries of characters have their pinyin where Japanese ones have the on readings */
+    private fun onLabel() = if (ActiveLanguage.current.isJapanese) "On" else "Pinyin"
+
     /** What one kanji dictionary ([info]) says of a kanji, as Yomitan shows each: its meanings by its name, readings, numbers, words (those in your [deck] marked) and notes */
     private fun StringBuilder.kanjiDictionary(info: KanjiCards.Info, deck: List<Pair<String, Int>>) {
         append("<div class=\"kanji-dictionary\">")
@@ -974,7 +977,7 @@ class ResultsHtml(
         if (info.meanings.isNotEmpty()) append(" ").append(Html.escape(info.meanings.joinToString(", ")))
         append("</div>")
         // JPDB's readings in words are none of on and kun
-        val readings = listOf("On" to KanjiCards.ON, "Kun" to KanjiCards.KUN, "Readings" to KanjiCards.USAGE)
+        val readings = listOf(onLabel() to KanjiCards.ON, "Kun" to KanjiCards.KUN, "Readings" to KanjiCards.USAGE)
             .map { (label, kind) -> label to info.readings.filter { it.kind == kind } }.filter { it.second.isNotEmpty() }
         if (readings.isNotEmpty()) {
             append("<div class=\"kanji-readings\" lang=\"${ActiveLanguage.current.code}\">")

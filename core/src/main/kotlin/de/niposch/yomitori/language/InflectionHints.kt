@@ -32,6 +32,7 @@ class InflectionHints(private val language: Language, private val words: (String
         /** The constructions worth pointing out in a word with [inflections] */
         fun of(language: Language, inflections: List<String>): List<Grammar.Point> =
             if (language.code == "ko") inflections.mapNotNull { endingsByName[it] }.distinct()
-            else inflections.flatMap { WordForms.tenses(language.code, it) }.distinct().filter { it !in PLAIN }.mapNotNull { tensesOf(language)[it] }
+            // One label may be of several (French mange: present or subjunctive), of which the plain one is meant
+            else inflections.map { WordForms.tenses(language.code, it) }.filter { it.none(PLAIN::contains) }.flatten().distinct().mapNotNull { tensesOf(language)[it] }
     }
 }

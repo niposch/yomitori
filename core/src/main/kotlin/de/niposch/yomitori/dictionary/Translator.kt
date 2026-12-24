@@ -4,6 +4,7 @@ import de.niposch.yomitori.japanese.Deinflection
 import de.niposch.yomitori.japanese.Deinflector
 import de.niposch.yomitori.japanese.Fuseji
 import de.niposch.yomitori.japanese.Japanese
+import de.niposch.yomitori.japanese.KanjiLevels
 import de.niposch.yomitori.japanese.Mazegaki
 import de.niposch.yomitori.japanese.Romaji
 import de.niposch.yomitori.japanese.TextVariants
@@ -365,10 +366,21 @@ class Translator(
         val extra = mixed(text.substring(start, end), matched.maxOfOrNull { it.second.source.length } ?: 0)
         if (extra.isNotEmpty()) add(extra)
         val expressions = matched.mapTo(HashSet()) { it.first.expression }
-        val meta = if (expressions.isEmpty()) emptyMap() else store.findTermMeta(expressions).groupBy { it.expression }
+        val meta = if (expressions.isEmpty()) emptyMap() else termMeta(expressions).groupBy { it.expression }
         return matched.map { (entry, candidate) ->
             Match(candidate.source, entry, candidate.inflections, candidate.transformed, meta[entry.expression].orEmpty(), kinds[entry.dictionary]?.onlyWithoutWords == true)
         }
+    }
+
+    /** What the frequency and pitch dictionaries say of [expressions]; of a Chinese one in traditional characters that they don't have, what they say of it in simplified ones */
+    private fun termMeta(expressions: Collection<String>): List<TermMeta> {
+        val found = store.findTermMeta(expressions)
+        if (language().code != "zh") return found
+        val have = found.mapTo(HashSet()) { it.expression }
+        val simplified = expressions.filter { it !in have }.associateWith(KanjiLevels::simplified).filter { (word, other) -> word != other }
+        if (simplified.isEmpty()) return found
+        val others = store.findTermMeta(simplified.values.toSet()).groupBy { it.expression }
+        return found + simplified.flatMap { (word, other) -> others[other].orEmpty().map { it.copy(expression = word) } }
     }
 
     private fun accepts(candidate: Candidate, entry: TermEntry) =
@@ -397,6 +409,11 @@ class Translator(
         val word = Words.around(text, start) ?: return null
         val language = language()
         if (!language.hasText(text.substring(word))) return null
+        // 그는 is he, not a form of 글다
+        if (language.code == "ko") KOREAN_PRONOUN.matchEntire(text.substring(word))?.takeIf { start == word.first }?.let { m ->
+            val terms = match(spelled(m.groupValues[1]), definitions)
+            if (terms.isNotEmpty()) return LookupResult(word.first, word.first + m.groupValues[1].length, terms, emptyList())
+        }
         for (from in Words.starts(text, start)) {
             val ends = Words.ends(text, from, maxOf(until, start + 1), MAX_WORDS, MAX_PHRASE)
             val terms = match(ends.flatMap { spelled(text.substring(from, it), after = text.substring(it)) }, definitions, participle = Context.afterAuxiliary(language.code, text, from))
@@ -568,7 +585,11 @@ class Translator(
     private fun named(entries: List<TermEntry>): List<TermEntry> {
         if (language().code != "zh") return entries
         fun plain(entry: TermEntry) = entry.expression to entry.reading.filter(Char::isLetter).lowercase()
-        val spelled = entries.groupBy(::plain).mapValues { (_, same) -> same.maxBy { e -> e.reading.count(Char::isUpperCase) }.reading }
+        val spelled = entries.groupBy(::plain).mapValues { (_, same) -> 
+            // A single character's capital is a surname (冷 Lěng): it's cold far more often
+            val capitals = { e: TermEntry -> e.reading.count(Char::isUpperCase) }
+            (if (same.first().expression.length == 1) same.minBy(capitals) else same.maxBy(capitals)).reading
+        }
         return entries.map { e -> spelled.getValue(plain(e)).let { if (it == e.reading) e else e.copy(reading = it) } }
     }
 
@@ -860,7 +881,7 @@ class Translator(
         if (words.size < 2) return words
         val sort = frequencySort() ?: return words
         val order = HashMap<String, Long>()
-        for (meta in store.findTermMeta(words.toSet())) {
+        for (meta in termMeta(words.toSet())) {
             if (meta.dictionary != sort.dictionary) continue
             val value = Yomitan.frequency(meta, null)?.value?.toLong() ?: continue
             order.merge(meta.expression, if (sort.ascending) value else -value, ::minOf)
@@ -984,7 +1005,7 @@ class Translator(
         val matched = withoutNames(withoutForms(found))
         val groups = group(matched.keys, grouping())
         val expressions = groups.flatMapTo(HashSet()) { entries -> entries.map { it.expression } }
-        val meta = if (expressions.isEmpty()) emptyList() else store.findTermMeta(expressions)
+        val meta = if (expressions.isEmpty()) emptyList() else termMeta(expressions)
         val sort = frequencySort()
         val japanese = language().isJapanese
         val sorted = groups.mapNotNull { entries ->
@@ -1148,7 +1169,7 @@ class Translator(
         val entries = store.findTerms(spellingOf.keys.mapTo(HashSet()) { it.first })
             .filter { key(it.expression, it.reading) in spellingOf && kinds[it.dictionary]?.onlyWithoutWords != true }
         if (entries.isEmpty()) return words
-        val meta = store.findTermMeta(entries.mapTo(HashSet()) { it.expression })
+        val meta = termMeta(entries.mapTo(HashSet()) { it.expression })
         // Not one of another dictionary's entries alone (without grouping), which wouldn't be a spelling of the word
         val spellings = group(entries, grouping).filter { group ->
             group.any { it.dictionary == dictionary && wordOf.containsKey(it.sequence to Japanese.toHiragana(it.reading)) }
@@ -1425,6 +1446,9 @@ class Translator(
         /** The shortest part of a compound, the longest compound taken apart, and what may be between two of its parts */
         const val SHORTEST_PART = 3
         const val MAX_COMPOUND = 60
+        /** A pronoun with a particle that a verb's form is written like too (나는: 날다), next to never meant */
+        private val KOREAN_PRONOUN = Regex("([나너저그이])(는|를|도|에게)")
+
         val LINKS = listOf("s", "n", "en", "es", "e", "er")
 
         /** Particles and the copula, which after a kanji aren't a mixed spelling's kana (本を, 車だ, 変な) */

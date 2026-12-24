@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!--
 Where each stroke starts and ends, made by scripts/make-hanzi.py from
-Make Me a Hanzi (https://github.com/skishore/makemeahanzi), graphics.txt, derived from Arphic PL KaitiM GB and Arphic PL UKai: Copyright (C) 1994-1999 Arphic Technology Co., Ltd., Arphic Public License (docs/LICENSE-ARPHIC.txt); changed: only the strokes' middle lines, scaled and rounded. The trees are from its dictionary.txt (LGPL-3.0-or-later)
+Make Me a Hanzi (https://github.com/skishore/makemeahanzi), graphics.txt, derived from Arphic PL KaitiM GB and Arphic PL UKai: Copyright (C) 1994-1999 Arphic Technology Co., Ltd., Arphic Public License (app/licenses); changed: only the strokes' middle lines, scaled and rounded. The trees are from its dictionary.txt (LGPL-3.0-or-later)
 -->
 <kanjilist>
 <kanji unicode='4E00' strokes='00,ff-ff,00'/>

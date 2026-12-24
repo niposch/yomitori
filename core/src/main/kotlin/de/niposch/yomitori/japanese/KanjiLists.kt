@@ -21,6 +21,9 @@ object KanjiLevels {
     /** The profile's language's: Chinese characters', or kanji's */
     val all: Map<String, KanjiLevel> get() = if (isChinese) chinese else japanese
 
+    /** [word] with the traditional characters HSK's have in simplified ones */
+    fun simplified(word: String): String = if (word.none { chinese[it.toString()]?.simplified != null }) word else word.map { chinese[it.toString()]?.simplified ?: it.toString() }.joinToString("")
+
     private val isChinese get() = ActiveLanguage.current.code == "zh"
 
     internal fun parse(text: String): Map<String, KanjiLevel> {

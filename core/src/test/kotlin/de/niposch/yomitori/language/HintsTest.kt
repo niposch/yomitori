@@ -43,6 +43,9 @@ class HintsTest {
         assertEquals(listOf("Subjunctive imperfect"), hints("first-person singular imperfect subjunctive"))
         assertEquals(emptyList<String>(), hints("third-person singular present subjunctive", "third-person singular present indicative"))
         assertEquals(emptyList<String>(), hints("third-person singular present indicative"))
+        // Both in one label (supporte, hissent)
+        val french = InflectionHints(Language.of("fr")) { listOf(InflectionHints.Word(0, 8, listOf(listOf("first/third-person singular present indicative/subjunctive")))) }
+        assertEquals(emptyList<String>(), french.find("supporte").map { it.point.name })
     }
 
     @Test

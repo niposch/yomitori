@@ -81,7 +81,7 @@ internal object VideoWords {
         return Bundle().apply {
             putStringArray("MEANINGS", Array(words.size) { i ->
                 translator.lookUpWord(words[i], readings[i])?.terms?.firstOrNull()?.entries.orEmpty()
-                    .firstNotNullOfOrNull { Meanings.senses(it.glossary).firstOrNull() }?.let(Meanings::brief).orEmpty()
+                    .firstNotNullOfOrNull { Meanings.usual(Meanings.senses(it.glossary)) }?.let(Meanings::brief).orEmpty()
             })
         }
     }

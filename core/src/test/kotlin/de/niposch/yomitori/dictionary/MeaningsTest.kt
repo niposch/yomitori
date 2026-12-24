@@ -81,6 +81,9 @@ class MeaningsTest {
     fun aSenseInAFewWords() {
         assertEquals("to depend on; to need", Meanings.brief("to depend on; to need"))
         assertEquals("a; b; c", Meanings.brief("a; b; c; d"))
+        assertEquals("all", Meanings.usual(listOf("surname Du", "all")))
+        assertEquals("surname Du", Meanings.usual(listOf("surname Du")))
+        assertEquals("doctor", Meanings.brief("【醫生・医生】\ndoctor\nsurgeon"))
         assertEquals("fermentation", Meanings.brief("fermentation; ${"x".repeat(60)}"))
         assertEquals(60, Meanings.brief("y".repeat(80)).length)
         assertEquals("①一行目", Meanings.brief("①一行目\n②二行目"))

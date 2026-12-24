@@ -227,6 +227,8 @@ class WordSplitter(
         val inKana = Japanese.isKanaOnly(match.source) && !Japanese.isKanaOnly(word)
         val rank = rank(match, inKana) ?: if (match.entry.score >= COMMON_SCORE) COMMON_RANK else UNRANKED
         var cost = PER_WORD + ln(rank + 10.0) + match.inflections.size * PER_INFLECTION
+        // Of 都 dōu and the surname 都 Dū, all
+        if (language().code == "zh" && match.entry.reading.any(Char::isUpperCase)) cost += SURNAME
         // One kana read as a word of its own (け as 毛) nearly always belongs to the word beside it
         if (match.source.length == 1 && inKana) cost += RARE
         if (match.inflections.isNotEmpty() && (CLIPPED.containsMatchIn(match.source) || "kansai-ben" in match.inflections)) cost += RARE
@@ -253,6 +255,7 @@ class WordSplitter(
     private companion object {
         const val PER_WORD = 2.3
         const val PER_INFLECTION = 1.2
+        const val SURNAME = 0.1
         const val UNRANKED = 300_000.0
         const val KANA_RARER = 20.0
         const val UNKNOWN = 18.0

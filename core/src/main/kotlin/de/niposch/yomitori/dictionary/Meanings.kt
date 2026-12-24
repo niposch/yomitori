@@ -87,9 +87,17 @@ object Meanings {
         return out
     }
 
+    private val HEADWORD = Regex("^【[^】\n]*】\n")
+
+    /** The first of [senses] that's a meaning: CC-CEDICT begins 都 with "surname Du" and 个 with "used in 自个儿" */
+    fun usual(senses: List<String>): String? = senses.firstOrNull { sense -> NO_MEANING.none { sense.replace(HEADWORD, "").startsWith(it) } } ?: senses.firstOrNull()
+
+    private val NO_MEANING = listOf("surname ", "used in ", "variant of ", "old variant of ")
+
     /** The start of [sense] that fits on a line, whole glosses if it can be: "to depend on; to need" */
     fun brief(sense: String, longest: Int = 60): String {
-        val glosses = sense.substringBefore('\n').split("; ")
+        // CC-CEDICT's start with the word itself, on a line of its own: 【醫生・医生】
+        val glosses = sense.replace(HEADWORD, "").substringBefore('\n').split("; ")
         var out = glosses.first()
         for (gloss in glosses.drop(1).take(2)) if (out.length + 2 + gloss.length <= longest) out += "; $gloss" else break
         return if (out.length <= longest) out else out.take(longest - 1).trimEnd() + "…"

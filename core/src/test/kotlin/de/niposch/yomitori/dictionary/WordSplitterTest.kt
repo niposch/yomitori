@@ -88,4 +88,30 @@ class WordSplitterTest {
         assertEquals(listOf(false, false, true), words.map { it.name })
         assertEquals(listOf("first-person singular present indicative"), words[0].inflections.first())
     }
+
+    private fun store(entries: List<TermEntry>, ranks: Map<String, Int>) = object : DictionaryStore {
+        override fun findTerms(forms: Collection<String>) = entries.filter { it.expression in forms }
+        override fun findTermMeta(expressions: Collection<String>) = expressions.mapNotNull { e -> ranks[e]?.let { TermMeta(e, "freq", "[$it]", "Word frequency") } }
+        override fun existingForms(forms: Collection<String>) = entries.map { it.expression }.toSet() intersect forms.toSet()
+        override fun findKanji(character: String) = emptyList<KanjiEntry>()
+    }
+
+    private fun entry(word: String, tags: String, rules: String = "") = TermEntry(word, word, tags, rules, 0, "[\"x\"]", 0, "", "D")
+
+    @Test
+    fun ranksTraditionalCharactersAsSimplifiedOnes() {
+        val chinese = Language.of("zh")
+        val store = store(listOf(entry("醫生", ""), entry("好", "")), mapOf("医生" to 1094, "好" to 55))
+        val words = WordSplitter(Translator(store, language = { chinese }), { chinese }).words("醫生好")
+        assertEquals(listOf("醫生" to 1094, "好" to 55), words.map { it.expression to it.rank })
+    }
+
+    @Test
+    fun readsKoreanPronounsWithTheirParticles() {
+        val korean = Language.of("ko")
+        val store = store(listOf(entry("글다", "v", "v"), entry("그", "pron"), entry("영어", "n")), emptyMap())
+        val translator = Translator(store, language = { korean })
+        assertEquals("그", translator.lookUp("그는 영어", 0)!!.terms.first().expression)
+        assertEquals(listOf("영어"), WordSplitter(translator, { korean }).words("그는 영어").map { it.expression })
+    }
 }

@@ -223,7 +223,7 @@ def main():
             return f"{round((p[0] - left) * 255 / width) if width else 0:02x},{round((p[1] - top) * 255 / height) if height else 0:02x}"
 
         written.append((len(strokes), f"<kanji unicode='{ord(c):04X}' strokes='{':'.join(place(s[0]) + '-' + place(s[-1]) for s in strokes)}'/>"))
-    arphic = MMAH + ", graphics.txt, derived from Arphic PL KaitiM GB and Arphic PL UKai: Copyright (C) 1994-1999 Arphic Technology Co., Ltd., Arphic Public License (docs/LICENSE-ARPHIC.txt); changed: only the strokes' middle lines, scaled and rounded. The trees are from its dictionary.txt (LGPL-3.0-or-later)"
+    arphic = MMAH + ", graphics.txt, derived from Arphic PL KaitiM GB and Arphic PL UKai: Copyright (C) 1994-1999 Arphic Technology Co., Ltd., Arphic Public License (app/licenses); changed: only the strokes' middle lines, scaled and rounded. The trees are from its dictionary.txt (LGPL-3.0-or-later)"
     write("hanzi-strokes.txt", ["Each Chinese character's strokes as kanji-strokes.txt has them: the character, its tree, its strokes, their numbers' places", arphic], lines)
     written.sort(key=lambda w: w[0])
     (out / "hanzi-written.xml").write_text("<?xml version='1.0' encoding='UTF-8'?>\n<!--\nWhere each stroke starts and ends, made by scripts/make-hanzi.py from\n" + arphic.replace("--", "-") + "\n-->\n<kanjilist>\n" + "\n".join(w for _, w in written) + "\n</kanjilist>\n", encoding="utf-8", newline="\n")
