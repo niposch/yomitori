@@ -17,6 +17,10 @@ The workflow stops if the tag isn't the changelog's newest version or isn't on `
 
 A release has the APK, `SHA256SUMS`, and `update.json`, which the app reads (`AppUpdate` in `core`): the newest version, where its APK is, and its hash. The app takes *the latest* release, so a pre-release isn't offered to anyone.
 
+## Kikitori
+
+Kikitori is built with this source ([embedding.md](embedding.md)), and gets what's new when its submodule `yomitori` is moved to the new version and it's released too. Do that when a release here changes the lookup, the dictionaries, Anki or the hand-over. If it raises `lookUpVersion` or `HandOver.PROTOCOL`, release both on the same day, Yomitori first.
+
 ## The key
 
 Android installs an update only if it's signed with the same key as the version on the phone. Yomitori's certificate has this SHA-256:

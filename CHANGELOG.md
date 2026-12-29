@@ -24,6 +24,7 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - **Results are short in every tab**: EN, DE and the others show a word as simply as All does, with *All details* for the rest.
 - **For Kikitori's *Get ready***: the words and grammar of a video's lines in every language.
 - **Languages that look alike are told apart**: with Russian and Ukrainian chosen, *Automatic* could take a Ukrainian page for a Russian one and find nothing. The same goes for Spanish beside French or Portuguese, and Czech beside Polish.
+- **Shares everything with Kikitori**: if Kikitori is set up already, Yomitori offers to take over its dictionaries, settings and Anki setup, with nothing to download again. From then on both use the same ones. *Settings → Kikitori* shows whether they share, and separates them. It needs a Kikitori newer than 1.3.1.
 - Fixed: the sheet sometimes opened with the word looked up before for a moment, after it was closed or another app was opened over it.
 - Fixed: a phone that lost power soon after a dictionary was added could keep a damaged one, and then no lookup worked. Dictionaries are now safely stored before they count as added, and a damaged one is left out and offered for download again.
 

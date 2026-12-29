@@ -36,7 +36,7 @@ It began with Japanese, which still has the most. Chinese has handwriting, chara
 
 ## Videos, with Kikitori
 
-[Kikitori](https://github.com/niposch/kikitori) is a video player for learning a language, made to go with Yomitori. Tap a word in its subtitles and Yomitori opens over the video. The Anki card gets the video's frame and the line as it was said.
+[Kikitori](https://github.com/niposch/kikitori) is a video player for learning a language, made to go with Yomitori. Tap a word in its subtitles and Yomitori opens over the video. It also works by itself; with both installed, they share dictionaries, settings and Anki setup, whichever you had first. The Anki card gets the video's frame and the line as it was said.
 
 ## What leaves your phone
 

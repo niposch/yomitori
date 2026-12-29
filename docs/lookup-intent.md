@@ -2,7 +2,7 @@
 
 An app that shows text of its own in a language someone learns, such as a video player with subtitles, can hand Yomitori a text with one character tapped in it. Yomitori opens its overlay over that app, with the word looked up, as if it had read the text from the screen itself. A card made from it can have the video's frame, the line said aloud and a link to the moment.
 
-It's made for Kikitori, a video player for learning a language, but any app may send it. This is version 1; [Versions](#versions) says how the two apps find out whether they fit.
+It's made for Kikitori, a video player for learning a language, but any app may send it. The names on this page are in the source as `Protocol.kt`. This is version 1; [Versions](#versions) says how the two apps find out whether they fit.
 
 ## The intent
 
