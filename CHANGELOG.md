@@ -9,6 +9,10 @@ The number says what an update means for you (semantic versioning):
 
 A change you'd notice in the app goes in a version of its own, or in the newest one if that one isn't built and installed anywhere yet. Changes only to the code's insides, the tests or the README don't need one.
 
+## 6.8.1
+
+- **Whole words in Todaii Japanese and similar apps**: where every word or letter of a text can be tapped by itself, as in many apps and pages for learners, Yomitori took each for a text of its own, so only single kanji could be looked up. It reads them as the sentence they are now, and takes over the furigana such a page shows. Reading a long page in such an app is quicker too.
+
 ## 6.8.0
 
 Yomitori isn't only for Japanese any more: it looks words up in 18 languages, explained in your main one. Anki is set up in the app, without a computer, and cards are short and clean. Scanning is faster and finds out the language by itself.
