@@ -459,6 +459,14 @@ object ScreenTextReader {
     }
 
     /**
+     * Where the character of [node] is, if it's an element in a line of a web page with only one:
+     * Chrome's box for it is the element's. Asking for it takes as long as for a paragraph's, and a
+     * page with every letter in an element of its own has hundreds.
+     */
+    fun onlyCharacter(node: RawNode): BoxF? =
+        node.box.takeIf { node.text?.length == 1 && !it.isEmpty && node.isInlineText }?.toBoxF()
+
+    /**
      * What an app shows of a web page, if [node] is the WebView it's in: an app can have a WebView
      * as high as its page in a view that scrolls, and Chrome then says all of the page shows
      */
@@ -544,13 +552,16 @@ object ScreenTextReader {
     private fun inLine(node: RawNode) =
         node.extras[RawNode.CHROME_ROLE] in INLINE_ROLES || node.extras[RawNode.CHROME_DISPLAY]?.startsWith("inline") == true
 
+    /** Set in a line of a web page as text is, not as a box of its own there (an inline-block, as buttons are) */
+    private val RawNode.isInlineText get() = extras[RawNode.CHROME_ROLE] in INLINE_ROLES || extras[RawNode.CHROME_DISPLAY] == "inline"
+
     /**
      * Plain text with nothing in it: not a link, a button or a field. Text in a line can be tapped
      * all the same: a page for learners has every word, or every letter, in a <span> of its own
      * that does something when tapped, which is no reason to take its text apart.
      */
     private fun isLine(node: RawNode) = node.visible && node.children.isEmpty() && !node.shownText.isNullOrBlank() && !node.editable &&
-        (!node.clickable || node.extras[RawNode.CHROME_ROLE] in INLINE_ROLES || node.extras[RawNode.CHROME_DISPLAY] == "inline")
+        (!node.clickable || node.isInlineText)
 
     /**
      * A line, or a link or an element in a line (<sup>, <span>) with only pieces in it (its text

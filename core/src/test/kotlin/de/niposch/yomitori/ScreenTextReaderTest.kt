@@ -178,6 +178,15 @@ class ScreenTextReaderTest {
     }
 
     @Test
+    fun knowsWhereTheOnlyLetterOfAnElementIs() {
+        assertEquals(BoxF(70f, 100f, 140f, 170f), ScreenTextReader.onlyCharacter(tappable(row("れ", 70, 100))))
+        // Not in a block as wide as the page, of two letters, or in an app's view with room around its text
+        assertNull(ScreenTextReader.onlyCharacter(tappable(row("れ", 70, 100), "block")))
+        assertNull(ScreenTextReader.onlyCharacter(tappable(row("忘れ", 70, 100))))
+        assertNull(ScreenTextReader.onlyCharacter(row("れ", 70, 100)))
+    }
+
+    @Test
     fun leavesOutWhatAnAppDoesntShowOfItsPage() {
         // A WebView as high as its page in a view that scrolls, 300 of it shown: the capture didn't
         // ask where the characters further down are
