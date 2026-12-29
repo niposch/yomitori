@@ -185,7 +185,10 @@ class ScreenTextReaderTest {
         val below = RawNode("android.view.View", children = listOf(row("続き", 0, 500).copy(characters = null)))
         val web = page(text, below).let { it.copy(box = Box(0, 0, 1080, 300), children = listOf(it)) }
         // The sentence goes on there all the same
-        assertEquals(listOf("忘れ物", "下の欄"), read(app(web, text("下の欄", Box(0, 500, 300, 570)))).blocks.map { it.text })
+        val blocks = read(app(web, text("下の欄", Box(0, 500, 300, 570)))).blocks
+        assertEquals(listOf("忘れ物", "下の欄"), blocks.map { it.text })
+        assertEquals(Box(0, 200, 140, 300), blocks[0].bounds)
+        assertNull(blocks[0].characters!![2])
     }
 
     @Test

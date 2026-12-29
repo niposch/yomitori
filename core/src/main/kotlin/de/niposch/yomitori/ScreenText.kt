@@ -225,7 +225,7 @@ object ScreenTextReader {
             joinLines(
                 group.map(blocks::get), placed = group.all { shown[it].node.extras[RawNode.CHROME_DISPLAY] == "inline-block" },
                 inLine = group.all { inLine(shown[it].node) },
-            ).filter { block -> shown[group[0]].page?.let { it.intersects(block.bounds) } != false }
+            ).mapNotNull { onPage(it, shown[group[0]].page) }
         }
         return ScreenText(joined, source.result(windowTitle), ignored, button)
     }
@@ -299,6 +299,21 @@ object ScreenTextReader {
             if (characters != null && this.characters!!.any { it != null } && characters.all { it == null }) return null
             return Found(node, text, description, lines, link, anchor, page, box, characters)
         }
+    }
+
+    /**
+     * [block] as far as it's in [page], what its app shows of the web page it's in: its text goes on
+     * past that (the rest of a sentence), its box and its characters' places don't. Null if none of it is.
+     */
+    private fun onPage(block: ScreenBlock, page: Box?): ScreenBlock? {
+        val b = block.bounds
+        if (page == null || page.contains(b)) return block
+        if (!page.intersects(b)) return null
+        val characters = block.characters?.map { c -> c?.takeIf { page.contains(it.centerX, it.centerY) } }
+        if (characters != null && block.characters.any { it != null } && characters.all { it == null }) return null
+        return block.copy(
+            bounds = Box(maxOf(b.left, page.left), maxOf(b.top, page.top), minOf(b.right, page.right), minOf(b.bottom, page.bottom)), characters = characters,
+        )
     }
 
     /**
