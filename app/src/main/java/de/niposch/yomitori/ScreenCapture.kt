@@ -88,7 +88,7 @@ object AccessibilityCapture {
         val pages = windows.flatMap { (_, root) -> root.all() }.filter { it.node.className == ScreenSourceCollector.WEB_VIEW && it.node.visible && it.children.isNotEmpty() }
         val asked = pages.sumOf(::headingAbove)
         if (asked > 0) Log.d(TAG, "Looked at $asked views for the heading above the page in ${SystemClock.uptimeMillis() - searching} ms")
-        val withText = windows.flatMap { (_, root) -> root.all() }.filter { it.node.visible && !it.node.text.isNullOrBlank() }
+        val withText = windows.flatMap { (_, root) -> root.shown() }.filter { it.node.visible && !it.node.text.isNullOrBlank() }
         for (view in withText) view.characters = characterBounds(view.info, view.node.text!!)
         // Chrome (and its WebView) loads where a page's characters are on the first request, and
         // answers that with the whole node's bounds for each one: ask those again once it has them.
@@ -123,6 +123,17 @@ object AccessibilityCapture {
         var characters: List<BoxF?>? = null
 
         fun all(): List<Walked> = listOf(this) + children.flatMap { it.all() }
+
+        /**
+         * [all], without what's in a part of a web page its app doesn't show ([ScreenTextReader.pageBox]),
+         * where nobody can tap: each asked where its characters are takes time, and a page that has
+         * every letter in an element of its own has hundreds
+         */
+        fun shown(page: Box? = null): List<Walked> {
+            val box = page ?: ScreenTextReader.pageBox(node)
+            val inside = children.flatMap { it.shown(box) }
+            return if (box == null || box.intersects(node.box)) listOf(this) + inside else inside
+        }
 
         /** Whether it shows, or has what shows in it (RawNode) */
         fun shows() = node.visible || children.isNotEmpty()

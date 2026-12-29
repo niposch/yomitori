@@ -144,6 +144,74 @@ class ScreenTextReaderTest {
         assertEquals(listOf("という", "事", "か?"), read(app(page(apart))).blocks.map { it.text })
     }
 
+    /** Text in an element that does something when tapped, as Chrome reports <span onclick>; [display]: its CSS's */
+    private fun tappable(node: RawNode, display: String = "inline") =
+        node.copy(clickable = true, extras = node.extras + mapOf(RawNode.CHROME_ROLE to "genericContainer", RawNode.CHROME_DISPLAY to display))
+
+    /** A <ruby> to tap, its base text in elements of its own */
+    private fun tappableRuby(reading: String, vararg base: RawNode) = RawNode(
+        "android.view.View", text = "", box = base.map { it.box }.reduce(Box::union), clickable = true,
+        extras = mapOf(RawNode.CHROME_ROLE to "ruby", RawNode.CHROME_HINT to reading), children = base.toList(),
+    )
+
+    @Test
+    fun joinsAParagraphWhoseWordsAndLettersCanEachBeTapped() {
+        // Todaii: <ruby><span>管理</span><rt>かんり</rt></ruby><span>す</span><span>る</span><ruby><span>仕</span><span>組</span><rt>しく</rt></ruby><span>み</span>。
+        fun paragraph(top: Int) = arrayOf(
+            tappableRuby("かんり", tappable(row("管理", 0, top))), tappable(row("す", 140, top)), tappable(row("る", 210, top)),
+            tappableRuby("しく", tappable(row("仕", 280, top)), tappable(row("組", 350, top))), tappable(row("み", 420, top)),
+            role(row("。", 490, top), "staticText").copy(characters = null),
+        )
+        // The whole article is straight in the page, a date among it, two paragraphs a line apart
+        val date = RawNode("android.widget.TextView", text = "12/29/2026", box = Box(0, 0, 1080, 70), extras = mapOf(RawNode.CHROME_DISPLAY to "block"))
+        val blocks = read(app(page(date, *paragraph(100), lineBreak(560, 100), lineBreak(0, 200), *paragraph(400)))).blocks.drop(1)
+        assertEquals(listOf("管理する仕組み。", "管理する仕組み。"), blocks.map { it.text })
+        assertEquals(listOf(Ruby(0, 2, "かんり"), Ruby(4, 6, "しく")), blocks[0].rubies)
+        assertEquals(BoxF(350f, 100f, 420f, 170f), blocks[0].characters!![5])
+        assertEquals(BoxF(350f, 400f, 420f, 470f), blocks[1].characters!![5])
+        // JR, a letter each, is one word; two words apart are two
+        val latin = RawNode("android.view.View", children = listOf(tappable(row("J", 0, 100)), tappable(row("R", 70, 100)), tappable(row("東", 140, 100)), tappable(row("a", 210, 100)), tappable(row("b", 310, 100))))
+        assertEquals("JR東a b", read(app(page(latin))).blocks.single().text)
+        // Buttons the page has beside each other aren't a line's text
+        val buttons = RawNode("android.view.View", children = listOf(tappable(row("保存", 0, 100), "inline-block"), tappable(row("削除", 140, 100), "inline-block")))
+        assertEquals(listOf("保存", "削除"), read(app(page(buttons))).blocks.map { it.text })
+    }
+
+    @Test
+    fun leavesOutWhatAnAppDoesntShowOfItsPage() {
+        // A WebView as high as its page in a view that scrolls, 300 of it shown: the capture didn't
+        // ask where the characters further down are
+        val text = RawNode("android.view.View", children = listOf(tappable(row("忘", 0, 200)), tappable(row("れ", 70, 200)), tappable(row("物", 0, 310)).copy(characters = null)))
+        val below = RawNode("android.view.View", children = listOf(row("続き", 0, 500).copy(characters = null)))
+        val web = page(text, below).let { it.copy(box = Box(0, 0, 1080, 300), children = listOf(it)) }
+        // The sentence goes on there all the same
+        assertEquals(listOf("忘れ物", "下の欄"), read(app(web, text("下の欄", Box(0, 500, 300, 570)))).blocks.map { it.text })
+    }
+
+    @Test
+    fun keepsWhatsSelectedAcrossWordsThatCanEachBeTapped() {
+        val ruby = tappableRuby("しく", tappable(row("仕", 0, 100)).copy(selection = 0..0), tappable(row("組", 70, 100)).copy(selection = 0..0))
+        val words = RawNode("android.view.View", children = listOf(ruby, tappable(row("み", 140, 100)).copy(selection = 0..0), tappable(row("が", 210, 100))))
+        assertEquals(0..2, read(app(page(words))).blocks.single().selection)
+    }
+
+    @Test
+    fun joinsAnAppsSentenceWithAViewForEachWord() {
+        fun flow(vararg words: RawNode) = RawNode("android.view.ViewGroup", box = Box(0, 0, 500, 400), children = words.toList())
+        // Two rows, the second word of the second not fitting on the first
+        val sentence = flow(row("新幹線", 0, 100), row("に", 210, 100), row("忘れ物", 280, 100).copy(clickable = true), row("をした", 0, 190), row("ら", 210, 190))
+        assertEquals(listOf("新幹線に忘れ物をしたら"), read(app(sentence)).blocks.map { it.text })
+        // Buttons in a row, a table of kana, a list with a text on each line, and a heading over smaller text
+        val buttons = flow(row("保存", 0, 100), row("削除", 180, 100))
+        assertEquals(listOf("保存", "削除"), read(app(buttons)).blocks.map { it.text })
+        val kana = flow(row("あ", 0, 100), row("い", 100, 100), row("か", 0, 190), row("き", 100, 190))
+        assertEquals(listOf("あ", "い", "か", "き"), read(app(kana)).blocks.map { it.text })
+        val list = flow(row("お知らせ一覧", 0, 100), row("設定を変える", 0, 170))
+        assertEquals(listOf("お知らせ一覧", "設定を変える"), read(app(list)).blocks.map { it.text })
+        val sizes = flow(row("見出し", 0, 100), row("本文", 210, 100, size = 40))
+        assertEquals(listOf("見出し", "本文"), read(app(sizes)).blocks.map { it.text })
+    }
+
     /** Chrome's <br>: no wider than the cursor, so it says it's off screen */
     private fun lineBreak(left: Int, top: Int) = RawNode(
         "android.view.View", text = "\n", box = Box(left, top, left, top + 70), visible = false, extras = mapOf(RawNode.CHROME_ROLE to "lineBreak"),
