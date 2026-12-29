@@ -1,5 +1,6 @@
 package de.niposch.yomitori.dictionary
 
+import de.niposch.yomitori.Embedded
 import de.niposch.yomitori.settings.Profiles
 import android.content.Context
 import android.util.Log
@@ -17,6 +18,7 @@ private var instance: DictionaryDb? = null
 fun DictionaryDb.Companion.get(context: Context): DictionaryDb = instance ?: synchronized(DictionaryDb) {
     instance ?: run {
         val app = context.applicationContext
+        DictionaryDb.unhurried = Embedded.on
         DictionaryDb(File(app.filesDir, "dictionaries"), File(app.filesDir, "dictionaries.json"), app::activeProfile, { Profiles(app).list().associate { it.id to it.language } }, ::rasterSize)
             .apply { onDamaged = { title, error -> Log.w("YomitoriDictionaries", "$title is damaged", error) } }
     }.also { instance = it }

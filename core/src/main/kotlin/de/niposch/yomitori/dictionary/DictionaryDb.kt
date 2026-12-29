@@ -797,6 +797,15 @@ class DictionaryDb(
         /** Threads parsing banks while another writes them */
         private val PARSE_THREADS = (CORES - 1).coerceIn(1, 4)
 
+        /**
+         * Whether importing leaves the processor and the memory to what else the app does, and takes
+         * longer: in Kikitori a video may play, which four threads' garbage made stutter.
+         */
+        @Volatile
+        var unhurried = false
+        /** Android's for work in the background */
+        private const val LOW_PRIORITY = 4
+
         /** Rows a bank is read in at a time, and how many the glossaries' deflate dictionary is made from */
         private const val CHUNK = 2000
         private const val SAMPLE = 8000
@@ -904,16 +913,18 @@ class DictionaryDb(
                     else -> ({})
                 }
 
-                val parsers = Executors.newFixedThreadPool(PARSE_THREADS)
+                val slowly = unhurried
+                val threads = if (slowly) minOf(PARSE_THREADS, 2) else PARSE_THREADS
+                val parsers = Executors.newFixedThreadPool(threads) { Thread(it).apply { if (slowly) priority = LOW_PRIORITY } }
                 try {
                     // A few banks ahead of the writer, as many as the memory allows: a bank being
                     // read takes a chunk's rows and what the rows before it became.
-                    val budget = Runtime.getRuntime().maxMemory() / 3
+                    val budget = Runtime.getRuntime().maxMemory() / if (slowly) 10 else 3
                     val pending = ArrayDeque<Pair<Long, Future<() -> Unit>>>()
                     var next = 0
                     var parsing = 0L
                     fun parseMore() {
-                        while (next < banks.size && pending.size < PARSE_THREADS * 2) {
+                        while (next < banks.size && pending.size < threads * 2) {
                             val (entry, kind) = banks[next]
                             val cost = minOf(4 * size(entry), 24L shl 20)
                             if (pending.isNotEmpty() && parsing + cost > budget) return
