@@ -84,13 +84,16 @@ object HandOver {
 
     /** What the other app has; null if it isn't there, or is too old to say. It may have to be started, so not on the main thread */
     fun offer(context: Context): Offer? = others(context).filter { trusts(context, it) }.firstNotNullOfOrNull { name ->
-        call(context, name, ABOUT)?.takeIf { it.getInt(VERSION) == PROTOCOL }?.let {
-            Offer(
-                name, it.getStringArray(TITLES).orEmpty().toList(), it.getLong(BYTES), it.getBoolean(WORDS), it.getString(ANKI), it.getBoolean(OWN),
-                it.getStringArray(STARTERS).orEmpty().toList(), it.getBundle(EXTRAS),
-            )
-        }
+        call(context, name, ABOUT)?.takeIf { it.getInt(VERSION) == PROTOCOL }?.let { offer(name, it) }
     }
+
+    /** What this app has. Not on the main thread */
+    fun here(context: Context): Offer = offer(context.packageName, about(context))
+
+    private fun offer(name: String, it: Bundle) = Offer(
+        name, it.getStringArray(TITLES).orEmpty().toList(), it.getLong(BYTES), it.getBoolean(WORDS), it.getString(ANKI), it.getBoolean(OWN),
+        it.getStringArray(STARTERS).orEmpty().toList(), it.getBundle(EXTRAS),
+    )
 
     /** What this app has, for the other */
     fun about(context: Context): Bundle {
@@ -192,6 +195,9 @@ object HandOver {
         Sharing.mirrored(context, starters)
         Sharing.choose(context, own = false)
     }
+
+    /** Deletes the dictionaries here, as the other app's are used from now on. Not on the main thread */
+    fun deleteHere(context: Context) = DictionaryWorker.executor.submit(Callable { taken(context, DictionaryDb.get(context).dictionaries().mapTo(HashSet()) { it.title }) }).get()
 
     private fun uri(name: String, path: String = "") = Uri.parse("content://$name.handover/$path")
 

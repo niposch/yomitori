@@ -177,7 +177,8 @@ class LookUpTextActivity : Activity() {
     private fun uri(extra: String): Uri? {
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(extra, Uri::class.java)
         else @Suppress("DEPRECATION") intent.getParcelableExtra(extra)
-        return uri?.takeIf { it.scheme == "content" && it.authority?.substringAfterLast('@')?.startsWith(packageName) == false }
+        // In Kikitori the sender is the same app, and no other can send anything
+        return uri?.takeIf { it.scheme == "content" && (Embedded.on || it.authority?.substringAfterLast('@')?.startsWith(packageName) == false) }
     }
 
     private fun decode(bytes: ByteArray): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
