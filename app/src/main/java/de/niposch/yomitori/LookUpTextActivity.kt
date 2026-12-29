@@ -91,36 +91,42 @@ class LookUpTextActivity : Activity() {
             profile == null || !DictionaryDb.get(this).hasWords(profile = profile)
         }
         if (missing.isNotEmpty()) return offerLanguages(missing)
-        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+        if (!Embedded.on) packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
         finish()
     }
 
     /** Languages there's no profile or dictionary for yet: they're made and set up, if they're wanted */
     private fun offerLanguages(languages: List<Language>) {
+        // Kikitori has asked already
+        if (Embedded.on) return setUp(languages).also { finish() }
         val name = languages.joinToString(", ", transform = Languages::english)
         AlertDialog.Builder(this, R.style.Yomitori_Dialog)
             .setTitle(getString(R.string.lookup_language_title, name))
             .setMessage(getString(R.string.lookup_language_text, name))
-            .setPositiveButton(R.string.lookup_language_set_up) { _, _ ->
-                val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES, languages).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val dictionaries = DictionaryDb.get(this)
-                if (Profiles(this).list().none { dictionaries.hasWords(profile = it.id) }) {
-                    // Nothing is set up yet: they're the languages Yomitori is for
-                    Languages.learnJust(this, languages)
-                } else {
-                    // Beside the one read elsewhere, which stays the default
-                    setup.putExtra(FirstRunActivity.EXTRA_BACK_TO, Profiles(this).default)
-                    for (language in languages) Languages.learn(this, language)
-                }
-                // Said by the app that asks, or else the phone's
-                TargetLanguage.find(intent.getStringExtra(EXTRA_SPEAKS)?.take(MAX_TIME))?.let { main ->
-                    Languages.speak(this, Languages.reading(this).filter { it.language in languages }, main.code)
-                }
-                startActivity(setup)
-            }
+            .setPositiveButton(R.string.lookup_language_set_up) { _, _ -> setUp(languages) }
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { finish() }
             .show()
+    }
+
+    /** Makes [languages] ones that are learned, and opens the setup with their dictionaries */
+    private fun setUp(languages: List<Language>) {
+        // Over Kikitori, which goes on when it's closed; over another app, in a task of Yomitori's own
+        val setup = FirstRunActivity.intent(this, FirstRunActivity.STEP_DICTIONARIES, languages).apply { if (!Embedded.on) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        val dictionaries = DictionaryDb.get(this)
+        if (Profiles(this).list().none { dictionaries.hasWords(profile = it.id) }) {
+            // Nothing is set up yet: they're the languages Yomitori is for
+            Languages.learnJust(this, languages)
+        } else {
+            // Beside the one read elsewhere, which stays the default
+            setup.putExtra(FirstRunActivity.EXTRA_BACK_TO, Profiles(this).default)
+            for (language in languages) Languages.learn(this, language)
+        }
+        // Said by the app that asks, or else the phone's
+        TargetLanguage.find(intent.getStringExtra(EXTRA_SPEAKS)?.take(MAX_TIME))?.let { main ->
+            Languages.speak(this, Languages.reading(this).filter { it.language in languages }, main.code)
+        }
+        startActivity(setup)
     }
 
     private fun tellUnknown(code: String) {

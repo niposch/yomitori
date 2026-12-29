@@ -211,7 +211,7 @@ class FloatingButton(private val service: AccessibilityService, private val onPr
         val room = CROSS_DP.px * 2
         val view = FrameLayout(service).apply {
             addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_close)
+                setImageResource(R.drawable.ic_cross)
                 setColorFilter(Color.WHITE)
                 val pad = service.dp(16f)
                 setPadding(pad, pad, pad, pad)

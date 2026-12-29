@@ -117,7 +117,7 @@ class FirstRunActivity : Activity() {
                 DownloadsActivity.askToNotify(this)
                 Downloads.start(this, list.selected)
             }
-            show(STEP_SERVICE)
+            goOn()
         }
         hasMore = savedInstanceState?.getBoolean(KEY_MORE) ?: moreToGet()
         asksAnki = savedInstanceState?.getBoolean(KEY_ANKI) ?: !AnkiSettings(this).cardFormat.complete
@@ -127,7 +127,7 @@ class FirstRunActivity : Activity() {
         // A download that failed: back to the list, which says why
         findViewById<View>(R.id.first_downloads).setOnClickListener { if (Downloads.dictionariesFailed) show(STEP_DICTIONARIES) }
         findViewById<Button>(R.id.first_own_files).setOnClickListener { startActivity(MainActivity.Pages.dictionaries(this)) }
-        findViewById<Button>(R.id.first_skip_dictionaries).setOnClickListener { show(STEP_SERVICE) }
+        findViewById<Button>(R.id.first_skip_dictionaries).setOnClickListener { goOn() }
         findViewById<Button>(R.id.first_open_accessibility).setOnClickListener {
             if (YomitoriAccessibilityService.isEnabled(this)) show(STEP_TRY) else AccessibilitySettings.open(this)
         }
@@ -157,7 +157,7 @@ class FirstRunActivity : Activity() {
         super.onResume()
         profile?.resume()
         Downloads.listeners += changed
-        if (step == STEP_SERVICE && waitingForService && YomitoriAccessibilityService.isEnabled(this)) show(STEP_TRY) else show(step)
+        if (!Embedded.on && step == STEP_SERVICE && waitingForService && YomitoriAccessibilityService.isEnabled(this)) show(STEP_TRY) else show(step)
     }
 
     override fun onStop() {
@@ -193,9 +193,13 @@ class FirstRunActivity : Activity() {
     }
 
     /** The steps there are for this phone, in their order */
-    private val steps get() = listOfNotNull(STEP_LANGUAGE, STEP_DICTIONARIES, STEP_SERVICE, STEP_TRY, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
+    private val steps get() = if (Embedded.on) listOfNotNull(STEP_LANGUAGE, STEP_DICTIONARIES, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
+    else listOfNotNull(STEP_LANGUAGE, STEP_DICTIONARIES, STEP_SERVICE, STEP_TRY, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
 
     private fun after(step: Int) = steps.first { it > step }
+
+    /** The step after this one, or the end */
+    private fun goOn() = steps.firstOrNull { it > step }?.let(::show) ?: finish()
 
     private fun afterMore() = if (asksAnki) show(STEP_ANKI) else finish()
 
@@ -213,7 +217,7 @@ class FirstRunActivity : Activity() {
         for ((i, id) in listOf(R.id.first_step_language, R.id.first_step_dictionaries, R.id.first_step_service, R.id.first_step_try, R.id.first_step_more, R.id.first_step_anki).withIndex()) {
             findViewById<View>(id).visibility = if (i == next) View.VISIBLE else View.GONE
         }
-        findViewById<TextView>(R.id.first_step).text = getString(R.string.first_step, steps.count { it <= next }, steps.size)
+        findViewById<TextView>(R.id.first_step).text = getString(R.string.first_run_step, steps.count { it <= next }, steps.size)
         when (next) {
             STEP_LANGUAGE -> showLanguage()
             STEP_DICTIONARIES -> showDictionaries()
@@ -291,7 +295,7 @@ class FirstRunActivity : Activity() {
         findViewById<ImageView>(R.id.first_choose_arrow).rotation = if (choosing) 180f else 0f
         list.visibility = if (choosing || !short) View.VISIBLE else View.GONE
         findViewById<Button>(R.id.first_download).text =
-            if (selected.isEmpty()) getString(R.string.first_next) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, list.selectedBytes))
+            if (selected.isEmpty()) getString(R.string.first_run_next) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, list.selectedBytes))
         findViewById<View>(R.id.first_own_files).visibility = if (own) View.VISIBLE else View.GONE
         findViewById<View>(R.id.first_skip_dictionaries).visibility = if (own) View.VISIBLE else View.GONE
     }
@@ -302,13 +306,13 @@ class FirstRunActivity : Activity() {
         more.show()
         val selected = more.selected
         findViewById<Button>(R.id.first_more_download).text =
-            if (selected.isEmpty()) getString(if (asksAnki) R.string.first_next else R.string.first_done) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, more.selectedBytes))
+            if (selected.isEmpty()) getString(if (asksAnki) R.string.first_run_next else R.string.first_done) else getString(R.string.starter_download, Formatter.formatShortFileSize(this, more.selectedBytes))
         findViewById<View>(R.id.first_skip_more).visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun showTry() {
         findViewById<TextView>(R.id.first_try_sentence).text = TrySentences.of(ActiveLanguage.current)
-        findViewById<Button>(R.id.first_done).setText(if (steps.last() == STEP_TRY) R.string.first_done else R.string.first_next)
+        findViewById<Button>(R.id.first_done).setText(if (steps.last() == STEP_TRY) R.string.first_done else R.string.first_run_next)
         val ready = dictionaries.hasWords()
         findViewById<View>(R.id.first_service_off).visibility = if (YomitoriAccessibilityService.isEnabled(this)) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.first_try_text).setText(
@@ -344,7 +348,7 @@ class FirstRunActivity : Activity() {
         val on = YomitoriAccessibilityService.isEnabled(this)
         waitingForService = !on
         findViewById<TextView>(R.id.first_service_text).setText(if (on) R.string.first_service_on else R.string.first_service_text)
-        findViewById<Button>(R.id.first_open_accessibility).setText(if (on) R.string.first_next else R.string.first_open_settings)
+        findViewById<Button>(R.id.first_open_accessibility).setText(if (on) R.string.first_run_next else R.string.first_open_settings)
         val others = if (on) View.GONE else View.VISIBLE
         findViewById<View>(R.id.first_greyed_out).visibility = others
         findViewById<View>(R.id.first_skip_service).visibility = others

@@ -1,5 +1,7 @@
 package de.niposch.yomitori
 
+import de.niposch.yomitori.handover.HandOver
+import kotlin.concurrent.thread
 import de.niposch.yomitori.translation.FirefoxModels
 import de.niposch.yomitori.settings.Languages
 import de.niposch.yomitori.language.ActiveLanguage
@@ -509,7 +511,7 @@ class MainActivity : Activity() {
                 }
             }
             readers += reader
-            row.addView(iconButton(R.drawable.ic_close, R.string.remove) {
+            row.addView(iconButton(R.drawable.ic_cross, R.string.remove) {
                 rows.removeView(row)
                 readers.remove(reader)
             }, LinearLayout.LayoutParams(cell, cell))
@@ -659,6 +661,9 @@ class MainActivity : Activity() {
         ABOUT(R.id.page_about, R.string.about_title),
     }
 
+    /** Kikitori's page with the choice of whose dictionaries it uses */
+    private val ACTION_KIKITORI_DICTIONARIES = "de.niposch.kikitori.action.DICTIONARIES"
+
     /** The page showing */
     private var page: Page = Page.SETTINGS
 
@@ -725,7 +730,7 @@ class MainActivity : Activity() {
      */
     private fun showPage(asked: Page, back: Page? = listWith(asked)) {
         // Beside the list there's always a page
-        val shown = if (beside && asked == Page.SETTINGS) Page.SCANNER else asked
+        val shown = if (beside && asked == Page.SETTINGS) (if (Embedded.on) Page.DICTIONARIES else Page.SCANNER) else asked
         this.back = back.takeUnless { beside && it == Page.SETTINGS }
         page = shown
         for (p in Page.entries) findViewById<View>(p.view).visibility = if (p == shown || beside && p == Page.SETTINGS) View.VISIBLE else View.GONE
@@ -773,12 +778,12 @@ class MainActivity : Activity() {
         val list = findViewById<LinearLayout>(R.id.settings_pages)
         list.removeAllViews()
         fun chosen(inList: Page) = beside && (page == inList || listWith(page) == inList)
-        list.addView(pageRow(getString(Page.SCANNER.title), getString(R.string.page_scanner_summary), chosen = chosen(Page.SCANNER)) { showPage(Page.SCANNER) })
+        if (!Embedded.on) list.addView(pageRow(getString(Page.SCANNER.title), getString(R.string.page_scanner_summary), chosen = chosen(Page.SCANNER)) { showPage(Page.SCANNER) })
         list.addView(pageRow(getString(Page.DICTIONARIES.title), dictionariesSummary(), chosen = chosen(Page.DICTIONARIES)) { showPage(Page.DICTIONARIES) })
         list.addView(pageRow(getString(R.string.downloads_title), "") { startActivity(Intent(this, DownloadsActivity::class.java)) })
         list.addView(pageRow(getString(Page.ANKI.title), anki.cardFormat.takeIf { it.complete }?.deck ?: getString(R.string.anki_not_set_up), chosen = chosen(Page.ANKI)) { showPage(Page.ANKI) })
         list.addView(pageRow(getString(R.string.settings_reads), Languages.learned(this).joinToString(", ") { Languages.english(it) }) { HomePanel.changeLanguages(this) })
-        list.addView(pageRow(getString(R.string.settings_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseMainLanguage() })
+        list.addView(pageRow(getString(R.string.settings_main_language), TargetLanguage.of(TranslationSettings(this).target).name) { chooseMainLanguage() })
         val own = Languages.reading(this).filter { it.own }.joinToString(", ") { Languages.english(it.language) }
         // English is explained in English anyway for who chose nothing else
         if (Languages.reading(this).any { it.language.code != "en" || it.target != "en" }) {
@@ -800,9 +805,31 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean(LookupActivity.KEY_PAUSE_MEDIA, false)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(LookupActivity.KEY_PAUSE_MEDIA, checked).apply() }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WRAP_CONTENT))
+        if (!Embedded.on) addSharing(list)
         val assistant = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
-        list.addView(pageRow(getString(R.string.power_button_title), getString(if (assistant) R.string.setting_on else R.string.setting_off)) { askPowerButton() })
+        if (!Embedded.on) list.addView(pageRow(getString(R.string.power_button_title), getString(if (assistant) R.string.setting_on else R.string.setting_off)) { askPowerButton() })
         list.addView(pageRow(getString(Page.MORE.title), "", chosen = chosen(Page.MORE)) { showPage(Page.MORE) })
+    }
+
+    /** With Kikitori here, whether it uses what's set up here; its own page has the choice */
+    private fun addSharing(list: LinearLayout) {
+        val other = HandOver.other(this) ?: return
+        val row = pageRow(getString(R.string.sharing_title), getString(R.string.sharing_asking)) {
+            open(Intent(ACTION_KIKITORI_DICTIONARIES).setPackage(other))
+        }
+        list.addView(row)
+        val place = list.indexOfChild(row)
+        thread(name = "hand over offer") {
+            val offer = HandOver.offer(applicationContext)
+            runOnUiThread {
+                if (isDestroyed || list.getChildAt(place) !== row) return@runOnUiThread
+                list.removeViewAt(place)
+                // One from before it could be separate always uses Yomitori's
+                list.addView(pageRow(getString(R.string.sharing_title), getString(if (offer?.own == true) R.string.sharing_separate else R.string.sharing_shared)) {
+                    if (offer != null) open(Intent(ACTION_KIKITORI_DICTIONARIES).setPackage(offer.from))
+                }, place)
+            }
+        }
     }
 
     /** More settings: everything that isn't in Settings itself */
@@ -810,7 +837,7 @@ class MainActivity : Activity() {
         val list = findViewById<LinearLayout>(R.id.more_pages)
         list.removeAllViews()
         fun row(page: Page, summary: String = "") = list.addView(pageRow(getString(page.title), summary) { showPage(page) })
-        row(Page.SETUP)
+        if (!Embedded.on) row(Page.SETUP)
         row(Page.RESULTS)
         row(Page.AUDIO)
         row(Page.TRANSLATION)
@@ -820,10 +847,12 @@ class MainActivity : Activity() {
         row(Page.PROFILES, if (profiles.list().size < 2) "" else profiles.get(profile.profile)?.name.orEmpty())
         row(Page.BACKUP)
         list.addView(pageRow(getString(R.string.setup_again), "") { startActivity(FirstRunActivity.intent(this)) })
+        // Kikitori has its own
+        if (Embedded.on) return
         row(Page.USAGE)
         val seen = seenVersion()
         row(Page.CHANGELOG, if (seen < currentVersion) getString(R.string.page_changelog_updated, seen.toString(), currentVersion.toString()) else "")
-        list.addView(pageRow(getString(R.string.update_title), AppUpdates.found(this)?.let { getString(R.string.update_found, it.versionName) }.orEmpty()) {
+        list.addView(pageRow(getString(R.string.update_title), AppUpdates.found(this)?.let { getString(R.string.update_found_version, it.versionName) }.orEmpty()) {
             startActivity(Intent(this, UpdateActivity::class.java))
         })
         row(Page.ABOUT, versionName())
@@ -977,7 +1006,7 @@ class MainActivity : Activity() {
                 if (summary.isNotEmpty()) addView(TextView(this@MainActivity).apply { text = summary })
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_chevron_right)
+                setImageResource(R.drawable.ic_chevron_end)
                 alpha = 0.5f
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(18f), dp(18f)))
@@ -1616,7 +1645,7 @@ class MainActivity : Activity() {
                 row.addView(TextView(this).apply { text = "${i + 1}. ${ExampleSentences.label(source)}" }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { change(sources.toMutableList().apply { add(i - 1, removeAt(i)) }) })
                 row.addView(iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < sources.lastIndex) { change(sources.toMutableList().apply { add(i + 1, removeAt(i)) }) })
-                row.addView(iconButton(R.drawable.ic_close, R.string.remove) { change(sources - source) })
+                row.addView(iconButton(R.drawable.ic_cross, R.string.remove) { change(sources - source) })
                 list.addView(row)
             }
             for (source in ExampleSentences.SOURCES - sources.toSet()) {
@@ -1826,7 +1855,7 @@ class MainActivity : Activity() {
             small("{…}", R.string.cards_marker_menu) {
                 MarkerPicker.show(this, name, markers, samples) { insert(it) }
             }
-            row.addView(iconButton(R.drawable.ic_close, R.string.cards_field_clear) { input.setText("") })
+            row.addView(iconButton(R.drawable.ic_cross, R.string.cards_field_clear) { input.setText("") })
             input.onChange {
                 if (!filling) return@onChange
                 form.removeCallbacks(refill)
@@ -3185,6 +3214,7 @@ class MainActivity : Activity() {
             check(if (settings.lfm2) R.id.translation_engine_lfm2 else R.id.translation_engine_firefox)
             setOnCheckedChangeListener { _, id -> settings.lfm2 = id == R.id.translation_engine_lfm2 }
         }
+        if (!OnDeviceTranslation.inApk) for (id in listOf(R.id.translation_model_download, R.id.translation_model_delete, R.id.translation_model_status)) findViewById<View>(id).visibility = View.GONE
         findViewById<Button>(R.id.translation_model_download).setOnClickListener { modelAction(R.string.translation_model_downloading) { OnDeviceTranslation.download(this, it) } }
         findViewById<Button>(R.id.translation_model_delete).setOnClickListener { modelAction(R.string.translation_model_deleting) {
             OnDeviceTranslation.deleteModels(this)

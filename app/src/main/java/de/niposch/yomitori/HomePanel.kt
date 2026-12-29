@@ -68,10 +68,10 @@ class HomePanel(private val activity: Activity) {
             addView(LinearLayout(activity).apply { row.forEach { it() } }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = activity.dp(8f) })
         }
         addView(LinearLayout(activity).apply {
-            tile(R.drawable.ic_saved_screens, R.string.home_saved, R.color.look_tile_mint) { Intent(activity, SavedScreensActivity::class.java) }
+            if (!Embedded.on) tile(R.drawable.ic_saved_screens, R.string.home_saved, R.color.look_tile_mint) { Intent(activity, SavedScreensActivity::class.java) }
             tile(R.drawable.ic_lookups, R.string.stats_title, R.color.look_tile_cream) { Intent(activity, StatsActivity::class.java) }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = activity.dp(8f) })
-        addView(buttonSwitch, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = activity.dp(8f) })
+        if (!Embedded.on) addView(buttonSwitch, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = activity.dp(8f) })
         addView(duplicatesBox)
     }
 
@@ -145,7 +145,8 @@ class HomePanel(private val activity: Activity) {
                 activity.startActivity(Intent(activity, DownloadsActivity::class.java))
             }
         }
-        if (!YomitoriAccessibilityService.isEnabled(activity)) {
+        if (Embedded.on) Unit
+        else if (!YomitoriAccessibilityService.isEnabled(activity)) {
             notice(R.drawable.ic_warning, R.string.home_service, activity.getString(R.string.home_service_summary)) {
                 activity.startActivity(FirstRunActivity.intent(activity, FirstRunActivity.STEP_SERVICE))
             }
@@ -167,7 +168,7 @@ class HomePanel(private val activity: Activity) {
             }
         }
         AppUpdates.found(activity)?.let { update ->
-            notice(R.drawable.ic_download, R.string.update_title, activity.getString(R.string.update_found, update.versionName)) {
+            notice(R.drawable.ic_download, R.string.update_title, activity.getString(R.string.update_found_version, update.versionName)) {
                 activity.startActivity(Intent(activity, UpdateActivity::class.java))
             }
         }

@@ -4,6 +4,6 @@
     <string name="app_name">Yomitori Debug</string>
     <string name="accessibility_label">Yomitori Debug screen text</string>
     <string name="translate_label">Yomitori Debug translate</string>
-    <string name="search_label">Yomitori Debug search</string>
+    <string name="search_app_label">Yomitori Debug search</string>
     <string name="floating_button">Yomitori Debug button</string>
 </resources>

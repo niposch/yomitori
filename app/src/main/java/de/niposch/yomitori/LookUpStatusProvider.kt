@@ -4,6 +4,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import de.niposch.yomitori.dictionary.DictionaryDb
@@ -20,7 +21,11 @@ import de.niposch.yomitori.translation.OnDeviceTranslation
  * and what words and grammar are in them ([VideoWords]; docs/lookup-intent.md).
  */
 class LookUpStatusProvider : ContentProvider() {
-    override fun onCreate() = true
+    /** Kikitori's own application knows nothing of Yomitori, so its part starts with this */
+    override fun onCreate(): Boolean {
+        if (Embedded.on) context?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }?.let(Embedded::start)
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val context = context ?: return null

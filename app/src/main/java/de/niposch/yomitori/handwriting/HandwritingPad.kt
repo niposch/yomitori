@@ -101,7 +101,7 @@ class HandwritingPad(
             orientation = LinearLayout.VERTICAL
             addView(activity.iconButton(R.drawable.ic_undo, R.string.handwriting_undo) { ink.undo() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
             if (word == null) {
-                addView(activity.iconButton(R.drawable.ic_close, R.string.handwriting_clear) { ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
+                addView(activity.iconButton(R.drawable.ic_cross, R.string.handwriting_clear) { ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
             } else {
                 addView(activity.iconButton(R.drawable.ic_backspace, R.string.handwriting_delete) { if (ink.isEmpty) word.delete() else ink.clear() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))
                 addView(activity.iconButton(R.drawable.ic_search, R.string.search_title) { word.done() }, LinearLayout.LayoutParams(WRAP_CONTENT, 0, 1f))

@@ -79,7 +79,7 @@ fun Context.knownWordsView(breakdown: KnownBreakdown, open: (WordGroup) -> Unit)
                 setTextColor(themeColorOf(android.R.attr.textColorPrimary))
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(12f); marginEnd = dp(6f) })
             addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_chevron_right)
+                setImageResource(R.drawable.ic_chevron_end)
                 alpha = 0.5f
                 visibility = if (count > 0) View.VISIBLE else View.INVISIBLE
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

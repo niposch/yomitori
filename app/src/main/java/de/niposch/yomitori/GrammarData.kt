@@ -10,7 +10,7 @@ import kotlin.concurrent.thread
 /** What finding grammar in a sentence needs: Sudachi's dictionary, downloaded (Downloads), and the finder made with it, once for the app */
 object GrammarData {
     /** Its version is in its name, so that a newer one is downloaded anew */
-    private fun file(context: Context) = File(context.applicationContext.noBackupFilesDir, "sudachi/small-20261015.dic")
+    internal fun file(context: Context) = File(context.applicationContext.noBackupFilesDir, "sudachi/small-20261015.dic")
 
     @Volatile
     private var finder: Grammar.Finder? = null

@@ -1,6 +1,8 @@
 package de.niposch.yomitori.translation
 
 import de.niposch.yomitori.language.ActiveLanguage
+import de.niposch.yomitori.Embedded
+import de.niposch.yomitori.R
 import android.content.Context
 import java.io.File
 import java.io.IOException
@@ -12,6 +14,9 @@ import java.io.IOException
  * thread.
  */
 object OnDeviceTranslation {
+    /** Not in Kikitori's part of Yomitori, which leaves out what runs the models */
+    val inApk get() = !Embedded.on
+
     private const val DIRECTORY = "firefox-models"
     private const val VERSION = "version"
 
@@ -27,11 +32,12 @@ object OnDeviceTranslation {
 
     /** Whether [source] (the language read, by default) → [target] works without downloading. */
     fun isReady(context: Context, target: String, source: String = ActiveLanguage.current.code): Boolean =
-        FirefoxModels.pairs(source, target).all { installed(context, it) }
+        inApk && FirefoxModels.pairs(source, target).all { installed(context, it) }
 
     /** Downloads the models [source] → [target] needs, if they aren't there yet. */
     @Synchronized
     fun download(context: Context, target: String, source: String = ActiveLanguage.current.code) {
+        if (!inApk) throw TranslationException(context.getString(R.string.translation_needs_yomitori))
         val missing = FirefoxModels.pairs(source, target).filterNot { installed(context, it) }
         if (missing.isEmpty()) return
         deleteMlKitModels(context)

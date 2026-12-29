@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import de.niposch.yomitori.Embedded
 import de.niposch.yomitori.FirstRunActivity
 import de.niposch.yomitori.R
 import de.niposch.yomitori.dictionary.DictionaryDb
@@ -73,7 +74,7 @@ class DownloadService : Service() {
     private fun done(): Notification {
         val failed = Downloads.failed
         // Not once only the offline extras came, after the setup ended
-        val ready = failed.isEmpty() && Downloads.dictionariesAsked && DictionaryDb.get(this).hasWords()
+        val ready = !Embedded.on && failed.isEmpty() && Downloads.dictionariesAsked && DictionaryDb.get(this).hasWords()
         return Notification.Builder(this, CHANNEL_DONE)
             .setSmallIcon(R.drawable.ic_download)
             .setContentTitle(getString(if (failed.isEmpty()) R.string.downloads_done else R.string.downloads_some_failed))

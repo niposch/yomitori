@@ -363,7 +363,7 @@ class MarksActivity : Activity() {
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             top.addView(iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { moveRule(i, -1) })
             top.addView(iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < rules.size - 1) { moveRule(i, 1) })
-            top.addView(iconButton(R.drawable.ic_close, R.string.remove) {
+            top.addView(iconButton(R.drawable.ic_cross, R.string.remove) {
                 settings.rules = settings.rules.filter { it.id != rule.id }
                 renderRules()
                 showStatus()
@@ -534,7 +534,7 @@ class MarksActivity : Activity() {
         for (app in apps) {
             val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             line.addView(TextView(this).apply { text = getString(R.string.marks_app, appLabel(app), app) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            line.addView(iconButton(R.drawable.ic_close, R.string.remove) {
+            line.addView(iconButton(R.drawable.ic_cross, R.string.remove) {
                 settings.setOffFor(app, false)
                 renderApps()
             })

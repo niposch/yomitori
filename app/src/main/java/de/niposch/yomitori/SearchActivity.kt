@@ -54,6 +54,8 @@ import de.niposch.yomitori.dictionary.Wildcard
 import de.niposch.yomitori.dictionary.get
 import de.niposch.yomitori.downloads.Downloads
 import de.niposch.yomitori.update.AppUpdates
+import de.niposch.yomitori.handover.HandOver
+import de.niposch.yomitori.handover.HandOverActivity
 import de.niposch.yomitori.handwriting.HandwritingPad
 import de.niposch.yomitori.japanese.Japanese
 import de.niposch.yomitori.japanese.Romaji
@@ -72,6 +74,7 @@ import de.niposch.yomitori.settings.activeProfile
 import de.niposch.yomitori.settings.profilePreferences
 import de.niposch.yomitori.translation.TranslationStrip
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 /**
  * Searches the dictionaries, like Yomitan's search page: results for the text typed, from its
@@ -244,7 +247,7 @@ class SearchActivity : Activity() {
         val pad = dp(16f)
 
         input = EditText(this).apply {
-            hint = if (ActiveLanguage.current.isJapanese) getString(R.string.search_hint) else getString(R.string.search_hint_other, languageName(), TargetLanguage.of(TranslationSettings(this@SearchActivity).target).name)
+            hint = if (ActiveLanguage.current.isJapanese) getString(R.string.search_box_hint) else getString(R.string.search_hint_other, languageName(), TargetLanguage.of(TranslationSettings(this@SearchActivity).target).name)
             textSize = 17f
             isSingleLine = true
             background = null
@@ -280,7 +283,7 @@ class SearchActivity : Activity() {
             })
         }
         // What was typed gone, or, with nothing typed, the camera: the other way to look something up
-        clear = iconButton(R.drawable.ic_close, getString(R.string.search_clear)) {
+        clear = iconButton(R.drawable.ic_cross, getString(R.string.search_clear)) {
             input.setText("")
             input.requestFocus()
             if (!drawing) showKeyboard()
@@ -306,9 +309,9 @@ class SearchActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { marginStart = pad })
             addView(input, LinearLayout.LayoutParams(0, dp(54f), 1f))
             // Kanji, kana and Chinese characters are what it knows
-            if (ActiveLanguage.current.hasKanji) addView(draw)
+            if (ActiveLanguage.current.hasKanji && !Embedded.on) addView(draw)
             addView(clear)
-            addView(camera)
+            if (!Embedded.on) addView(camera)
         }
         val options = iconButton(R.drawable.ic_tune, getString(R.string.search_options)) { showOptions(it) }
         val searchRow = LinearLayout(this).apply {
@@ -521,7 +524,17 @@ class SearchActivity : Activity() {
         val prefs = getSharedPreferences(FIRST_RUN_PREFS, MODE_PRIVATE)
         if (intent.action != Intent.ACTION_MAIN || prefs.getBoolean(KEY_FIRST_RUN, false)) return
         prefs.edit().putBoolean(KEY_FIRST_RUN, true).apply()
-        if (home.needsSetup && !YomitoriAccessibilityService.isEnabled(this)) startActivity(FirstRunActivity.intent(this))
+        if (!home.needsSetup || YomitoriAccessibilityService.isEnabled(this)) return
+        if (Embedded.on || HandOver.other(this) == null) return startActivity(FirstRunActivity.intent(this))
+        // Kikitori may have been set up by itself, before Yomitori was here
+        thread(name = "hand over offer") {
+            val offer = HandOver.offer(applicationContext)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                startActivity(FirstRunActivity.intent(this))
+                if (offer?.words == true) startActivity(HandOverActivity.intent(this))
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -1083,7 +1096,7 @@ class SearchActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.END
             })
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(iconButton(R.drawable.ic_close, getString(R.string.search_history_remove, entry.query)) {
+        addView(iconButton(R.drawable.ic_cross, getString(R.string.search_history_remove, entry.query)) {
             history.remove(entry.query)
             if (remembered == entry.query) remembered = null
             showHistory()

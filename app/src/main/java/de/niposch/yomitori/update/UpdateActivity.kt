@@ -140,7 +140,7 @@ class UpdateActivity : Activity() {
             state is AppUpdates.State.Downloading -> getString(R.string.update_downloading, (state.part * 100).toInt())
             state == AppUpdates.State.Installing -> getString(R.string.update_installing)
             state is AppUpdates.State.Failed -> getString(R.string.update_failed, state.message)
-            found != null -> getString(R.string.update_found, found.versionName)
+            found != null -> getString(R.string.update_found_version, found.versionName)
             AppUpdates.checkedAt(this) == 0L -> ""
             else -> getString(R.string.update_none, DateUtils.getRelativeTimeSpanString(AppUpdates.checkedAt(this)))
         }

@@ -122,7 +122,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="@string/first_next" />
+                android:text="@string/first_run_next" />
         </LinearLayout>
 
         <LinearLayout
@@ -194,7 +194,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/first_choose" />
+                    android:text="@string/first_run_choose" />
 
                 <ImageView
                     android:id="@+id/first_choose_arrow"
@@ -287,7 +287,7 @@
                 style="@style/Yomitori.Text.Large"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/first_try" />
+                android:text="@string/first_run_try" />
 
             <TextView
                 android:id="@+id/first_try_text"

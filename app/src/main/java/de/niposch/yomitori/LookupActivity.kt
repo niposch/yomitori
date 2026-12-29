@@ -757,7 +757,7 @@ class LookupActivity : Activity() {
         translateButton = icon(R.drawable.ic_translate, R.string.translate_screen) { toggleScreenTranslation() }.apply {
             if (Lfm2Translation.inApk) setOnLongClickListener { toggleScreenTranslation(slowly = true); true }
         }
-        closeButton = icon(R.drawable.ic_close, R.string.close_scanner) { finish() }
+        closeButton = icon(R.drawable.ic_cross, R.string.close_scanner) { finish() }
         // Held, the screen sent to an app
         saveButton = icon(R.drawable.ic_saved_screens, R.string.save_screen) { saveScreen() }.apply {
             setOnLongClickListener { shareScreen(); true }
@@ -836,7 +836,7 @@ class LookupActivity : Activity() {
             addView(sheetTools, LinearLayout.LayoutParams(WRAP_CONTENT, size))
             addView(FrameLayout(context).apply { addView(tabsButton, FrameLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT)) }, LinearLayout.LayoutParams(0, size, 1f))
             if (ActiveLanguage.learned().size > 1) addView(languageChip, LinearLayout.LayoutParams(size, size))
-            for (button in listOf(joinDoneButton, sheetMenuButton, icon(R.drawable.ic_close, R.string.close_sheet) { closeSheet() })) addView(button, LinearLayout.LayoutParams(size, size))
+            for (button in listOf(joinDoneButton, sheetMenuButton, icon(R.drawable.ic_cross, R.string.close_sheet) { closeSheet() })) addView(button, LinearLayout.LayoutParams(size, size))
         }
         // Hidden while boxes are joined, but for Done
         boxActions = listOf(sheetTools, languageChip, sheetMenuButton)

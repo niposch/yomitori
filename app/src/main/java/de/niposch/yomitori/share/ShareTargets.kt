@@ -139,7 +139,7 @@ object ShareTargets {
                     row.addView(activity.iconButton(R.drawable.ic_edit, R.string.share_change) { ask(activity, target) { changed -> change(menu(activity).toMutableList().apply { set(i, changed) }) } }.apply {
                         imageTintList = ColorStateList.valueOf(activity.themeColorOf(android.R.attr.textColorPrimary))
                     })
-                    row.addView(activity.iconButton(R.drawable.ic_close, R.string.remove) { change(menu(activity).toMutableList().apply { removeAt(i) }) })
+                    row.addView(activity.iconButton(R.drawable.ic_cross, R.string.remove) { change(menu(activity).toMutableList().apply { removeAt(i) }) })
                 }
                 list.addRow(row)
             }
@@ -259,7 +259,7 @@ object ShareTargets {
             textSize = 13f
         })
         val renamed = name ?: field(R.string.share_name, current.name)
-        val url = if (link) field(R.string.share_link, current.url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) else null
+        val url = if (link) field(R.string.share_the_link, current.url, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) else null
         if (link) form.addView(TextView(activity).apply {
             setText(R.string.share_link_help)
             textSize = 13f

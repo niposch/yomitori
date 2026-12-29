@@ -97,7 +97,7 @@ fun Context.noticeCard(icon: Int, title: String, summary: String, open: () -> Un
         })
     }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     addView(ImageView(context).apply {
-        setImageResource(R.drawable.ic_chevron_right)
+        setImageResource(R.drawable.ic_chevron_end)
         alpha = 0.5f
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }, LinearLayout.LayoutParams(dp(18f), dp(18f)))

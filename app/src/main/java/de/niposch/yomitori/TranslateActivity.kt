@@ -139,12 +139,12 @@ class TranslateActivity : Activity() {
         val actions = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(iconButton(R.drawable.ic_paste, R.string.translate_paste) { paste() })
-            addView(iconButton(R.drawable.ic_image, R.string.picture_title) { pickPicture() })
-            addView(iconButton(R.drawable.ic_camera, R.string.camera_title) { startActivity(CameraActivity.intent(this@TranslateActivity, translate = true)) })
+            if (!Embedded.on) addView(iconButton(R.drawable.ic_image, R.string.picture_title) { pickPicture() })
+            if (!Embedded.on) addView(iconButton(R.drawable.ic_camera, R.string.camera_title) { startActivity(CameraActivity.intent(this@TranslateActivity, translate = true)) })
             addView(View(this@TranslateActivity), LinearLayout.LayoutParams(0, 0, 1f))
             addView(listen)
             addView(lookUp)
-            addView(iconButton(R.drawable.ic_close, R.string.search_clear) { setInput("") })
+            addView(iconButton(R.drawable.ic_cross, R.string.search_clear) { setInput("") })
         }
 
         compare = CheckBox(this).apply {

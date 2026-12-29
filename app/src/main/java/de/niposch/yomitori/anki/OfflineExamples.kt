@@ -2,6 +2,7 @@ package de.niposch.yomitori.anki
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -61,7 +62,7 @@ object OfflineExamples {
     /** The Japanese ones' names are from when there were no others */
     private fun of(language: Language, name: String) = if (language.isJapanese) name else "$name-${language.code}"
 
-    private fun file(context: Context, language: Language) = File(context.applicationContext.filesDir, "examples/${of(language, "tatoeba")}.bin")
+    internal fun file(context: Context, language: Language) = File(context.applicationContext.filesDir, "examples/${of(language, "tatoeba")}.bin")
 
     /** About how much is downloaded for [language]'s, in bytes: its sentences and the English ones, as packed as Tatoeba has them */
     fun bytes(language: Language): Long = if (language.isJapanese) 14_000_000 else when (language.code) {
@@ -76,6 +77,26 @@ object OfflineExamples {
 
     /** Whether the phone keeps the sentences: the Japanese ones by default */
     fun enabled(context: Context, language: Language = ActiveLanguage.current): Boolean = prefs(context).getBoolean(of(language, "enabled"), language.isJapanese)
+
+    /** What's known of [language]'s file, for the app it's handed to ([HandOver]) */
+    fun kept(context: Context, language: Language) = Bundle().apply {
+        putInt("sentences", prefs(context).getInt(of(language, "sentences"), 0))
+        putLong("updated", prefs(context).getLong(of(language, "updated"), 0))
+    }
+
+    /** [language]'s file was put in its place by another app, which said this of it ([kept]) */
+    fun keep(context: Context, language: Language, said: Bundle) {
+        prefs(context).edit().putBoolean(of(language, "enabled"), true)
+            .putInt(of(language, "sentences"), said.getInt("sentences")).putLong(of(language, "updated"), said.getLong("updated")).apply()
+        notifyListeners(context)
+    }
+
+    /** Deletes [language]'s file, but leaves the setting as it is */
+    fun remove(context: Context, language: Language) = synchronized(this) {
+        ExampleCorpus.all.remove(language.code)?.close()
+        file(context, language).delete()
+        prefs(context).edit().remove(of(language, "sentences")).remove(of(language, "updated")).apply()
+    }
 
     /** Turns it on (and downloads, if it may now) or off (and deletes the file) */
     fun setEnabled(context: Context, on: Boolean, language: Language = ActiveLanguage.current) {

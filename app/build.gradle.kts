@@ -235,6 +235,8 @@ android {
         manifestPlaceholders["lookUpMinVersion"] = lookUpMinVersion
         // What runs LFM2 in the APK (unless -Pyomitori.lfm2=false)
         buildConfigField("boolean", "LFM2", "$lfm2")
+        // Kikitori builds these sources as a part of its own (docs/embedding.md)
+        buildConfigField("boolean", "EMBEDDED", "false")
         // Instrumented tests (scripts/emulator.sh ocr-test): OCR on saved screens
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // ONNX Runtime and the translation (slimt, llama.cpp) come with native code; only phones

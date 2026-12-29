@@ -33,7 +33,7 @@ object AppUpdates {
         data class Failed(val message: String) : State
     }
 
-    val possible get() = !BuildConfig.DEBUG
+    val possible get() = !BuildConfig.DEBUG && !BuildConfig.EMBEDDED
 
     /** What Android tells about the installation, to whoever shows it ([UpdateActivity]) */
     const val ACTION_INSTALL_STATUS = "de.niposch.yomitori.action.INSTALL_STATUS"

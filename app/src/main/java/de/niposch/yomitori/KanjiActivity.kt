@@ -116,10 +116,10 @@ class KanjiActivity : Activity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(pad / 2, pad / 2, pad / 2, pad / 4)
-            for ((tab, label) in listOf(
+            for ((tab, label) in listOfNotNull(
                 KanjiPageSettings.JLPT to if (chinese) R.string.hanzi_tab_hsk else R.string.kanji_tab_jlpt,
                 KanjiPageSettings.RADICALS to R.string.kanji_tab_radicals,
-                KanjiPageSettings.WRITE to R.string.kanji_tab_write,
+                (KanjiPageSettings.WRITE to R.string.kanji_tab_write).takeUnless { Embedded.on },
             )) {
                 val view = TextView(this@KanjiActivity).apply {
                     setText(label)

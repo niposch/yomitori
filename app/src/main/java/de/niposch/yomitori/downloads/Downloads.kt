@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import de.niposch.yomitori.Embedded
 import de.niposch.yomitori.GrammarData
 import de.niposch.yomitori.R
 import de.niposch.yomitori.anki.OfflineExamples
@@ -111,10 +112,10 @@ object Downloads {
                 val name = starter.into?.let { context.getString(R.string.starter_into, starter.name, Languages.english(it)) } ?: starter.name
                 out[starter.id] = Item(name, context.getString(about(reading, starter)), starter.bytes, starter)
             }
-            RecognizerModel.of(language)?.let { out[OCR + it.name] = Item(context.getString(R.string.download_ocr), context.getString(R.string.download_ocr_about), it.bytes) }
+            if (!Embedded.on) RecognizerModel.of(language)?.let { out[OCR + it.name] = Item(context.getString(R.string.download_ocr), context.getString(R.string.download_ocr_about), it.bytes) }
             // One of Firefox's models, or two, through English
             val pairs = FirefoxModels.pairs(language.code, reading.target).size
-            out[translation(language)] = Item(
+            if (OnDeviceTranslation.inApk) out[translation(language)] = Item(
                 context.getString(R.string.download_translation), context.getString(R.string.download_translation_about),
                 if (language.isJapanese) 30_000_000L + 40_000_000L * pairs else 45_000_000L * pairs,
             )
@@ -152,7 +153,7 @@ object Downloads {
         return of.flatMap { reading ->
             groups(starters(reading), reading.language) + listOfNotNull(
                 // Spanish and German have the same
-                RecognizerModel.of(reading.language)?.takeIf { scripts.add(it.name) }?.let { Group(R.string.download_ocr, R.string.download_ocr_about, listOf(OCR + it.name), reading.language) },
+                RecognizerModel.of(reading.language)?.takeIf { !Embedded.on && scripts.add(it.name) }?.let { Group(R.string.download_ocr, R.string.download_ocr_about, listOf(OCR + it.name), reading.language) },
             )
         }
     }
@@ -171,7 +172,7 @@ object Downloads {
 
     /** What there is besides the dictionaries for languages [of] those read */
     fun others(of: List<Languages.Reading>): List<Group> = of.map { it.language }.flatMap { language ->
-        listOf(Group(R.string.download_translation, R.string.download_translation_about, listOf(translation(language)), language)) +
+        listOfNotNull(Group(R.string.download_translation, R.string.download_translation_about, listOf(translation(language)), language).takeIf { OnDeviceTranslation.inApk }) +
             Group(R.string.download_examples, R.string.download_examples_about, listOf(examples(language)), language) + if (language.isJapanese) japanese else emptyList()
     }
 
@@ -227,8 +228,11 @@ object Downloads {
         // Those for another language are no reason not to need one's own
         val there = DictionaryDb.get(context).intact().filter { it.language == language.code }
         val dictionaries = StarterDictionaries.preselected(there, starters(reading)).map { it.id }
-        dictionaries + listOfNotNull(RecognizerModel.of(language)?.let { OCR + it.name }, translation(language), EXAMPLES.takeIf { language.isJapanese })
+        dictionaries + (if (Embedded.on) emptyList() else listOfNotNull(RecognizerModel.of(language)?.let { OCR + it.name }, translation(language))) + listOfNotNull(EXAMPLES.takeIf { language.isJapanese }, GRAMMAR.takeIf { Embedded.on && language.isJapanese })
     }.filterTo(LinkedHashSet()) { state(context, it).let { s -> s == State.Missing || s is State.Failed } }
+
+    /** What's on the phone of all there is to download, but for what only this app has a use for */
+    fun installed(context: Context): List<String> = items(context).keys.filter { !it.startsWith(OCR) && !it.startsWith(TRANSLATION) && it != LFM2 && state(context, it) == State.Installed }
 
     /** The dictionaries from here whose files are damaged: neither installed nor missing by choice, so they're offered again */
     fun damaged(context: Context): List<String> {

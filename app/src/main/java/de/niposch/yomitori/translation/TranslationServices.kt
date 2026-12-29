@@ -66,7 +66,7 @@ object TranslationServices {
                 )
                 row.addView(context.iconButton(R.drawable.ic_arrow_up, R.string.dictionary_up, i > 0) { change(services.toMutableList().apply { add(i - 1, removeAt(i)) }) })
                 row.addView(context.iconButton(R.drawable.ic_arrow_down, R.string.dictionary_down, i < services.lastIndex) { change(services.toMutableList().apply { add(i + 1, removeAt(i)) }) })
-                row.addView(context.iconButton(R.drawable.ic_close, R.string.remove) { change(services.toMutableList().apply { removeAt(i) }) })
+                row.addView(context.iconButton(R.drawable.ic_cross, R.string.remove) { change(services.toMutableList().apply { removeAt(i) }) })
                 list.addView(row)
             }
             list.addView(small(context.getString(R.string.translation_add_service)) { add(context) { change(settings.services + it) } })

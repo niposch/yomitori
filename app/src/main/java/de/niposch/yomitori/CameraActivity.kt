@@ -147,7 +147,7 @@ class CameraActivity : Activity(), LifecycleOwner {
         }
         val top = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(icon(R.drawable.ic_close, R.string.camera_close) { finish() })
+            addView(icon(R.drawable.ic_cross, R.string.camera_close) { finish() })
             addView(View(this@CameraActivity), LinearLayout.LayoutParams(0, 0, 1f))
             addView(flash)
         }
