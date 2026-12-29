@@ -3,8 +3,90 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="translation.xml" />
+        <!-- The same of the other profiles, as there are no wildcards here -->
+        <exclude domain="sharedpref" path="translation.profile1.xml" />
+        <exclude domain="sharedpref" path="translation.profile2.xml" />
+        <exclude domain="sharedpref" path="translation.profile3.xml" />
+        <exclude domain="sharedpref" path="translation.profile4.xml" />
+        <exclude domain="sharedpref" path="translation.profile5.xml" />
+        <exclude domain="sharedpref" path="translation.profile6.xml" />
+        <exclude domain="sharedpref" path="translation.profile7.xml" />
+        <exclude domain="sharedpref" path="translation.profile8.xml" />
+        <exclude domain="sharedpref" path="translation.profile9.xml" />
+        <exclude domain="sharedpref" path="translation.profile10.xml" />
+        <exclude domain="sharedpref" path="translation.profile11.xml" />
+        <exclude domain="sharedpref" path="translation.profile12.xml" />
+        <exclude domain="sharedpref" path="translation.profile13.xml" />
+        <exclude domain="sharedpref" path="translation.profile14.xml" />
+        <exclude domain="sharedpref" path="translation.profile15.xml" />
+        <exclude domain="sharedpref" path="translation.profile16.xml" />
+        <exclude domain="sharedpref" path="translation.profile17.xml" />
+        <exclude domain="sharedpref" path="translation.profile18.xml" />
+        <exclude domain="sharedpref" path="translation.profile19.xml" />
+        <exclude domain="sharedpref" path="translation.profile20.xml" />
+        <exclude domain="sharedpref" path="translation.profile21.xml" />
+        <exclude domain="sharedpref" path="translation.profile22.xml" />
+        <exclude domain="sharedpref" path="translation.profile23.xml" />
+        <exclude domain="sharedpref" path="translation.profile24.xml" />
+        <exclude domain="sharedpref" path="translation.profile25.xml" />
+        <exclude domain="sharedpref" path="translation.profile26.xml" />
+        <exclude domain="sharedpref" path="translation.profile27.xml" />
+        <exclude domain="sharedpref" path="translation.profile28.xml" />
+        <exclude domain="sharedpref" path="translation.profile29.xml" />
+        <exclude domain="sharedpref" path="translation.profile30.xml" />
+        <exclude domain="sharedpref" path="translation.profile31.xml" />
+        <exclude domain="sharedpref" path="translation.profile32.xml" />
+        <exclude domain="sharedpref" path="translation.profile33.xml" />
+        <exclude domain="sharedpref" path="translation.profile34.xml" />
+        <exclude domain="sharedpref" path="translation.profile35.xml" />
+        <exclude domain="sharedpref" path="translation.profile36.xml" />
+        <exclude domain="sharedpref" path="translation.profile37.xml" />
+        <exclude domain="sharedpref" path="translation.profile38.xml" />
+        <exclude domain="sharedpref" path="translation.profile39.xml" />
+        <exclude domain="sharedpref" path="translation.profile40.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="translation.xml" />
+        <!-- The same of the other profiles, as there are no wildcards here -->
+        <exclude domain="sharedpref" path="translation.profile1.xml" />
+        <exclude domain="sharedpref" path="translation.profile2.xml" />
+        <exclude domain="sharedpref" path="translation.profile3.xml" />
+        <exclude domain="sharedpref" path="translation.profile4.xml" />
+        <exclude domain="sharedpref" path="translation.profile5.xml" />
+        <exclude domain="sharedpref" path="translation.profile6.xml" />
+        <exclude domain="sharedpref" path="translation.profile7.xml" />
+        <exclude domain="sharedpref" path="translation.profile8.xml" />
+        <exclude domain="sharedpref" path="translation.profile9.xml" />
+        <exclude domain="sharedpref" path="translation.profile10.xml" />
+        <exclude domain="sharedpref" path="translation.profile11.xml" />
+        <exclude domain="sharedpref" path="translation.profile12.xml" />
+        <exclude domain="sharedpref" path="translation.profile13.xml" />
+        <exclude domain="sharedpref" path="translation.profile14.xml" />
+        <exclude domain="sharedpref" path="translation.profile15.xml" />
+        <exclude domain="sharedpref" path="translation.profile16.xml" />
+        <exclude domain="sharedpref" path="translation.profile17.xml" />
+        <exclude domain="sharedpref" path="translation.profile18.xml" />
+        <exclude domain="sharedpref" path="translation.profile19.xml" />
+        <exclude domain="sharedpref" path="translation.profile20.xml" />
+        <exclude domain="sharedpref" path="translation.profile21.xml" />
+        <exclude domain="sharedpref" path="translation.profile22.xml" />
+        <exclude domain="sharedpref" path="translation.profile23.xml" />
+        <exclude domain="sharedpref" path="translation.profile24.xml" />
+        <exclude domain="sharedpref" path="translation.profile25.xml" />
+        <exclude domain="sharedpref" path="translation.profile26.xml" />
+        <exclude domain="sharedpref" path="translation.profile27.xml" />
+        <exclude domain="sharedpref" path="translation.profile28.xml" />
+        <exclude domain="sharedpref" path="translation.profile29.xml" />
+        <exclude domain="sharedpref" path="translation.profile30.xml" />
+        <exclude domain="sharedpref" path="translation.profile31.xml" />
+        <exclude domain="sharedpref" path="translation.profile32.xml" />
+        <exclude domain="sharedpref" path="translation.profile33.xml" />
+        <exclude domain="sharedpref" path="translation.profile34.xml" />
+        <exclude domain="sharedpref" path="translation.profile35.xml" />
+        <exclude domain="sharedpref" path="translation.profile36.xml" />
+        <exclude domain="sharedpref" path="translation.profile37.xml" />
+        <exclude domain="sharedpref" path="translation.profile38.xml" />
+        <exclude domain="sharedpref" path="translation.profile39.xml" />
+        <exclude domain="sharedpref" path="translation.profile40.xml" />
     </device-transfer>
 </data-extraction-rules>
