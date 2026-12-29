@@ -189,11 +189,11 @@ class FirstRunActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (step > STEP_LANGUAGE) show(steps.last { it < step }) else @Suppress("DEPRECATION") super.onBackPressed()
+        steps.lastOrNull { it < step }?.let(::show) ?: @Suppress("DEPRECATION") super.onBackPressed()
     }
 
-    /** The steps there are for this phone, in their order */
-    private val steps get() = if (Embedded.on) listOfNotNull(STEP_LANGUAGE, STEP_DICTIONARIES, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
+    /** The steps there are for this phone, in their order. In Kikitori the languages are chosen before, unless it's all set up again */
+    private val steps get() = if (Embedded.on) listOfNotNull(STEP_LANGUAGE.takeIf { intent.getIntExtra(KEY_STEP, STEP_LANGUAGE) == STEP_LANGUAGE }, STEP_DICTIONARIES, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
     else listOfNotNull(STEP_LANGUAGE, STEP_DICTIONARIES, STEP_SERVICE, STEP_TRY, STEP_MORE.takeIf { hasMore }, STEP_ANKI.takeIf { asksAnki })
 
     private fun after(step: Int) = steps.first { it > step }

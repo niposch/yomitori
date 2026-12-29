@@ -18,6 +18,7 @@ import de.niposch.yomitori.language.Language
 import de.niposch.yomitori.settings.Profiles
 import de.niposch.yomitori.settings.SettingsFile
 import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.Callable
@@ -131,19 +132,27 @@ object HandOver {
         val app = context.applicationContext
         DictionaryWorker.executor.submit(Callable {
             val dictionaries = DictionaryDb.get(app)
-            if (offer.titles.isNotEmpty()) read(app, offer.from, DICTIONARIES) { input ->
-                dictionaries.importCollection(input) { read -> if (offer.bytes > 0) progress((read.toFloat() / offer.bytes).coerceIn(0f, 0.95f)) }
+            val before = dictionaries.dictionaries().mapTo(HashSet()) { it.title }
+            try {
+                if (offer.titles.isNotEmpty()) read(app, offer.from, DICTIONARIES) { input ->
+                    dictionaries.importCollection(input) { read -> if (offer.bytes > 0) progress((read.toFloat() / offer.bytes).coerceIn(0f, 0.95f)) }
+                }
+                // A stream that ends early can look like one that's complete
+                val here = dictionaries.intact().mapTo(HashSet()) { it.title }
+                val missing = offer.titles.filter { it !in here }
+                if (missing.isNotEmpty()) throw IOException("Didn't arrive: ${missing.joinToString(", ")}")
+                takeSettings(app, offer.from)
+            } catch (e: Exception) {
+                // All or nothing: with only the dictionaries it would look set up, and not be offered again
+                for (dictionary in dictionaries.dictionaries()) if (dictionary.title in offer.titles && dictionary.title !in before) dictionaries.delete(dictionary.id)
+                throw e
             }
-            // A stream that ends early can look like one that's complete
-            val here = dictionaries.intact().mapTo(HashSet()) { it.title }
-            val missing = offer.titles.filter { it !in here }
-            if (missing.isNotEmpty()) throw IOException("Didn't arrive: ${missing.joinToString(", ")}")
-            takeSettings(app, offer.from)
             for ((name, file) in extras(app)) if (offer.extras?.containsKey(name) == true && !file.isFile) {
                 // Without one of them it's downloaded again, when it's asked for
                 runCatching { takeExtra(app, offer, name, file) }.onFailure { Log.w(TAG, "Couldn't take $name", it) }
             }
             if (move) call(app, offer.from, TAKEN, Bundle().apply { putStringArray(TITLES, offer.titles.toTypedArray()) })
+                ?: throw IOException("Kikitori didn't answer")
             progress(1f)
         }).let { future ->
             try {
@@ -192,6 +201,7 @@ object HandOver {
         val dictionaries = DictionaryDb.get(context)
         for (dictionary in dictionaries.dictionaries()) if (dictionary.title in titles) dictionaries.delete(dictionary.id)
         for (language in Language.ALL) OfflineExamples.remove(context, language)
+        GrammarData.file(context).delete()
         Sharing.mirrored(context, starters)
         Sharing.choose(context, own = false)
     }
@@ -208,7 +218,8 @@ object HandOver {
     private fun read(context: Context, name: String, what: String, with: (InputStream) -> Unit) {
         val pipe = context.contentResolver.openFileDescriptor(uri(name, what), "r") ?: throw IOException("Nothing from $name")
         ParcelFileDescriptor.AutoCloseInputStream(pipe).use { input ->
-            with(input)
+            // Who reads a zip in it closes it
+            with(object : FilterInputStream(input) { override fun close() = Unit })
             // A zip's end isn't the pipe's
             val rest = ByteArray(1 shl 16)
             while (input.read(rest) >= 0) Unit

@@ -796,7 +796,8 @@ class MainActivity : Activity() {
         })
         list.addView(pageRow(getString(R.string.font_size_title), getString(R.string.font_size_value, DictionarySettings(this).fontSize)) { chooseTextSize() })
         val prefs = profilePreferences(LookupActivity.PREFS)
-        list.addView(Switch(this).apply {
+        // Kikitori pauses its own video
+        if (!Embedded.on) list.addView(Switch(this).apply {
             setText(R.string.pause_media)
             setTextAppearance(R.style.Yomitori_Text_Medium)
             val pad = (16 * resources.displayMetrics.density).toInt()
