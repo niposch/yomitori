@@ -63,14 +63,14 @@ internal object VideoWords {
         val found = lines.indices.toList().parallelStream().map { i -> splitter.words(lines[i]).filter { !it.name }.map { i to it } }.collect(Collectors.toList()).flatten()
         val knowledge = knowledge(context)
         return Bundle().apply {
-            putBoolean("ANKI", knowledge.anki)
-            putIntArray("LINES", found.map { it.first }.toIntArray())
-            putIntArray("STARTS", found.map { it.second.start }.toIntArray())
-            putIntArray("ENDS", found.map { it.second.end }.toIntArray())
-            putStringArray("WORDS", found.map { it.second.expression }.toTypedArray())
-            putStringArray("READINGS", found.map { it.second.reading }.toTypedArray())
-            putIntArray("RANKS", found.map { it.second.rank ?: 0 }.toIntArray())
-            putIntArray("STATES", found.map { (i, word) -> knowledge.of(lines[i], word) }.toIntArray())
+            putBoolean(Protocol.Key.ANKI, knowledge.anki)
+            putIntArray(Protocol.Key.LINES, found.map { it.first }.toIntArray())
+            putIntArray(Protocol.Key.STARTS, found.map { it.second.start }.toIntArray())
+            putIntArray(Protocol.Key.ENDS, found.map { it.second.end }.toIntArray())
+            putStringArray(Protocol.Key.WORDS, found.map { it.second.expression }.toTypedArray())
+            putStringArray(Protocol.Key.READINGS, found.map { it.second.reading }.toTypedArray())
+            putIntArray(Protocol.Key.RANKS, found.map { it.second.rank ?: 0 }.toIntArray())
+            putIntArray(Protocol.Key.STATES, found.map { (i, word) -> knowledge.of(lines[i], word) }.toIntArray())
         }
     }
 
@@ -79,7 +79,7 @@ internal object VideoWords {
         if (words.size != readings.size || words.size > MOST_MEANINGS) return null
         val translator = Dictionaries(context, language).translator
         return Bundle().apply {
-            putStringArray("MEANINGS", Array(words.size) { i ->
+            putStringArray(Protocol.Key.MEANINGS, Array(words.size) { i ->
                 translator.lookUpWord(words[i], readings[i])?.terms?.firstOrNull()?.entries.orEmpty()
                     .firstNotNullOfOrNull { Meanings.usual(Meanings.senses(it.glossary)) }?.let(Meanings::brief).orEmpty()
             })
@@ -104,13 +104,13 @@ internal object VideoWords {
         val known = settings.knownGrammar
         val found: List<Pair<Int, Grammar.Found>> = lines.indices.toList().parallelStream().map { i -> finder.notable(lines[i], known).map { i to it } }.collect(Collectors.toList()).flatten()
         return Bundle().apply {
-            putIntArray("LINES", found.map { it.first }.toIntArray())
-            putIntArray("STARTS", found.map { it.second.start }.toIntArray())
-            putIntArray("ENDS", found.map { it.second.end }.toIntArray())
-            putStringArray("IDS", found.map { it.second.point.id }.toTypedArray())
-            putStringArray("NAMES", found.map { it.second.point.name }.toTypedArray())
-            putStringArray("MEANINGS", found.map { it.second.point.brief }.toTypedArray())
-            putIntArray("LEVELS", found.map { it.second.point.level ?: 0 }.toIntArray())
+            putIntArray(Protocol.Key.LINES, found.map { it.first }.toIntArray())
+            putIntArray(Protocol.Key.STARTS, found.map { it.second.start }.toIntArray())
+            putIntArray(Protocol.Key.ENDS, found.map { it.second.end }.toIntArray())
+            putStringArray(Protocol.Key.IDS, found.map { it.second.point.id }.toTypedArray())
+            putStringArray(Protocol.Key.NAMES, found.map { it.second.point.name }.toTypedArray())
+            putStringArray(Protocol.Key.MEANINGS, found.map { it.second.point.brief }.toTypedArray())
+            putIntArray(Protocol.Key.LEVELS, found.map { it.second.point.level ?: 0 }.toIntArray())
         }
     }
 

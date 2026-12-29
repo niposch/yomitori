@@ -36,31 +36,31 @@ class LookUpTextActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(MAX_TEXT)
-        if (intent.action != ACTION) return finish()
-        val fit = LookUpVersion(BuildConfig.LOOKUP_MIN_VERSION, BuildConfig.LOOKUP_VERSION).fit(intent.getIntExtra(EXTRA_VERSION, 1))
+        if (intent.action != Protocol.LOOK_UP) return finish()
+        val fit = LookUpVersion(Protocol.OLDEST, Protocol.NEWEST).fit(intent.getIntExtra(Protocol.Extra.VERSION, 1))
         if (fit != LookUpVersion.Fit.UNDERSTOOD) return askToUpdate(fit)
         if (text.isNullOrBlank()) return setUp()
         // The text's language says whose settings to use; without it, or in Japanese before there were others, the app's
         val sender = referrer?.takeIf { it.scheme == "android-app" }?.host
-        val said = intent.getStringExtra(EXTRA_LANGUAGE)?.take(MAX_TIME)
+        val said = intent.getStringExtra(Protocol.Extra.LANGUAGE)?.take(MAX_TIME)
         val profile = if (said == null) null else {
             val language = Language.find(said) ?: return tellUnknown(said)
             Profiles(this).forLanguage(language.code, sender) ?: return offerLanguages(listOf(language))
         }
-        val offset = intent.getIntExtra(EXTRA_OFFSET, 0).coerceIn(text.indices)
+        val offset = intent.getIntExtra(Protocol.Extra.OFFSET, 0).coerceIn(text.indices)
         val block = TextBlock(text, bounds(), characters(text.length), selection = offset..offset)
-        val picture = uri(EXTRA_PICTURE)
-        val audio = uri(EXTRA_AUDIO)
+        val picture = uri(Protocol.Extra.PICTURE)
+        val audio = uri(Protocol.Extra.AUDIO)
         val frame = CompletableFuture<Bitmap?>()
         val sound = CompletableFuture<RecordedAudio?>()
         CaptureStore.showMoment(
             block, sender,
             ScreenSource(
-                title = intent.getStringExtra(EXTRA_TITLE)?.take(MAX_LINE)?.ifBlank { null },
-                url = intent.getStringExtra(EXTRA_URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.take(MAX_LINE),
-                playbackTime = intent.getStringExtra(EXTRA_PLAYBACK_TIME)?.take(MAX_TIME),
+                title = intent.getStringExtra(Protocol.Extra.TITLE)?.take(MAX_LINE)?.ifBlank { null },
+                url = intent.getStringExtra(Protocol.Extra.URL)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.take(MAX_LINE),
+                playbackTime = intent.getStringExtra(Protocol.Extra.PLAYBACK_TIME)?.take(MAX_TIME),
             ),
-            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(EXTRA_HIDE_STATUS_BAR, false), more(), onMore()),
+            Moment(frame.takeIf { picture != null }, sound.takeIf { audio != null }, intent.getBooleanExtra(Protocol.Extra.HIDE_STATUS_BAR, false), more(), onMore()),
             profile,
         )
         startActivity(LookupActivity.intent(this))
@@ -85,7 +85,7 @@ class LookUpTextActivity : Activity() {
 
     /** No text, but a language, or several with commas between them: whether Yomitori can look up their words, and else what it takes for that */
     private fun setUp() {
-        val languages = intent.getStringExtra(EXTRA_LANGUAGE).orEmpty().take(MAX_LINE).split(',').mapNotNull { Language.find(it.trim()) }.distinct().ifEmpty { return finish() }
+        val languages = intent.getStringExtra(Protocol.Extra.LANGUAGE).orEmpty().take(MAX_LINE).split(',').mapNotNull { Language.find(it.trim()) }.distinct().ifEmpty { return finish() }
         val missing = languages.filter { language ->
             val profile = Profiles(this).forLanguage(language.code, null)
             profile == null || !DictionaryDb.get(this).hasWords(profile = profile)
@@ -123,7 +123,7 @@ class LookUpTextActivity : Activity() {
             for (language in languages) Languages.learn(this, language)
         }
         // Said by the app that asks, or else the phone's
-        TargetLanguage.find(intent.getStringExtra(EXTRA_SPEAKS)?.take(MAX_TIME))?.let { main ->
+        TargetLanguage.find(intent.getStringExtra(Protocol.Extra.SPEAKS)?.take(MAX_TIME))?.let { main ->
             Languages.speak(this, Languages.reading(this).filter { it.language in languages }, main.code)
         }
         startActivity(setup)
@@ -144,7 +144,7 @@ class LookUpTextActivity : Activity() {
             ?: getString(R.string.lookup_other_app)
         val own = fit == LookUpVersion.Fit.YOMITORI_TOO_OLD
         val update = if (own) Intent(this, UpdateActivity::class.java)
-        else Intent(ACTION_CHECK_UPDATE).setPackage(sender).takeIf { sender != null && it.resolveActivity(packageManager) != null }
+        else Intent(Protocol.CHECK_UPDATE).setPackage(sender).takeIf { sender != null && it.resolveActivity(packageManager) != null }
         AlertDialog.Builder(this, R.style.Yomitori_Dialog)
             .setTitle(getString(R.string.lookup_update_title, if (own) getString(R.string.app_name) else name))
             .setMessage(getString(if (own) R.string.lookup_update_own else R.string.lookup_update_other, name))
@@ -155,19 +155,19 @@ class LookUpTextActivity : Activity() {
     }
 
     private fun bounds(): Rect {
-        val at = intent.getIntArrayExtra(EXTRA_TEXT_BOUNDS)?.takeIf { it.size == 4 } ?: return Rect()
+        val at = intent.getIntArrayExtra(Protocol.Extra.TEXT_BOUNDS)?.takeIf { it.size == 4 } ?: return Rect()
         return Rect(at[0], at[1], at[2], at[3])
     }
 
-    private fun more(): List<Rect> = intent.getIntArrayExtra(EXTRA_MORE_BOUNDS)?.takeIf { it.size % 4 == 0 && it.size <= 4 * MAX_MORE }
+    private fun more(): List<Rect> = intent.getIntArrayExtra(Protocol.Extra.MORE_BOUNDS)?.takeIf { it.size % 4 == 0 && it.size <= 4 * MAX_MORE }
         ?.toList()?.chunked(4) { Rect(it[0], it[1], it[2], it[3]) }.orEmpty()
 
-    private fun onMore(): PendingIntent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(EXTRA_ON_MORE, PendingIntent::class.java)
-    else @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_ON_MORE)
+    private fun onMore(): PendingIntent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(Protocol.Extra.ON_MORE, PendingIntent::class.java)
+    else @Suppress("DEPRECATION") intent.getParcelableExtra(Protocol.Extra.ON_MORE)
 
     /** Where each character is, four numbers each; null for those with no room, and all if there aren't as many as characters */
     private fun characters(count: Int): List<RectF?>? {
-        val at = intent.getIntArrayExtra(EXTRA_CHARACTER_BOUNDS)?.takeIf { it.size == count * 4 } ?: return null
+        val at = intent.getIntArrayExtra(Protocol.Extra.CHARACTER_BOUNDS)?.takeIf { it.size == count * 4 } ?: return null
         return List(count) { i ->
             RectF(at[i * 4].toFloat(), at[i * 4 + 1].toFloat(), at[i * 4 + 2].toFloat(), at[i * 4 + 3].toFloat()).takeUnless { it.isEmpty }
         }
@@ -208,25 +208,6 @@ class LookUpTextActivity : Activity() {
 
     companion object {
         private const val TAG = "YomitoriLookUpText"
-        const val ACTION = "de.niposch.yomitori.action.LOOK_UP"
-        private const val EXTRA = "de.niposch.yomitori.extra."
-        private const val ACTION_CHECK_UPDATE = "de.niposch.action.CHECK_UPDATE"
-        const val EXTRA_VERSION = EXTRA + "VERSION"
-        const val EXTRA_LANGUAGE = EXTRA + "LANGUAGE"
-        const val EXTRA_SPEAKS = EXTRA + "SPEAKS"
-        const val EXTRA_OFFSET = EXTRA + "OFFSET"
-        const val EXTRA_TITLE = EXTRA + "TITLE"
-        const val EXTRA_URL = EXTRA + "URL"
-        const val EXTRA_PLAYBACK_TIME = EXTRA + "PLAYBACK_TIME"
-        const val EXTRA_TEXT_BOUNDS = EXTRA + "TEXT_BOUNDS"
-        const val EXTRA_CHARACTER_BOUNDS = EXTRA + "CHARACTER_BOUNDS"
-        const val EXTRA_HIDE_STATUS_BAR = EXTRA + "HIDE_STATUS_BAR"
-        const val EXTRA_MORE_BOUNDS = EXTRA + "MORE_BOUNDS"
-        const val EXTRA_ON_MORE = EXTRA + "ON_MORE"
-        const val EXTRA_X = EXTRA + "X"
-        const val EXTRA_Y = EXTRA + "Y"
-        const val EXTRA_PICTURE = EXTRA + "PICTURE"
-        const val EXTRA_AUDIO = EXTRA + "AUDIO"
         private const val MAX_TEXT = 2_000
         private const val MAX_LINE = 1_000
         private const val MAX_TIME = 20

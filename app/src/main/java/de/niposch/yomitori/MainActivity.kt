@@ -662,7 +662,6 @@ class MainActivity : Activity() {
     }
 
     /** Kikitori's page with the choice of whose dictionaries it uses */
-    private val ACTION_KIKITORI_DICTIONARIES = "de.niposch.kikitori.action.DICTIONARIES"
 
     /** The page showing */
     private var page: Page = Page.SETTINGS
@@ -816,7 +815,7 @@ class MainActivity : Activity() {
     private fun addSharing(list: LinearLayout) {
         val other = HandOver.other(this) ?: return
         val row = pageRow(getString(R.string.sharing_title), getString(R.string.sharing_asking)) {
-            open(Intent(ACTION_KIKITORI_DICTIONARIES).setPackage(other))
+            open(Intent(Protocol.KIKITORI_DICTIONARIES).setPackage(other))
         }
         list.addView(row)
         val place = list.indexOfChild(row)
@@ -827,7 +826,7 @@ class MainActivity : Activity() {
                 list.removeViewAt(place)
                 // One from before it could be separate always uses Yomitori's
                 list.addView(pageRow(getString(R.string.sharing_title), getString(if (offer?.own == true) R.string.sharing_separate else R.string.sharing_shared)) {
-                    if (offer != null) open(Intent(ACTION_KIKITORI_DICTIONARIES).setPackage(offer.from))
+                    if (offer != null) open(Intent(Protocol.KIKITORI_DICTIONARIES).setPackage(offer.from))
                 }, place)
             }
         }

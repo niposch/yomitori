@@ -34,3 +34,32 @@ jobs:
           name: yomitori-debug
           path: out/yomitori-debug.apk
           retention-days: 7
+
+  # Kikitori is built from this source too (docs/embedding.md): a change it can't work with fails here, and not
+  # in Kikitori some day. Where both need a change, a branch of the same name in Kikitori is taken instead of its main
+  kikitori:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - name: Get Kikitori, with this Yomitori in it
+        run: |
+          kikitori=https://github.com/niposch/kikitori
+          git ls-remote --exit-code --heads "$kikitori" "refs/heads/$BRANCH" > /dev/null || BRANCH=main
+          echo "Kikitori's branch $BRANCH"
+          git clone --depth 1 --branch "$BRANCH" --recurse-submodules --shallow-submodules "$kikitori" .
+          if [ ! -e immersion/engine/build.gradle ]; then echo "::notice::This Kikitori has no Yomitori in it yet"; exit 0; fi
+          git -C yomitori fetch --depth 1 origin "$GITHUB_SHA"
+          git -C yomitori checkout --detach FETCH_HEAD
+          echo "BUILD=yes" >> "$GITHUB_ENV"
+      - if: env.BUILD == 'yes'
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: env.BUILD == 'yes'
+        name: Test and compile
+        run: |
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;21.0.6113669" > /dev/null
+          ./gradlew --no-daemon :immersion:testDebugUnitTest :smarttubetv:assembleStmobileDebug

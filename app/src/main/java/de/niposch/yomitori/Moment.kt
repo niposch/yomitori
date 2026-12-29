@@ -25,7 +25,7 @@ class Moment(
     /** Whether a tap at [x], [y] was on more of the app's text, which has been told of it */
     fun tapped(context: Context, x: Int, y: Int): Boolean {
         val app = onMore?.takeIf { more.any { it.contains(x, y) } } ?: return false
-        return runCatching { app.send(context, 0, Intent().putExtra(LookUpTextActivity.EXTRA_X, x).putExtra(LookUpTextActivity.EXTRA_Y, y)) }.isSuccess
+        return runCatching { app.send(context, 0, Intent().putExtra(Protocol.Extra.X, x).putExtra(Protocol.Extra.Y, y)) }.isSuccess
     }
 
     /** Asked on the main thread as a card is added, long after it was sent: hardly waited for */

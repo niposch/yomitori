@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import de.niposch.yomitori.Embedded
 import de.niposch.yomitori.GrammarData
+import de.niposch.yomitori.Protocol
 import de.niposch.yomitori.anki.AnkiSettings
 import de.niposch.yomitori.anki.OfflineExamples
 import de.niposch.yomitori.dictionary.DictionaryDb
@@ -48,13 +49,11 @@ object HandOver {
     private const val STARTERS = "STARTERS"
 
     private const val TAG = "YomitoriHandOver"
-    private const val YOMITORI = "de.niposch.yomitori"
-    private const val KIKITORI = "de.niposch.kikitori"
 
     /** SHA-256 of the certificates the published apps are signed with (each one's release workflow has its own) */
     private val CERTIFICATES = mapOf(
-        YOMITORI to "ab39d3444d2dd92293b59d648ca630a1791bf8e7ad3e7afc03b56b9e6060cb64",
-        KIKITORI to "f6c41a825f8309b934265c5e59a6efd6aed7e29492047a4f4092ae8c02dfa8c9",
+        Protocol.YOMITORI to "ab39d3444d2dd92293b59d648ca630a1791bf8e7ad3e7afc03b56b9e6060cb64",
+        Protocol.KIKITORI to "f6c41a825f8309b934265c5e59a6efd6aed7e29492047a4f4092ae8c02dfa8c9",
     )
 
     /** What the other app has: its dictionaries' [titles], [bytes] big, whether words can be looked up, its deck, and whether Kikitori manages its [own] */
@@ -65,9 +64,9 @@ object HandOver {
 
     /** The other app's names, the build of this one's kind first */
     private fun others(context: Context): List<String> {
-        val other = if (Embedded.on) YOMITORI else KIKITORI
-        val both = listOf(other, "$other.debug")
-        return if (context.packageName.endsWith(".debug")) both.reversed() else both
+        val other = if (Embedded.on) Protocol.YOMITORI else Protocol.KIKITORI
+        val both = listOf(other, other + Protocol.DEBUG)
+        return if (context.packageName.endsWith(Protocol.DEBUG)) both.reversed() else both
     }
 
     /** Whether [name] is the other app, and not one that only calls itself that */
