@@ -387,6 +387,7 @@ object ScreenTextReader {
             return
         }
         val inWeb = web || node.className == ScreenSourceCollector.WEB_VIEW
+        val children = if (inWeb) node.children.map(::withBase) else node.children
         val inLink = node.linkUrl ?: link
         val text = node.shownText
         // A link around an image named after its file is described by that name too
@@ -402,10 +403,10 @@ object ScreenTextReader {
         // among them is a node with its own pieces in it, which are the paragraph's too. An
         // element with blocks in it as well has each run of pieces in a line between them as a
         // paragraph's (an Anki card's word, <ruby>聞</ruby>こえる, before the <div> of its meaning).
-        val pieces = inWeb && text.isNullOrBlank() && node.children.isNotEmpty() && node.children.all(::isPiece)
+        val pieces = inWeb && text.isNullOrBlank() && children.isNotEmpty() && children.all(::isPiece)
         val childLines = when {
             pieces && lines != null -> lines
-            pieces && node.children.size > 1 -> out.size
+            pieces && children.size > 1 -> out.size
             else -> null
         }
         // A link's description only repeats its pieces' text
@@ -420,11 +421,69 @@ object ScreenTextReader {
         }
         val runs = inWeb && text.isNullOrBlank() && !pieces
         var run: Int? = null
-        for (child in node.children) {
-            val inRun = runs && isPiece(child) && inLine(child)
-            if (!inRun) run = null else if (run == null) run = out.size
-            collect(child, out, source, toolbar, labels, sections, inWeb, if (runs) run else childLines, inLink)
+        var before: RawNode? = null
+        for (child in children) {
+            val inRun = if (inWeb) runs && isPiece(child) && inLine(child) else isWord(child)
+            if (!inRun) run = null else if (run == null || (!inWeb && !wordsReadOn(before!!, child, node.box))) run = out.size
+            before = child
+            collect(child, out, source, toolbar, labels, sections, inWeb, if (runs || !inWeb) run else childLines, inLink)
         }
+    }
+
+    /**
+     * A <ruby> whose text the page has in elements of its own (a <span> to tap for each word or
+     * letter, <ruby><span>仕</span><span>組</span><rt>しく</rt></ruby>), with that text as its own, as
+     * Chrome reports a plain <ruby>: its reading is over all of it. Not with a link in it.
+     */
+    private fun withBase(node: RawNode): RawNode {
+        if (node.rubyReading == null || !node.text.isNullOrBlank() || node.children.isEmpty() || node.any { it.linkUrl != null }) return node
+        val base = leaves(node).filter { !it.text.isNullOrEmpty() }
+        if (base.isEmpty()) return node
+        val text = base.joinToString("") { it.text!! }
+        val characters = base.flatMap { leaf -> leaf.text!!.indices.map { leaf.characters?.getOrNull(it) } }
+        var start = 0
+        var selection: IntRange? = null
+        for (leaf in base) {
+            selection = joined(selection, leaf.selection, start)
+            start += leaf.text!!.length
+        }
+        return node.copy(text = text, characters = characters.takeIf { c -> c.any { it != null } }, selection = selection, children = emptyList())
+    }
+
+    private fun leaves(node: RawNode): List<RawNode> = if (node.children.isEmpty()) listOf(node) else node.children.flatMap(::leaves)
+
+    /** What's selected [before] a piece and in it ([selection], the piece's text starting at [start]): both if the one goes on in the other, else the first */
+    private fun joined(before: IntRange?, selection: IntRange?, start: Int): IntRange? {
+        val here = selection?.let { (it.first + start)..(it.last + start) } ?: return before
+        return if (before == null) here else if (before.last + 1 == here.first) before.first..here.last else before
+    }
+
+    /**
+     * Outside a web page, a view with a single line of Japanese, as an app has that shows a
+     * sentence as a view for each word (or letter) to tap
+     */
+    private fun isWord(node: RawNode): Boolean {
+        val text = node.text ?: return false
+        if (!node.visible || node.children.isNotEmpty() || node.editable || node.className?.contains("Button") == true) return false
+        if (text.none(Japanese::isJapanese)) return false
+        val known = node.characters?.takeIf { it.size == text.length }?.filterNotNull().orEmpty()
+        return known.isNotEmpty() && known.all { it.top == known[0].top && it.bottom == known[0].bottom }
+    }
+
+    /**
+     * Whether [b] goes on with [a]'s sentence, both views with a word ([isWord]) in a view with the
+     * box [parent]: as letters of one text do, not as a row of buttons or a table of kana, whose
+     * texts are further apart. On the same row, their letters as high and nearly touching; or [b]
+     * at the left of the next row, there having been no room for it after [a].
+     */
+    private fun wordsReadOn(a: RawNode, b: RawNode, parent: Box): Boolean {
+        val last = a.characters!!.last { it != null }!!
+        val first = b.characters!!.first { it != null }!!
+        val size = minOf(last.height, first.height)
+        if (abs(last.height - first.height) > size / 10) return false
+        if (abs(last.top - first.top) <= size / 10) return abs(first.left - last.right) <= size / 4
+        val room = parent.right - a.box.right
+        return first.top >= last.bottom - size / 4 && first.top - last.bottom <= size * 3 / 4 && b.box.left - parent.left <= size && room < b.box.width
     }
 
     /** A web page's <br> */
@@ -434,9 +493,13 @@ object ScreenTextReader {
     private fun inLine(node: RawNode) =
         node.extras[RawNode.CHROME_ROLE] in INLINE_ROLES || node.extras[RawNode.CHROME_DISPLAY]?.startsWith("inline") == true
 
-    /** Plain text with nothing in it: not a link, a button or a field */
-    private fun isLine(node: RawNode) =
-        node.visible && node.children.isEmpty() && !node.shownText.isNullOrBlank() && !node.clickable && !node.editable
+    /**
+     * Plain text with nothing in it: not a link, a button or a field. Text in a line can be tapped
+     * all the same: a page for learners has every word, or every letter, in a <span> of its own
+     * that does something when tapped, which is no reason to take its text apart.
+     */
+    private fun isLine(node: RawNode) = node.visible && node.children.isEmpty() && !node.shownText.isNullOrBlank() && !node.editable &&
+        (!node.clickable || node.extras[RawNode.CHROME_ROLE] in INLINE_ROLES || node.extras[RawNode.CHROME_DISPLAY] == "inline")
 
     /**
      * A line, or a link or an element in a line (<sup>, <span>) with only pieces in it (its text
@@ -450,10 +513,10 @@ object ScreenTextReader {
             node.children.isNotEmpty() && node.children.all(::isPiece))
 
     /**
-     * Joins the [lines] of one element into a block, if they read on from each other ([readsOn]):
-     * each line within three quarters of a character of the next (the next column of a bubble, the
+     * Joins the [lines] of one element into a block, as far as they read on from each other
+     * ([readsOn]), a new one starting where they don't: each line within three quarters of a character of the next (the next column of a bubble, the
      * next row; mokuro sets a column in a smaller font where it's narrower), so paragraphs, a line
-     * apart, stay apart. If none knows where its characters are, they stay as they are.
+     * apart, stay apart. If none of a block's knows where its characters are, they stay as they are.
      *
      * Lines the page [placed] one by one (each an inline-block) are where the page put them, as
      * mokuro's reader puts each line of a bubble where it found it in the picture: those are a
@@ -469,13 +532,27 @@ object ScreenTextReader {
      * anywhere in the element. Without the lines around it, it goes.
      */
     private fun joinLines(lines: List<ScreenBlock>, placed: Boolean = false): List<ScreenBlock> {
-        val shown = lines.filter { it.text.isNotBlank() }
-        if (shown.size < 2) return shown
-        val known = shown.flatMap { it.characters.orEmpty().filterNotNull() }
-        if (known.isEmpty()) return shown
+        val known = lines.filter { it.text.isNotBlank() }.flatMap { it.characters.orEmpty().filterNotNull() }
+        if (known.isEmpty()) return lines.filter { it.text.isNotBlank() }
         val size = known.map { minOf(it.width, it.height) }.sorted()[known.size / 2]
         val slack = if (placed) size * 3 / 2 else size * 3 / 4
-        if (!shown.zipWithNext().all { (a, b) -> readsOn(a.bounds.toBoxF(), b.bounds.toBoxF(), slack) }) return shown
+        val stretches = mutableListOf<MutableList<ScreenBlock>>()
+        var before: ScreenBlock? = null
+        for (line in lines) {
+            val blank = line.text.isBlank()
+            val on = blank || before?.let { readsOn(it.bounds.toBoxF(), line.bounds.toBoxF(), slack) } == true
+            if (stretches.isEmpty() || !on) stretches += mutableListOf<ScreenBlock>()
+            stretches.last() += line
+            if (!blank) before = line
+        }
+        return stretches.flatMap { joinStretch(it, size) }
+    }
+
+    /** [joinLines]' lines that read on from each other, as one block; [size]: a character's */
+    private fun joinStretch(stretch: List<ScreenBlock>, size: Float): List<ScreenBlock> {
+        val lines = stretch.dropWhile { it.text.isBlank() }.dropLastWhile { it.text.isBlank() }
+        val shown = lines.filter { it.text.isNotBlank() }
+        if (shown.size < 2 || shown.all { it.characters == null }) return shown
         val text = StringBuilder()
         val joined = mutableListOf<BoxF?>()
         var selection: IntRange? = null
@@ -497,8 +574,7 @@ object ScreenTextReader {
                 text.append(' ')
                 joined += null
             }
-            // The first selected: a selection is in one view
-            if (selection == null) selection = line.selection?.let { (it.first + text.length)..(it.last + text.length) }
+            selection = joined(selection, line.selection, text.length)
             line.rubies.mapTo(rubies) { it.copy(start = it.start + text.length, end = it.end + text.length) }
             line.links.mapTo(links) { it.copy(start = it.start + text.length, end = it.end + text.length) }
             text.append(line.text)
