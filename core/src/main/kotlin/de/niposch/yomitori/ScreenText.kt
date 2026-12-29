@@ -222,7 +222,10 @@ object ScreenTextReader {
             }
         }
         val joined = blocks.indices.groupBy { shown[it].lines ?: -1 - it }.values.flatMap { group ->
-            joinLines(group.map(blocks::get), placed = group.all { shown[it].node.extras[RawNode.CHROME_DISPLAY] == "inline-block" })
+            joinLines(
+                group.map(blocks::get), placed = group.all { shown[it].node.extras[RawNode.CHROME_DISPLAY] == "inline-block" },
+                inLine = group.all { inLine(shown[it].node) },
+            ).mapNotNull { onPage(it, shown[group[0]].page) }
         }
         return ScreenText(joined, source.result(windowTitle), ignored, button)
     }
@@ -279,10 +282,11 @@ object ScreenTextReader {
      * A view with text (or, for want of it, a description). Views that are the [lines] of one web
      * page element share its number. [box] and [characters] are the view's, less what's covered.
      * [link]: the address of the web page's link it's in; [anchor]: the HTML id of the heading it's under.
+     * [page]: what the app shows of the web page it's in ([pageBox]), if it's in one.
      */
     private class Found(
         val node: RawNode, val text: String?, val description: String?, val lines: Int?, val link: String?, val anchor: String?,
-        val box: Box = node.box, val characters: List<BoxF?>? = node.characters,
+        val page: Box? = null, val box: Box = node.box, val characters: List<BoxF?>? = node.characters,
     ) {
         /**
          * What of it [covers] leave to be seen: its box cut down ([uncovered]), and no position
@@ -293,8 +297,23 @@ object ScreenTextReader {
             val box = uncovered(box, covers) ?: return null
             val characters = characters?.map { c -> c?.takeUnless { covers.any { it.contains(c.centerX, c.centerY) } } }
             if (characters != null && this.characters!!.any { it != null } && characters.all { it == null }) return null
-            return Found(node, text, description, lines, link, anchor, box, characters)
+            return Found(node, text, description, lines, link, anchor, page, box, characters)
         }
+    }
+
+    /**
+     * [block] as far as it's in [page], what its app shows of the web page it's in: its text goes on
+     * past that (the rest of a sentence), its box and its characters' places don't. Null if none of it is.
+     */
+    private fun onPage(block: ScreenBlock, page: Box?): ScreenBlock? {
+        val b = block.bounds
+        if (page == null || page.contains(b)) return block
+        if (!page.intersects(b)) return null
+        val characters = block.characters?.map { c -> c?.takeIf { page.contains(it.centerX, it.centerY) } }
+        if (characters != null && block.characters.any { it != null } && characters.all { it == null }) return null
+        return block.copy(
+            bounds = Box(maxOf(b.left, page.left), maxOf(b.top, page.top), minOf(b.right, page.right), minOf(b.bottom, page.bottom)), characters = characters,
+        )
     }
 
     /**
@@ -364,11 +383,12 @@ object ScreenTextReader {
      * [source]: the app in front's window, whose views also go there; [inToolbar]: [node] is in its
      * app bar; [labels]: which descriptions count; [sections]: the window's, which [node]'s section
      * is in, as far as it's been read; [web]: it's in a web page; [lines]: it's a line of the
-     * element with that number; [link]: it's in a web page's link to that address.
+     * element with that number; [link]: it's in a web page's link to that address; [page]: what the
+     * app shows of the web page it's in.
      */
     private fun collect(
         node: RawNode, out: MutableList<Found>, source: ScreenSourceCollector?, inToolbar: Boolean, labels: Labels, sections: Sections,
-        web: Boolean = false, lines: Int? = null, link: String? = null,
+        web: Boolean = false, lines: Int? = null, link: String? = null, page: Box? = null,
     ) {
         if (node.className == ScreenSourceCollector.WEB_VIEW) sections.anchor = null
         if (web && node.isHeading) sections.anchor = node.headingId
@@ -377,16 +397,18 @@ object ScreenTextReader {
         // A <br> among a paragraph's pieces is where its text breaks: Chrome says it's off
         // screen, as it's no wider than the cursor
         if (lines != null && isLineBreak(node)) {
-            out += Found(node, "\n", null, lines, link, sections.anchor)
+            out += Found(node, "\n", null, lines, link, sections.anchor, page)
             return
         }
         // An element of a web page off screen can have what shows in it (see RawNode): not its
         // own text, but theirs
         if (!node.visible) {
-            if (web) for (child in node.children) collect(child, out, source, inToolbar, labels, sections, web = true)
+            if (web) for (child in node.children) collect(child, out, source, inToolbar, labels, sections, web = true, page = page)
             return
         }
         val inWeb = web || node.className == ScreenSourceCollector.WEB_VIEW
+        val shownPage = page ?: pageBox(node)
+        val children = if (inWeb) node.children.map(::withBase) else node.children
         val inLink = node.linkUrl ?: link
         val text = node.shownText
         // A link around an image named after its file is described by that name too
@@ -401,15 +423,17 @@ object ScreenTextReader {
         // also cuts a paragraph into pieces around each <ruby> (今日は, 漢字, を…), and a link
         // among them is a node with its own pieces in it, which are the paragraph's too. An
         // element with blocks in it as well has each run of pieces in a line between them as a
-        // paragraph's (an Anki card's word, <ruby>聞</ruby>こえる, before the <div> of its meaning).
-        val pieces = inWeb && text.isNullOrBlank() && node.children.isNotEmpty() && node.children.all(::isPiece)
+        // paragraph's (an Anki card's word, <ruby>聞</ruby>こえる, before the <div> of its meaning),
+        // also if there's nothing but a line in those blocks (an article's date before its text).
+        val pieces = inWeb && text.isNullOrBlank() && children.isNotEmpty() && children.all(::isPiece) &&
+            !(children.any(::isBlock) && children.any(::inLine))
         val childLines = when {
             pieces && lines != null -> lines
-            pieces && node.children.size > 1 -> out.size
+            pieces && children.size > 1 -> out.size
             else -> null
         }
         // A link's description only repeats its pieces' text
-        if (hasText && childLines == null) out += Found(node, text?.takeIf { it.isNotBlank() }, description, lines, inLink, sections.anchor.takeIf { inWeb })
+        if (hasText && childLines == null) out += Found(node, text?.takeIf { it.isNotBlank() }, description, lines, inLink, sections.anchor.takeIf { inWeb }, shownPage)
         var toolbar = inToolbar
         if (source != null) {
             val view = SourceNode(
@@ -420,23 +444,124 @@ object ScreenTextReader {
         }
         val runs = inWeb && text.isNullOrBlank() && !pieces
         var run: Int? = null
-        for (child in node.children) {
-            val inRun = runs && isPiece(child) && inLine(child)
-            if (!inRun) run = null else if (run == null) run = out.size
-            collect(child, out, source, toolbar, labels, sections, inWeb, if (runs) run else childLines, inLink)
+        var before: RawNode? = null
+        // Outside a web page: whether [before] is on a row with the word before it
+        var besideOther = false
+        for (child in children) {
+            val inRun = if (inWeb) runs && isPiece(child) && inLine(child) else isWord(child)
+            val sameRow = !inWeb && inRun && run != null && besideWord(before!!, child)
+            val readsOn = inWeb || sameRow || (inRun && run != null && besideOther && nextRowOfWords(before!!, child, node.box))
+            if (!inRun) run = null else if (run == null || !readsOn) run = out.size
+            besideOther = sameRow
+            before = child
+            collect(child, out, source, toolbar, labels, sections, inWeb, if (runs || !inWeb) run else childLines, inLink, shownPage)
         }
     }
 
+    /**
+     * Where the character of [node] is, if it's an element in a line of a web page with only one:
+     * Chrome's box for it is the element's. Asking for it takes as long as for a paragraph's, and a
+     * page with every letter in an element of its own has hundreds.
+     */
+    fun onlyCharacter(node: RawNode): BoxF? =
+        node.box.takeIf { node.text?.length == 1 && !it.isEmpty && node.isInlineText }?.toBoxF()
+
+    /**
+     * What an app shows of a web page, if [node] is the WebView it's in: an app can have a WebView
+     * as high as its page in a view that scrolls, and Chrome then says all of the page shows
+     */
+    fun pageBox(node: RawNode): Box? = node.box.takeIf { node.className == ScreenSourceCollector.WEB_VIEW && !it.isEmpty }
+
+    /**
+     * A <ruby> whose text the page has in elements of its own (a <span> to tap for each word or
+     * letter, <ruby><span>仕</span><span>組</span><rt>しく</rt></ruby>), with that text as its own, as
+     * Chrome reports a plain <ruby>: its reading is over all of it. Not with a link in it.
+     */
+    private fun withBase(node: RawNode): RawNode {
+        if (node.rubyReading == null || !node.text.isNullOrBlank() || node.children.isEmpty() || node.any { it.linkUrl != null }) return node
+        val base = leaves(node).filter { !it.text.isNullOrEmpty() }
+        if (base.isEmpty()) return node
+        val text = base.joinToString("") { it.text!! }
+        val characters = base.flatMap { leaf -> leaf.text!!.indices.map { leaf.characters?.getOrNull(it) } }
+        var start = 0
+        var selection: IntRange? = null
+        for (leaf in base) {
+            selection = joined(selection, leaf.selection, start)
+            start += leaf.text!!.length
+        }
+        return node.copy(text = text, characters = characters.takeIf { c -> c.any { it != null } }, selection = selection, children = emptyList())
+    }
+
+    private fun leaves(node: RawNode): List<RawNode> = if (node.children.isEmpty()) listOf(node) else node.children.flatMap(::leaves)
+
+    /** What's selected [before] a piece and in it ([selection], the piece's text starting at [start]): both if the one goes on in the other, else the first */
+    private fun joined(before: IntRange?, selection: IntRange?, start: Int): IntRange? {
+        val here = selection?.let { (it.first + start)..(it.last + start) } ?: return before
+        return if (before == null) here else if (before.last + 1 == here.first) before.first..here.last else before
+    }
+
+    /**
+     * Outside a web page, a view with a single line of Japanese, as an app has that shows a
+     * sentence as a view for each word (or letter) to tap
+     */
+    private fun isWord(node: RawNode): Boolean {
+        val text = node.text ?: return false
+        if (!node.visible || node.children.isNotEmpty() || node.editable || node.className?.contains("Button") == true) return false
+        if (text.none(Japanese::isJapanese)) return false
+        val known = node.characters?.takeIf { it.size == text.length }?.filterNotNull().orEmpty()
+        return known.isNotEmpty() && known.all { it.top == known[0].top && it.bottom == known[0].bottom }
+    }
+
+    /**
+     * Whether [b] goes on with [a]'s sentence on the same row, both views with a word ([isWord]):
+     * their letters as high and nearly touching, as those of one text do, not apart as a row of
+     * buttons' or a table of kana's
+     */
+    private fun besideWord(a: RawNode, b: RawNode): Boolean {
+        val last = lastCharacter(a)
+        val first = firstCharacter(b)
+        val size = minOf(last.height, first.height)
+        return abs(last.height - first.height) <= size / 10 && abs(last.top - first.top) <= size / 10 && abs(first.left - last.right) <= size / 4
+    }
+
+    /**
+     * Whether [b] goes on with [a]'s sentence on the next row of the view with the box [parent]:
+     * at its left, just under [a], after which there was no room for it. Only asked after two
+     * words side by side, so a list with a text on each line isn't taken for a sentence.
+     */
+    private fun nextRowOfWords(a: RawNode, b: RawNode, parent: Box): Boolean {
+        val last = lastCharacter(a)
+        val first = firstCharacter(b)
+        val size = minOf(last.height, first.height)
+        val below = first.top - last.bottom
+        return abs(last.height - first.height) <= size / 10 && below >= -size / 4 && below <= size * 3 / 4 &&
+            first.left - parent.left <= size && parent.right - last.right < lastCharacter(b).right - first.left + size
+    }
+
+    private fun firstCharacter(word: RawNode) = word.characters!!.first { it != null }!!
+
+    private fun lastCharacter(word: RawNode) = word.characters!!.last { it != null }!!
+
     /** A web page's <br> */
     private fun isLineBreak(node: RawNode) = node.extras[RawNode.CHROME_ROLE] == "lineBreak" && node.children.isEmpty()
+
+    /** An element with lines of its own (a <div>, a <p>) */
+    private fun isBlock(node: RawNode) = node.extras[RawNode.CHROME_DISPLAY] == "block"
 
     /** Set in a line: text, a <ruby>, a <br>, or an element displayed inline (a <span>, a link), not a block or a table's cell */
     private fun inLine(node: RawNode) =
         node.extras[RawNode.CHROME_ROLE] in INLINE_ROLES || node.extras[RawNode.CHROME_DISPLAY]?.startsWith("inline") == true
 
-    /** Plain text with nothing in it: not a link, a button or a field */
-    private fun isLine(node: RawNode) =
-        node.visible && node.children.isEmpty() && !node.shownText.isNullOrBlank() && !node.clickable && !node.editable
+    /** Set in a line of a web page as text is, not as a box of its own there (an inline-block, as buttons are) */
+    private val RawNode.isInlineText get() = extras[RawNode.CHROME_ROLE] in INLINE_ROLES || extras[RawNode.CHROME_DISPLAY] == "inline"
+
+    /**
+     * Plain text with nothing in it: not a link, a button or a field. Text in a line can be tapped
+     * all the same: a page for learners has every word, or every letter, in a <span> of its own
+     * that does something when tapped, which is no reason to take its text apart.
+     */
+    private fun isLine(node: RawNode) = node.visible && node.children.isEmpty() && !node.shownText.isNullOrBlank() && !node.editable &&
+        (!node.clickable || node.isInlineText)
 
     /**
      * A line, or a link or an element in a line (<sup>, <span>) with only pieces in it (its text
@@ -453,7 +578,9 @@ object ScreenTextReader {
      * Joins the [lines] of one element into a block, if they read on from each other ([readsOn]):
      * each line within three quarters of a character of the next (the next column of a bubble, the
      * next row; mokuro sets a column in a smaller font where it's narrower), so paragraphs, a line
-     * apart, stay apart. If none knows where its characters are, they stay as they are.
+     * apart, stay apart. If they're all set in a line ([inLine]), a new block starts where one
+     * doesn't read on; else they all stay as they are then, as a table's cells do, some of which
+     * would. If none knows where its characters are, they stay as they are.
      *
      * Lines the page [placed] one by one (each an inline-block) are where the page put them, as
      * mokuro's reader puts each line of a bubble where it found it in the picture: those are a
@@ -468,20 +595,36 @@ object ScreenTextReader {
      * A <br>'s line break among them is in the text, but not where the lines are: Chrome puts it
      * anywhere in the element. Without the lines around it, it goes.
      */
-    private fun joinLines(lines: List<ScreenBlock>, placed: Boolean = false): List<ScreenBlock> {
-        val shown = lines.filter { it.text.isNotBlank() }
-        if (shown.size < 2) return shown
-        val known = shown.flatMap { it.characters.orEmpty().filterNotNull() }
-        if (known.isEmpty()) return shown
+    private fun joinLines(lines: List<ScreenBlock>, placed: Boolean = false, inLine: Boolean = false): List<ScreenBlock> {
+        val known = lines.filter { it.text.isNotBlank() }.flatMap { it.characters.orEmpty().filterNotNull() }
+        if (known.isEmpty()) return lines.filter { it.text.isNotBlank() }
         val size = known.map { minOf(it.width, it.height) }.sorted()[known.size / 2]
         val slack = if (placed) size * 3 / 2 else size * 3 / 4
-        if (!shown.zipWithNext().all { (a, b) -> readsOn(a.bounds.toBoxF(), b.bounds.toBoxF(), slack) }) return shown
+        val stretches = mutableListOf<MutableList<ScreenBlock>>()
+        var before: ScreenBlock? = null
+        for (line in lines) {
+            val blank = line.text.isBlank()
+            val on = blank || before?.let { readsOn(it.bounds.toBoxF(), line.bounds.toBoxF(), slack) } == true
+            if (stretches.isEmpty() || !on) stretches += mutableListOf<ScreenBlock>()
+            stretches.last() += line
+            if (!blank) before = line
+        }
+        if (stretches.size > 1 && !inLine) return lines.filter { it.text.isNotBlank() }
+        return stretches.flatMap { joinStretch(it, size) }
+    }
+
+    /** [joinLines]' lines that read on from each other, as one block; [size]: a character's */
+    private fun joinStretch(stretch: List<ScreenBlock>, size: Float): List<ScreenBlock> {
+        val lines = stretch.dropWhile { it.text.isBlank() }.dropLastWhile { it.text.isBlank() }
+        val shown = lines.filter { it.text.isNotBlank() }
+        if (shown.size < 2) return shown
         val text = StringBuilder()
         val joined = mutableListOf<BoxF?>()
         var selection: IntRange? = null
         val rubies = mutableListOf<Ruby>()
         val links = mutableListOf<PageLink>()
         var bounds = shown[0].bounds
+        var before: Box? = null
         for (piece in lines) {
             if (piece.text.isBlank()) {
                 text.append(piece.text)
@@ -490,15 +633,17 @@ object ScreenTextReader {
             }
             val line = if (piece.characters == null && piece.isRead()) estimated(piece, size) else piece
             val first = line.text.first()
-            // A space only between two words in Latin script, never inside Japanese
-            if (text.isNotEmpty() && text.last().isLetterOrDigit() && first.isLetterOrDigit() &&
+            // A space only between two words in Latin script, never inside Japanese, nor between
+            // letters of one word (J and R of JR, an element each), which touch
+            val touches = before?.let { abs(it.top - line.bounds.top) <= size / 4 && abs(line.bounds.left - it.right) <= size / 5 } == true
+            before = line.bounds
+            if (!touches && text.isNotEmpty() && text.last().isLetterOrDigit() && first.isLetterOrDigit() &&
                 !Japanese.isJapanese(text.last()) && !Japanese.isJapanese(first)
             ) {
                 text.append(' ')
                 joined += null
             }
-            // The first selected: a selection is in one view
-            if (selection == null) selection = line.selection?.let { (it.first + text.length)..(it.last + text.length) }
+            selection = joined(selection, line.selection, text.length)
             line.rubies.mapTo(rubies) { it.copy(start = it.start + text.length, end = it.end + text.length) }
             line.links.mapTo(links) { it.copy(start = it.start + text.length, end = it.end + text.length) }
             text.append(line.text)

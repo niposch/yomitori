@@ -28,6 +28,10 @@ A change you'd notice in the app goes in a version of its own, or in the newest 
 - Fixed: the sheet sometimes opened with the word looked up before for a moment, after it was closed or another app was opened over it.
 - Fixed: a phone that lost power soon after a dictionary was added could keep a damaged one, and then no lookup worked. Dictionaries are now safely stored before they count as added, and a damaged one is left out and offered for download again.
 
+## 6.8.1
+
+- **Whole words in Todaii Japanese and similar apps**: where every word or letter of a text can be tapped by itself, as in many apps and pages for learners, Yomitori took each for a text of its own, so only single kanji could be looked up. It reads them as the sentence they are now, and takes over the furigana such a page shows. Reading a long page in such an app is quicker too.
+
 ## 6.8.0
 
 Yomitori isn't only for Japanese any more: it looks words up in 18 languages, explained in your main one. Anki is set up in the app, without a computer, and cards are short and clean. Scanning is faster and finds out the language by itself.

@@ -88,15 +88,15 @@ object AccessibilityCapture {
         val pages = windows.flatMap { (_, root) -> root.all() }.filter { it.node.className == ScreenSourceCollector.WEB_VIEW && it.node.visible && it.children.isNotEmpty() }
         val asked = pages.sumOf(::headingAbove)
         if (asked > 0) Log.d(TAG, "Looked at $asked views for the heading above the page in ${SystemClock.uptimeMillis() - searching} ms")
-        val withText = windows.flatMap { (_, root) -> root.all() }.filter { it.node.visible && !it.node.text.isNullOrBlank() }
-        for (view in withText) view.characters = characterBounds(view.info, view.node.text!!)
+        val withText = windows.flatMap { (_, root) -> root.shown() }.filter { it.node.visible && !it.node.text.isNullOrBlank() }
+        for (view in withText) view.characters = characterBounds(view.info, view.node)
         // Chrome (and its WebView) loads where a page's characters are on the first request, and
         // answers that with the whole node's bounds for each one: ask those again once it has them.
         val started = SystemClock.uptimeMillis()
         var waiting = withText.filter { ScreenTextReader.placeholder(it.characters) }
         while (waiting.isNotEmpty() && SystemClock.uptimeMillis() - started < LOAD_TIMEOUT_MS) {
             Thread.sleep(LOAD_POLL_MS)
-            for (view in waiting) view.characters = characterBounds(view.info, view.node.text!!)
+            for (view in waiting) view.characters = characterBounds(view.info, view.node)
             waiting = waiting.filter { ScreenTextReader.placeholder(it.characters) }
         }
         if (waiting.isNotEmpty()) Log.d(TAG, "${waiting.size} boxes without character positions after ${LOAD_TIMEOUT_MS} ms")
@@ -123,6 +123,17 @@ object AccessibilityCapture {
         var characters: List<BoxF?>? = null
 
         fun all(): List<Walked> = listOf(this) + children.flatMap { it.all() }
+
+        /**
+         * [all], without what's in a part of a web page its app doesn't show ([ScreenTextReader.pageBox]),
+         * where nobody can tap: each asked where its characters are takes time, and a page that has
+         * every letter in an element of its own has hundreds
+         */
+        fun shown(page: Box? = null): List<Walked> {
+            val box = page ?: ScreenTextReader.pageBox(node)
+            val inside = children.flatMap { it.shown(box) }
+            return if (box == null || box.intersects(node.box)) listOf(this) + inside else inside
+        }
 
         /** Whether it shows, or has what shows in it (RawNode) */
         fun shows() = node.visible || children.isNotEmpty()
@@ -264,9 +275,11 @@ object AccessibilityCapture {
      * them under AndroidX's names for the same request ([COMPAT_KEYS]), the framework's apps
      * under the framework's.
      */
-    private fun characterBounds(node: AccessibilityNodeInfo, text: String): List<BoxF?>? {
+    private fun characterBounds(node: AccessibilityNodeInfo, raw: RawNode): List<BoxF?>? {
+        val text = raw.text ?: return null
         val keys = listOf(FRAMEWORK_KEYS, COMPAT_KEYS).firstOrNull { it.key in node.availableExtraData } ?: return null
         if (ActiveLanguage.learned().none { it.hasText(text) }) return null
+        ScreenTextReader.onlyCharacter(raw)?.let { return listOf(it) }
         val args = Bundle().apply {
             putInt(keys.start, 0)
             putInt(keys.length, minOf(text.length, MAX_CHARACTERS))
