@@ -4362,7 +4362,7 @@ class LookupActivity : Activity() {
             val activities = context.getSystemService(ActivityManager::class.java)
             val task = activities.appTasks.firstOrNull {
                 try {
-                    it.taskInfo.taskId == left.taskId
+                    it.taskInfo?.taskId == left.taskId
                 } catch (e: IllegalArgumentException) {
                     false // gone meanwhile
                 }

@@ -192,7 +192,7 @@ class WordAudio(
         /** Each file's address and who uploaded it, by title, from Commons' imageinfo */
         fun commonsFiles(json: String): Map<String, Pair<String, String>> {
             val pages = JSONObject(json).getJSONObject("query").getJSONObject("pages")
-            return pages.keySet().mapNotNull { key ->
+            return pages.keys().asSequence().mapNotNull { key ->
                 val page = pages.getJSONObject(key)
                 val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: return@mapNotNull null
                 page.getString("title") to (info.getString("url") to info.getString("user"))
